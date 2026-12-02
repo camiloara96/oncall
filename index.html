@@ -2317,7 +2317,7 @@ function renderHeader(){
   var av=approvalView(state,m),a=SB.areas[route.id],u=me(),note='';
   $('area-title').textContent=areaName(state);
   $('rangeLine').innerHTML=statusPill(av)+fFull(m.first)+' – '+fFull(m.lastDay)+' · '+m.weeks.length+' week'+(m.weeks.length===1?'':'s')+(ro()&&!ui.viewMode?' · view only':'');
-  if(state.example&&!ro())note='<p class="notice"><strong>Example crew.</strong> Replace Tech A to D with the area’s technicians, then Save.</p>';
+  if(state.example&&!ro())note='<p class="notice"><strong>New area.</strong> Type the area’s technicians in rotation order, then Save.</p>';
   else if(a&&a.owner!==u.id&&!ro())note='<p class="notice">This is '+esc(userName(a.owner))+'’s area. You can change it because you’re '+(u.role==='manager'?'a manager':'an admin')+'.</p>';
   else if(ui.viewMode||(ro()&&(u.role==='office'||u.role==='tech')))note='';
   else if(ro())note='<p class="notice">This is '+esc(userName(a&&a.owner))+'’s area. Only they can change it.</p>';
@@ -3229,7 +3229,7 @@ document.addEventListener('click',function(e){
       var nn=($('na-name')&&$('na-name').value||'').trim(),no=$('na-owner')&&$('na-owner').value||SB.current;
       if(!nn){toast('Type the area name first.');var nf=$('na-name');if(nf)nf.focus();return;}
       if(areaList().some(function(a){return areaName(prepArea(a.r)).toLowerCase()===nn.toLowerCase();})){toast('There’s already an area called '+nn+'.');return;}
-      var ns=newAreaState();ns.area=nn;if(el.getAttribute('data-v')==='example'){ns.techs=[{id:'t1',name:'Tech A',email:'',h:210},{id:'t2',name:'Tech B',email:'',h:28},{id:'t3',name:'Tech C',email:'',h:150},{id:'t4',name:'Tech D',email:'',h:285}];ns.example=true;}
+      var ns=newAreaState();ns.area=nn;if(el.getAttribute('data-v')==='example'){ns.techs=[{id:'t1',name:'',email:'',h:210},{id:'t2',name:'',email:'',h:28},{id:'t3',name:'',email:'',h:150},{id:'t4',name:'',email:'',h:285}];ns.example=true;}
       var aid=createArea(no,ns,'Created the '+nn+' area'+(no!==SB.current?' for '+userName(no):'')+'.');ui.sheet=null;renderSheet();ui.openEdit=true;go('area',aid);toast(nn+' created'+(no!==SB.current?' and assigned to '+userName(no):'')+'.');return;
     }
     case 'loadtheirs':{var r=SB.areas[route.id];if(r){adopt(r);renderAll();toast('Loaded the latest saved version.');}return;}
