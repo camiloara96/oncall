@@ -547,6 +547,17 @@ button.hol-name.hol-link{display:inline;width:auto;color:var(--accent);font-weig
 
 /* No double-tap zoom on phones */
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
+
+/* Area summary (view mode) */
+.crew-sum{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.crew-sum .cs-h{font-weight:600;margin:0 0 8px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.crew-sum .cs-h span{font-weight:400;color:var(--muted);font-size:14px}
+.crew-sum ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.crew-sum li{display:flex;align-items:center;gap:10px;min-width:0}
+.crew-sum .pos{flex:none}
+.crew-sum .cs-names{display:flex;flex-direction:column;gap:2px;min-width:0}
+.crew-sum .cs-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.crew-sum .cs-n i{font-style:normal;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.btn,.ib,.wk{transition:background-color .12s,border-color .12s}}
 </style></head>
 <body>
@@ -2352,6 +2363,26 @@ function renderDetails(){
   $('details').innerHTML='<h2>Details</h2><div class="info-row"><span class="info-k">Area name</span><span class="info-v">'+esc(areaName(state))+'</span></div>'+who+hand+'<p class="hint" id="saved-line"></p>';
   renderDetailsMeta();
 }
+/* View mode: one Summary card (this week, next week, next holiday, to-do, short crew list) in place of Details and Crew. */
+function renderSummary(){
+  var d=$('details'),c=$('crew');if(c){c.innerHTML='';c.style.display='none';}if(!d)return;
+  var av=approvalView(state,m),next=null,todo=[],u=me(),a=SB.areas[route.id],edit=canEdit(route.id);
+  m.hols.forEach(function(h){if(!next&&h.date>=today)next=h;});
+  if(edit){var bad=unevenWeeks(state,m,today).length,ups=pendingUpdates(state,m,today);
+    if(bad)todo.push({t:bad+' week'+(bad===1?' has':'s have')+' the wrong number of techs',warn:1});
+    if(av.status!=='confirmed')todo.push({t:'Schedule not confirmed yet: '+statusWords(av,state.techs.length)});
+    if(ups.length)todo.push({t:ups.length+' tech'+(ups.length===1?' hasn’t':'s haven’t')+' been sent their latest weeks'});}
+  var n=state.techs.length,per=state.perWeek,grouped=n>0&&n%per===0,rows=[];
+  if(grouped){for(var i=0;i<n;i+=per){var g=state.techs.slice(i,i+per);
+    rows.push('<li><span class="pos" style="--h:'+g[0].h+tv(g[0])+'">Wk '+(i/per+1)+'</span><span class="cs-names">'+g.map(function(t,k){var r=rolesOn(state)?roleLabel(state,k):'';return '<span class="cs-n">'+esc(dispName(t)||'Unnamed')+(r?' <i>'+esc(r)+'</i>':'')+'</span>';}).join('')+'</span></li>');}}
+  else rows=state.techs.map(function(t,i){return '<li><span class="pos" style="--h:'+t.h+tv(t)+'">#'+(i+1)+'</span><span class="cs-names"><span class="cs-n">'+esc(dispName(t)||'Unnamed')+'</span></span></li>';});
+  var owner=a&&SB.users[a.owner];
+  d.innerHTML='<h2>Summary</h2>'+nowBlocks(state,m)+
+    (next?'<p class="mine-next">Next holiday: <strong>'+esc(next.name)+'</strong>, '+fDay(next.date)+' · '+esc(m.assign[next.week].length?namesOf(state,m.assign[next.week]):'no one')+'</p>':'')+
+    (edit?(todo.length?'<ul class="mine-todo">'+todo.map(function(t){return '<li'+(t.warn?' class="warn"':'')+'>'+esc(t.t)+'</li>';}).join('')+'</ul>':'<p class="mine-ok">All caught up. Everyone has their latest weeks.</p>'):'')+
+    '<div class="crew-sum"><p class="cs-h">Crew and rotation <span>'+n+' tech'+(n===1?'':'s')+' · '+per+' on call each week</span></p><ul>'+rows.join('')+'</ul>'+
+    (owner?'<p class="hint">Supervisor: '+esc(owner.name)+'</p>':'')+'</div>';
+}
 function renderDetailsMeta(){
   var el=$('saved-line'),r=SB.areas[route.id];if(!el||!r)return;
   el.textContent='Last saved by '+userName(r.updatedBy)+' · '+fWhen(r.updatedAt);
@@ -2876,7 +2907,7 @@ function renderAll(){
   if(route.view!=='area'||!state)return;
   var id=document.activeElement&&document.activeElement.id;
   mountArea();m=compute(eff(state));today=todayISO();
-  renderHeader();renderDetails();renderCrew();renderHol();renderCal();renderFlow();renderDanger();renderDock();renderSheet();
+  renderHeader();if(ro()){renderSummary();}else{renderDetails();renderCrew();}renderHol();renderCal();renderFlow();renderDanger();renderDock();renderSheet();
   if(ui.jump){var jd=ui.jump;ui.jump=null;jumpTo(jd);}
   if(id){var el=$(id);if(el&&el!==document.activeElement){try{el.focus({preventScroll:true});}catch(e){}}}
 }
@@ -2908,6 +2939,7 @@ function rerender(){
 }
 function go(view,id){
   if(route.view==='area')persist();
+  if(view==='myarea'){var u0=me();if(u0&&u0.role!=='tech'&&myAreas().length===1){view='area';id=myAreas()[0].id;}}
   if(view==='area'){setHash('area-'+id);if(!openArea(id)){toast('That area is gone.');go('home');}return;}
   route={view:view,id:null};state=null;
   setHash(view==='home'?'':view);
