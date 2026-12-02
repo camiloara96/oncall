@@ -538,6 +538,12 @@ button.hol-name.hol-link{display:inline;width:auto;color:var(--accent);font-weig
 .wk.flash,.awk.flash{animation:flashwk 2.4s ease-out}
 @keyframes flashwk{0%,40%{box-shadow:0 0 0 3px var(--accent);}100%{box-shadow:0 0 0 0 transparent}}
 .d.flash-day{background:var(--accent)!important;color:var(--accent-ink,#fff)!important;border-radius:8px}
+
+/* Holiday pills: one line, all the same width */
+.hol-who:has(.chip.fit){display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.chip.fit{display:flex;width:100%;box-sizing:border-box;white-space:nowrap;overflow:hidden;min-height:34px;overflow-wrap:normal}
+.chip.fit .role{flex:0 0 88px;letter-spacing:.03em;overflow:hidden;text-overflow:ellipsis;font-style:normal}
+.chip.fit .nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 @media (prefers-reduced-motion:no-preference){.btn,.ib,.wk{transition:background-color .12s,border-color .12s}}
 </style></head>
 <body>
@@ -1525,10 +1531,13 @@ function cap(name){
   return Promise.resolve(null);
 }
 function dispName(t){return t.name.trim()||'Unnamed';}
-function chipFor(st,id,extra,role){var t=techOf(st,id);if(!t)return '';return '<span class="chip" style="--h:'+t.h+tv(t)+'">'+(role?'<i class="role">'+esc(role)+'</i>':'')+esc(dispName(t))+(extra||'')+'</span>';}
+/* Even pills: long names become "First L." and long area labels are shortened, so every pill in a holiday list is one line and the same size. */
+function fitName(n){n=String(n||'').trim();if(n.length<=16)return n;var w=n.split(/\s+/);return w.length>1?w[0]+' '+w[w.length-1].charAt(0)+'.':n;}
+function fitRole(r){r=String(r||'').trim();if(r.length<=10)return r;var w=r.split(/\s+/);return w.length>1?w.map(function(x){return x.charAt(0);}).join('').toUpperCase():r.slice(0,9)+'.';}
+function chipFor(st,id,extra,role,fit){var t=techOf(st,id);if(!t)return '';var nm=dispName(t);return '<span class="chip'+(fit?' fit':'')+'" style="--h:'+t.h+tv(t)+'"'+(fit?' title="'+esc(nm)+(role?' · '+esc(role):'')+'"':'')+'>'+(role?'<i class="role">'+esc(fit?fitRole(role):role)+'</i>':'')+(fit?'<span class="nm">'+esc(fitName(nm))+'</span>':esc(nm))+(extra||'')+'</span>';}
 function chip(id,extra,role){return chipFor(state,id,extra,role);}
 function chipsFor(st,ids){return ids.length?ids.map(function(id,s){return chipFor(st,id,'',roleLabel(st,s));}).join(''):'<span class="none">No one assigned</span>';}
-function chips(ids,withRoles){return ids.length?ids.map(function(id,s){return chip(id,'',withRoles?roleLabel(state,s):'');}).join(''):'<span class="none">No one assigned</span>';}
+function chips(ids,withRoles){return ids.length?ids.map(function(id,s){return chipFor(state,id,'',withRoles?roleLabel(state,s):'',withRoles);}).join(''):'<span class="none">No one assigned</span>';}
 function areaName(s){return (s&&s.area&&s.area.trim())||'Unnamed area';}
 function prepArea(r){var st=migrate(clone(r.s));st.supervisor=userName(r.owner);return st;}
 function areaList(){
@@ -1696,7 +1705,7 @@ function holOwners(st,mm,h){var j=h.week,d=Math.round((new Date(h.date+'T12:00')
   mm.assign[j].forEach(function(slot,s2){var o=ownerOn(mm.covers[j],slot,d);if(out.some(function(x){return x.id===o;}))return;out.push({id:o,role:roles?roles[s2]:''});});return out;}
 function holRow(st,mm,h,meId,aid){var who=holOwners(st,mm,h);
   return '<li><button class="hr-top hol-link" data-act="goholiday" data-id="'+aid+'" data-v="'+h.date+'" aria-label="'+esc(h.name)+', show on the calendar"><strong>'+esc(h.name)+'</strong><span>'+fDayY(h.date)+' ›</span></button><div class="hol-who">'+
-    (who.length?who.map(function(w){var t=techOf(st,w.id);return '<span class="chip'+(w.id===meId?' me':'')+'" style="--h:'+(t?t.h:210)+tv(t)+'">'+esc(w.id===meId?'You':nameOf(st,w.id))+(w.role?' <i>'+esc(w.role)+'</i>':'')+'</span>';}).join(''):'<span class="none">No one</span>')+'</div></li>';}
+    (who.length?who.map(function(w){var t=techOf(st,w.id);var nm=w.id===meId?'You':nameOf(st,w.id);return '<span class="chip fit'+(w.id===meId?' me':'')+'" style="--h:'+(t?t.h:210)+tv(t)+'" title="'+esc(nm)+'">'+(w.role?'<i class="role">'+esc(fitRole(w.role))+'</i>':'')+'<span class="nm">'+esc(fitName(nm))+'</span></span>';}).join(''):'<span class="none">No one</span>')+'</div></li>';}
 function pendingItems(u){
   var all=Object.keys(SB.reqs).map(function(k){return SB.reqs[k];}),sw=swapReqs(),L=u.role==='tech'?techLink(u):null,n=0,html='';
   var li=function(r,btns,pre){return '<li><div><p>'+(pre||'')+esc(srDesc(r))+'</p>'+(r.reason?'<p class="hint">“'+esc(r.reason)+'”</p>':'')+'</div>'+(btns?'<div class="acts">'+btns+'</div>':'')+'</li>';};
@@ -2414,7 +2423,7 @@ function renderHol(){
   var items=m.hols.map(function(h){
     var past=h.date<today,a=m.assign[h.week];
     return '<li class="hol'+(past?' past':'')+'"><div class="hol-main"><div><button class="hol-name hol-link" data-act="holjump" data-v="'+h.date+'">'+esc(h.name)+'</button> <span class="hol-date">· '+fDay(h.date)+'</span></div><div class="hol-who">'+chips(a,true)+'</div></div>'+
-      (past||!a.length||!canTrade?'':'<button class="btn sm" id="hs-'+esc(h.k)+'" data-act="holswap" data-k="'+esc(h.k)+'">Swap on calendar</button>')+'</li>';
+      (past||!a.length||!canTrade?'':'<button class="btn sm" id="hs-'+esc(h.k)+'" data-act="holswap" data-k="'+esc(h.k)+'" aria-label="Swap '+esc(h.name)+' on the calendar">Swap</button>')+'</li>';
   }).join('');
   var counts=state.techs.map(function(t){return m.tally[t.id]||0;}),tally='',warn='';
   if(m.hols.length&&state.techs.length){
@@ -2422,7 +2431,7 @@ function renderHol(){
     var mx=Math.max.apply(null,counts),mn=Math.min.apply(null,counts);
     if(mx-mn>=2&&!ro()){
       var top=state.techs.filter(function(t){return (m.tally[t.id]||0)===mx;}).map(dispName);
-      warn='<p class="imbalance">'+esc(andList(top))+' '+(top.length===1?'has':'have')+' '+mx+' holidays while someone else has '+mn+'. Use Swap on calendar to even it out.</p>';
+      warn='<p class="imbalance">'+esc(andList(top))+' '+(top.length===1?'has':'have')+' '+mx+' holidays while someone else has '+mn+'. Use Swap to even it out.</p>';
     }
   }
   var picker='';
