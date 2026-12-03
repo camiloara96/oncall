@@ -558,6 +558,40 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .crew-sum .cs-names{display:flex;flex-direction:column;gap:2px;min-width:0}
 .crew-sum .cs-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .crew-sum .cs-n i{font-style:normal;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+
+/* Info button + bubble */
+.title-row{display:flex;align-items:center;gap:10px}
+.title-row h3{margin:0}
+.info-btn{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--accent);background:var(--surface);color:var(--accent);font:700 15px/1 Georgia,serif;font-style:italic;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.info-btn.lit{position:relative;z-index:42;background:var(--accent);color:#fff}
+.info-dim{position:fixed;inset:0;background:rgba(8,14,20,.55);z-index:40}
+.info-bub{position:fixed;z-index:41;background:var(--surface);color:var(--ink);border-radius:14px;padding:14px 16px;font-size:16px;line-height:1.45;box-shadow:0 12px 32px rgba(0,0,0,.3)}
+.info-bub::before{content:"";position:absolute;top:-8px;left:calc(var(--ax) - 9px);border:9px solid transparent;border-top:0;border-bottom-color:var(--surface)}
+/* Request page: days look tappable */
+.tc-week .days{gap:4px}
+.tc-week .days .d:not(:disabled){background:var(--surface);border:1.5px solid #b9cbe3;box-shadow:0 1px 2px rgba(20,60,120,.12);color:var(--accent)}
+.tc-week .days .d:not(:disabled):active{transform:scale(.94)}
+.tc-week .days .d.mine:not(:disabled){background:var(--accent);border-color:var(--accent);color:#fff}
+.tc-week .days .d.holiday:not(:disabled){background:var(--warn-soft);border-color:#e7c58e;color:var(--warn)}
+.tc-week .days .d.flash{animation:flashwk 1.2s ease 3}
+/* Cover-back */
+.sr-back{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.sr-back .chk{display:flex;gap:10px;align-items:center;font-weight:600}
+.sr-back .chk input{width:22px;height:22px}
+
+/* Before/after week picture on requests */
+.srpic{margin:10px 0 4px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);max-width:420px}
+.srpic .sp-wk{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+.srpic .sp-row{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:6px;margin-top:4px}
+.srpic .sp-lab{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.srpic .sp-head,.srpic .sp-cells{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.srpic .sp-head span{text-align:center;font-size:11px;color:var(--muted);line-height:1.15}
+.srpic .sp-head span b{display:block;font-size:13px;color:var(--ink);font-weight:600}
+.srpic .sp-head span.ch b{color:var(--accent)}
+.srpic .sp-seg{min-height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px;
+  background:hsl(var(--h) var(--chip-s) calc(var(--chip-l) + var(--t,1) * var(--tone-step)));color:hsl(var(--h) var(--chip-ts) var(--chip-tl))}
+.srpic .sp-seg.ch{outline:2.5px solid var(--accent);outline-offset:-2.5px}
+.srpic .sp-seg.open{background:repeating-linear-gradient(135deg,#eef1f5 0 6px,#dfe4ea 6px 12px);color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.btn,.ib,.wk{transition:background-color .12s,border-color .12s}}
 </style></head>
 <body>
@@ -1722,17 +1756,17 @@ function holRow(st,mm,h,meId,aid){var who=holOwners(st,mm,h);
     (who.length?who.map(function(w){var t=techOf(st,w.id);var nm=w.id===meId?'You':nameOf(st,w.id);return '<span class="chip fit'+(w.id===meId?' me':'')+'" style="--h:'+(t?t.h:210)+tv(t)+'" title="'+esc(nm)+'">'+(w.role?'<i class="role">'+esc(fitRole(w.role))+'</i>':'')+'<span class="nm">'+esc(fitName(nm))+'</span></span>';}).join(''):'<span class="none">No one</span>')+'</div></li>';}
 function pendingItems(u){
   var all=Object.keys(SB.reqs).map(function(k){return SB.reqs[k];}),sw=swapReqs(),L=u.role==='tech'?techLink(u):null,n=0,html='';
-  var li=function(r,btns,pre){return '<li><div><p>'+(pre||'')+esc(srDesc(r))+'</p>'+(r.reason?'<p class="hint">“'+esc(r.reason)+'”</p>':'')+'</div>'+(btns?'<div class="acts">'+btns+'</div>':'')+'</li>';};
+  var li=function(r,btns,pre){return '<li><div><p>'+(pre||'')+esc(srDesc(r))+'</p>'+(r.reason?'<p class="hint">“'+esc(r.reason)+'”</p>':'')+srPic(r)+'</div>'+(btns?'<div class="acts">'+btns+'</div>':'')+'</li>';};
   var ask=sw.filter(function(r){return r.status==='peer'&&r.peerUser===u.id;});
   ask.forEach(function(r){n++;html+=li(r,'<button class="btn sm primary" id="pa-ok-'+r.id+'" data-act="peerok" data-id="'+r.id+'">Accept</button><button class="btn sm" id="pa-no-'+r.id+'" data-act="peerno" data-id="'+r.id+'">Decline</button>','<span class="pill wait">Asked of you</span> ');});
   if(L)sw.filter(function(r){return r.status==='open'&&r.area===L.id&&r.reqUser!==u.id;}).forEach(function(r){n++;html+=li(r,'<button class="btn sm primary" id="tk-'+r.id+'" data-act="take" data-id="'+r.id+'">Take it</button>','<span class="pill wait">Open days</span> ');});
   sw.filter(function(r){return r.status==='sup'&&(r.sup===u.id||(SB.areas[r.area]&&SB.areas[r.area].owner===u.id));}).forEach(function(r){n++;
     var st=SB.areas[r.area]?prepArea(SB.areas[r.area]):null;
-    html+='<li><div><p><span class="pill wait">To approve</span> <strong>'+esc(r.areaName)+':</strong> '+esc(srDesc(r))+(r.peerUser?' <span class="pill ok">'+esc(r.peerName)+' agreed</span>':'')+'</p>'+(r.reason?'<p class="hint">“'+esc(r.reason)+'”</p>':'')+
+    html+='<li><div><p><span class="pill wait">To approve</span> <strong>'+esc(r.areaName)+':</strong> '+esc(srDesc(r))+(r.peerUser?' <span class="pill ok">'+esc(r.peerName)+' agreed</span>':'')+'</p>'+(r.reason?'<p class="hint">“'+esc(r.reason)+'”</p>':'')+srPic(r)+
       (r.mode==='open'&&st?'<label class="fld" for="sa-to-'+r.id+'">Who takes it<select id="sa-to-'+r.id+'"><option value="">Leave open for the crew</option>'+st.techs.filter(function(t){return t.id!==r.reqTech&&t.name.trim();}).map(function(t){return '<option value="'+t.id+'">'+esc(dispName(t))+'</option>';}).join('')+'</select></label>':'')+'</div>'+
       '<div class="acts"><button class="btn sm primary" id="sa-ok-'+r.id+'" data-act="supok" data-id="'+r.id+'">Approve</button><button class="btn sm" id="sa-no-'+r.id+'" data-act="supno" data-id="'+r.id+'">Decline</button><button class="btn sm" id="sa-open-'+r.id+'" data-act="openarea" data-id="'+r.area+'">Open area</button></div></li>';});
   if(isBoss(u))sw.filter(function(r){return r.status==='approved'&&!(r.seenBy&&r.seenBy[u.id]);}).forEach(function(r){n++;
-    html+='<li><div><p><span class="pill">Changed by tech</span> <strong>'+esc(r.areaName)+':</strong> '+esc(srDesc(r))+'</p><p class="hint">Approved by '+esc(userName(r.sup))+(r.reason?' · “'+esc(r.reason)+'”':'')+'</p></div>'+
+    html+='<li><div><p><span class="pill">Changed by tech</span> <strong>'+esc(r.areaName)+':</strong> '+esc(srDesc(r))+'</p><p class="hint">Approved by '+esc(userName(r.sup))+(r.reason?' · “'+esc(r.reason)+'”':'')+'</p>'+srPic(r)+'</div>'+
       '<div class="acts"><button class="btn sm" id="md-ok-'+r.id+'" data-act="mgrok" data-id="'+r.id+'">OK</button><button class="btn sm danger-btn" id="md-no-'+r.id+'" data-act="mgrno" data-id="'+r.id+'">Deny</button></div></li>';});
   all.filter(function(r){return r.kind!=='change'&&r.kind!=='swap'&&r.toSup===u.id&&r.status==='pending';}).forEach(function(r){n++;
     html+='<li><div><p><span class="pill wait">Cover</span> <strong>'+esc(userName(r.fromSup))+'</strong> ('+esc(r.fromAreaName)+') asks for <strong>'+esc(r.techName)+'</strong> to cover '+esc(r.forName)+' on '+esc(r.daysText)+'.</p></div>'+
@@ -1828,11 +1862,34 @@ function techWeeks(L,max){var mm=compute(eff(L.st)),out=[];
 function userByEmail(em){em=(em||'').toLowerCase();var hit=null;Object.keys(SB.users).forEach(function(k){var x=SB.users[k];if(x.email.toLowerCase()===em&&x.role!=='pending'&&x.role!=='declined')hit=x;});return hit;}
 function bossUsers(){return Object.keys(SB.users).map(function(k){return SB.users[k];}).filter(function(x){return x.role==='manager'||x.role==='admin';});}
 function swapReqs(){return Object.keys(SB.reqs).map(function(k){return SB.reqs[k];}).filter(function(x){return x.kind==='swap';}).sort(function(a,b){return a.at<b.at?1:-1;});}
+function srOf(wk,days){return days.length===7?'week of '+fRange(wk,addDays(wk,6)):daysText(wk,days,true);}
 function srWhen(wk,days){return days.length===7?'the week of '+fRange(wk,addDays(wk,6)):daysText(wk,days,true);}
 function srDesc(r){var w=srWhen(r.wk,r.days);
-  if(r.mode==='take')return r.reqName+' takes '+r.ownerName+'’s '+w;
+  if(r.mode==='take')return r.reqName+' takes '+r.ownerName+'’s '+srOf(r.wk,r.days)+srBackDesc(r);
   if(r.mode==='open'&&!r.takerName)return r.reqName+' leaves '+w+' open';
-  return (r.takerName||'?')+' takes '+r.ownerName+'’s '+w;}
+  return (r.takerName||'?')+' takes '+r.ownerName+'’s '+srOf(r.wk,r.days)+srBackDesc(r);}
+function srBackDesc(r){var b=r.back;return b?'; in return '+b.takerName+' takes '+b.ownerName+'’s '+srOf(b.wk,b.days):'';}
+/* A small before/after picture of the week a request changes. */
+function srPic(r){
+  var rec=SB.areas[r.area];if(!rec||!r.days||!r.days.length)return '';
+  var st=prepArea(rec),mm=compute(eff(st));
+  function one(wk,days,ownerT,takerT){
+    var j=mm.weeks.indexOf(wk);if(j<0)return '';
+    var own=dayOwners(mm,j),slot=null,applied=r.status==='approved';
+    days.forEach(function(d){(own[d]||[]).forEach(function(o){if(slot===null&&o.owner===(applied?takerT:ownerT))slot=o.slot;});});
+    if(slot===null)own.forEach(function(day){day.forEach(function(o){if(slot===null&&o.owner===ownerT)slot=o.slot;});});
+    var before=[],after=[];
+    for(var d=0;d<7;d++){var cur=null;(own[d]||[]).forEach(function(o){if(o.slot===slot)cur=o.owner;});var ch=days.indexOf(d)>=0;
+      before.push(ch?ownerT:cur);after.push(ch?(takerT||null):cur);}
+    function row(arr,lab,mark){var segs=[];arr.forEach(function(x,d){var l=segs[segs.length-1],c=mark&&days.indexOf(d)>=0;if(l&&l.x===x&&l.c===c)l.to=d;else segs.push({x:x,from:d,to:d,c:c});});
+      return '<div class="sp-row"><span class="sp-lab">'+lab+'</span><span class="sp-cells">'+segs.map(function(g){var t=g.x&&techOf(st,g.x),nm=g.x?(t?dispName(t):nameOf(st,g.x)):'Open',span=g.to-g.from+1;
+        if(span<=2)nm=nm.split(/\s+/)[0];if(span===1&&nm.length>6)nm=nm.slice(0,5)+'.';
+        return '<span class="sp-seg'+(g.c?' ch':'')+(g.x?'':' open')+'" style="grid-column:'+(g.from+1)+' / '+(g.to+2)+';--h:'+(t?t.h:210)+tv(t)+'">'+esc(nm)+'</span>';}).join('')+'</span></div>';}
+    var hd='';for(var e=0;e<7;e++){var iso=addDays(wk,e);hd+='<span class="'+(days.indexOf(e)>=0?'ch':'')+'">'+DOWS[dow(iso)].charAt(0)+'<b>'+(+iso.slice(8))+'</b></span>';}
+    return '<div class="srpic" aria-hidden="true"><p class="sp-wk">'+fRange(wk,addDays(wk,6))+'</p><div class="sp-row"><span class="sp-lab"></span><span class="sp-head">'+hd+'</span></div>'+row(before,'Now',false)+row(after,'After',true)+'</div>';
+  }
+  return one(r.wk,r.days,r.ownerTech,r.takerTech)+(r.back?one(r.back.wk,r.back.days,r.back.ownerTech,r.back.takerTech):'');
+}
 function srStatus(r){
   return r.status==='peer'?'<span class="pill wait">Waiting for '+esc(r.peerName)+'</span>':r.status==='sup'?'<span class="pill wait">Waiting for '+esc(userName(r.sup))+'</span>':
     r.status==='open'?'<span class="pill wait">Open for the crew</span>':r.status==='approved'?'<span class="pill ok">Approved</span>':r.status==='cancelled'?'<span class="pill">Cancelled</span>':
@@ -1846,28 +1903,39 @@ function srLog(x,text){x.log=(x.log||[]).concat([{at:new Date().toISOString(),by
 /* Who is on call on each day of week j, as [{slot,owner}] per day. */
 function dayOwners(mm,j){var out=[];for(var d=0;d<7;d++)out.push(mm.assign[j].map(function(x){return {slot:x,owner:ownerOn(mm.covers[j],x,d)};}));return out;}
 /* Apply an approved request to the area: the taker covers the owner's days. Returns false if the schedule moved on. */
+/* Move days in one week from ownerTech to takerTech on a copy of the area. Returns {prev,after} or null if the schedule moved on. */
+function coverIn(st,wk,days,ownerTech,takerTech,rid){
+  var mm=compute(eff(st)),j=mm.weeks.indexOf(wk);if(j<0)return null;
+  var own=dayOwners(mm,j),cl=clone(st.covers[wk]||[]),prev=clone(cl),add={},ok=true;
+  days.forEach(function(d){
+    var hit=own[d].filter(function(o){return o.owner===ownerTech;})[0];if(!hit){ok=false;return;}
+    cl.forEach(function(c){if(c.for===hit.slot)c.days=c.days.filter(function(x){return x!==d;});});
+    if(takerTech!==hit.slot)(add[hit.slot]=add[hit.slot]||[]).push(d);
+  });
+  if(!ok)return null;
+  cl=cl.filter(function(c){return c.days.length;});
+  Object.keys(add).forEach(function(slot,i){cl.push({id:'c'+Date.now().toString(36)+rid.slice(-3)+i+(Math.random()*1e3|0),by:takerTech,for:slot,days:add[slot].sort(),creq:rid});});
+  if(cl.length)st.covers[wk]=cl;else delete st.covers[wk];
+  return {prev:prev,after:clone(cl)};
+}
+/* Apply an approved request: the taker covers the owner's days, and if there is a cover-back, the reverse in the other week. */
 function srApply(r){
   var rec=SB.areas[r.area];if(!rec)return false;
-  var st=migrate(clone(rec.s)),mm=compute(eff(st)),j=mm.weeks.indexOf(r.wk);if(j<0)return false;
-  var own=dayOwners(mm,j),cl=clone(st.covers[r.wk]||[]),prev=clone(cl),add={},ok=true;
-  r.days.forEach(function(d){
-    var hit=own[d].filter(function(o){return o.owner===r.ownerTech;})[0];if(!hit){ok=false;return;}
-    cl.forEach(function(c){if(c.for===hit.slot)c.days=c.days.filter(function(x){return x!==d;});});
-    if(r.takerTech!==hit.slot)(add[hit.slot]=add[hit.slot]||[]).push(d);
-  });
-  if(!ok)return false;
-  cl=cl.filter(function(c){return c.days.length;});
-  Object.keys(add).forEach(function(slot,i){cl.push({id:'c'+Date.now().toString(36)+i,by:r.takerTech,for:slot,days:add[slot].sort(),creq:r.id});});
-  if(cl.length)st.covers[r.wk]=cl;else delete st.covers[r.wk];
-  r.prevCovers=prev;r.afterCovers=clone(cl);
+  var st=migrate(clone(rec.s)),a=coverIn(st,r.wk,r.days,r.ownerTech,r.takerTech,r.id);if(!a)return false;
+  var b=null;if(r.back){b=coverIn(st,r.back.wk,r.back.days,r.back.ownerTech,r.back.takerTech,r.id);if(!b)return false;}
+  r.prevCovers=a.prev;r.afterCovers=b&&r.back.wk===r.wk?b.after:a.after;
+  if(b){r.back.prev=r.back.wk===r.wk?a.prev:b.prev;r.back.after=b.after;}
   srSaveArea(r.area,rec,st,'Approved tech request: '+srDesc(r)+'.');
   return true;
 }
 function srRevert(r){
   var rec=SB.areas[r.area];if(!rec)return;
-  var st=migrate(clone(rec.s)),cur=st.covers[r.wk]||[];
-  var cl=JSON.stringify(cur)===JSON.stringify(r.afterCovers||[])?clone(r.prevCovers||[]):cur.filter(function(c){return c.creq!==r.id;});
-  if(cl.length)st.covers[r.wk]=cl;else delete st.covers[r.wk];
+  var st=migrate(clone(rec.s));
+  function undo(wk,prev,after){var cur=st.covers[wk]||[];
+    var cl=JSON.stringify(cur)===JSON.stringify(after||[])?clone(prev||[]):cur.filter(function(c){return c.creq!==r.id;});
+    if(cl.length)st.covers[wk]=cl;else delete st.covers[wk];}
+  undo(r.wk,r.prevCovers,r.afterCovers);
+  if(r.back&&r.back.wk!==r.wk)undo(r.back.wk,r.back.prev,r.back.after);
   srSaveArea(r.area,rec,st,'Denied by '+userName(SB.current)+': '+srDesc(r)+'. Put back as it was.');
 }
 function srSaveArea(id,rec,st,text){
@@ -1879,7 +1947,7 @@ function srSaveArea(id,rec,st,text){
 function srSelfApprove(x){
   if(x.mode==='open'){x.status='open';srLog(x,'Open for the crew.');
     var rec=prepArea(SB.areas[x.area]),crewU=rec.techs.filter(function(t){return t.id!==x.reqTech;}).map(function(t){return userByEmail(t.email);}).filter(Boolean);
-    srMail(x,crewU,'Open on-call days: '+srWhen(x.wk,x.days),x.reqName+'’s '+srWhen(x.wk,x.days)+' are open. Take them in the app.');return true;}
+    srMail(x,crewU,'Open on-call days: '+srWhen(x.wk,x.days),x.reqName+'’s '+srOf(x.wk,x.days)+' are open. Take them in the app.');return true;}
   if(!srApply(x)){x.status='stale';srLog(x,'Schedule changed.');toast('The schedule changed. Nothing was applied.');return true;}
   srLog(x,'Approved (own area).');srApproved(x);return true;}
 function srApproved(x){
@@ -1894,7 +1962,7 @@ function renderTechCal(){
   var u=me(),L=techLink(u);
   mount('techcal:'+u.id,'<header class="top"><button class="back" id="back" data-act="home">‹ Home</button><h1>Request a change</h1><p class="sub" id="tc-sub"></p></header><section class="card" id="tc-body"></section><div id="dock"></div>');
   if(!L){$('tc-sub').textContent='';$('tc-body').innerHTML='<p class="none">You’re not on a crew yet.</p>';return;}
-  $('tc-sub').textContent='Tap a day or a week.';
+  var lim=srLimit(L),act=srActive(u).length;$('tc-sub').textContent='Tap a day or a week. You can have '+lim+' requests waiting at a time'+(act?' ('+act+' now)':'')+'.';
   var st=L.st,mm=compute(eff(st)),hd={};mm.hols.forEach(function(h){hd[h.date]=h.name;});
   var groups=[],first=-1;
   var lim0=yearLimit(st);mm.weeks.forEach(function(wk,i){if(addDays(wk,6)<today||wk>lim0)return;if(first<0)first=i;
@@ -1910,6 +1978,40 @@ function renderTechCal(){
         '<span class="days">'+c+'</span><span class="bars">'+(mm.assign[j].length?mm.assign[j].map(function(id,s2){return miniBar(st,mm,j,id,s2,rolesOn(st));}).join(''):'<span class="none">No one on call</span>')+'</span></div>';
     }).join('')+'</div></details>';
   }).join('')||'<p class="none">No upcoming weeks.</p>';
+  if(ui.tcJump){var jd=ui.tcJump;ui.tcJump=null;var jw=null;mm.weeks.forEach(function(w){if(w<=jd&&jd<=addDays(w,6))jw=w;});
+    var btn=jw&&$('tcd-'+jw+'-'+Math.round((Date.parse(jd)-Date.parse(jw))/864e5));
+    if(btn){var mo=btn.closest('details');if(mo&&!mo.open){mo.open=true;ui.tcMonths[mo.getAttribute('data-tk')]=true;}
+      setTimeout(function(){try{btn.closest('.tc-week').scrollIntoView({block:'center'});}catch(e){}btn.classList.add('flash');try{btn.focus({preventScroll:true});}catch(e){}},60);}}
+}
+/* How many requests a tech may have waiting: 2, or 4 while they review a new schedule for the first time
+   (proposal out for review, sent in the last 30 days, or January). */
+function srLimit(L){var ap=L&&L.st&&L.st.approval;if(!ap)return 2;
+  var recent=ap.sentAt&&(Date.parse(today)-Date.parse(ap.sentAt))/864e5<=30;
+  return ap.status==='proposed'||recent||today.slice(5,7)==='01'?4:2;}
+function srActive(u){return swapReqs().filter(function(r){return r.reqUser===u.id&&['peer','sup','open'].indexOf(r.status)>=0;});}
+/* Weeks where tech x is on call (any day), nearest to week j first, skipping j. */
+function weeksOf(mm,x,j,lim){var out=[];mm.weeks.forEach(function(wk,k){if(k===j||addDays(wk,6)<today||wk>lim)return;
+  if(dayOwners(mm,k).some(function(day){return day.some(function(o){return o.owner===x;});}))out.push(k);});
+  return out.sort(function(a,b){return Math.abs(a-j)-Math.abs(b-j)||a-b;}).slice(0,10).sort(function(a,b){return a-b;});}
+function daysOf(mm,k,x){var o=[];dayOwners(mm,k).forEach(function(day,d){if(day.some(function(q){return q.owner===x;})&&addDays(mm.weeks[k],d)>=today)o.push(d);});return o;}
+/* Optional cover-back: I take some of X's days in another week in return. */
+function srBackHTML(c,x){
+  var sh=ui.sheet,st=c.L.st;if(!x)return '';
+  var ks=weeksOf(c.mm,x,c.j,yearLimit(st)),nm=nameOf(st,x);
+  if(!ks.length)return '';
+  var on=!!sh.backOn;
+  var h='<div class="sr-back"><label class="chk"><input type="checkbox" id="sr-backon"'+(on?' checked':'')+'> I’ll cover for '+esc(nm)+' in return</label>';
+  if(on){
+    var wk=sh.backWk;if(!ks.some(function(k){return c.mm.weeks[k]===wk;})){wk=sh.backWk=c.mm.weeks[ks.reduce(function(b,k){return Math.abs(k-c.j)<Math.abs(b-c.j)?k:b;},ks[0])];sh.backSel=null;}
+    var k=c.mm.weeks.indexOf(wk),avail=daysOf(c.mm,k,x);
+    if(!sh.backSel)sh.backSel=avail.slice();
+    sh.backSel=sh.backSel.filter(function(d){return avail.indexOf(d)>=0;});
+    var chips='';for(var d=0;d<7;d++){var iso=addDays(wk,d),can=avail.indexOf(d)>=0;
+      chips+='<button class="srd'+(sh.backSel.indexOf(d)>=0?' on':'')+'" id="srb-'+d+'" data-act="srbday" data-d="'+d+'" aria-pressed="'+(sh.backSel.indexOf(d)>=0)+'"'+(can?'':' disabled')+'><span>'+DOWS[dow(iso)]+'</span><b>'+(+iso.slice(8))+'</b></button>';}
+    h+='<label class="fld" for="sr-backwk">Which of '+esc(nm.split(' ')[0])+'’s weeks<select id="sr-backwk">'+ks.map(function(q){var w=c.mm.weeks[q];return '<option value="'+w+'"'+(w===wk?' selected':'')+'>'+fRange(w,addDays(w,6))+'</option>';}).join('')+'</select></label>'+
+      '<div class="srdays">'+chips+'</div>'+(sh.backSel.length?'<p class="sr-sum">You take '+esc(nm)+'’s '+esc(srOf(wk,sh.backSel.slice().sort()))+'.</p>':'<p class="hint">Pick the days you’ll cover.</p>');
+  }
+  return h+'</div>';
 }
 function srCtx(){
   var u=me(),L=techLink(u),sh=ui.sheet;if(!L)return null;
@@ -1926,20 +2028,22 @@ function sheetSwapReq(){
     chips+='<button class="srd'+(sh.sel.indexOf(d)>=0?' on':'')+(on?' mine':'')+'" id="srd-'+d+'" data-act="srday" data-d="'+d+'" aria-pressed="'+(sh.sel.indexOf(d)>=0)+'"'+(past?' disabled':'')+'><span>'+DOWS[dow(iso)]+'</span><b>'+(+iso.slice(8))+'</b></button>';}
   var body='',send='',to=null;
   var crew=st.techs.filter(function(t){return t.id!==c.L.t.id&&t.name.trim();});
+  var lim=srLimit(c.L),act=srActive(me()).length;
+  if(act>=lim)return '<h3 id="sheet-title">Request a change</h3><p class="notice">You already have '+act+' request'+(act===1?'':'s')+' waiting. You can have '+lim+' at a time'+(lim===4?' while you review the new schedule':'')+'. Cancel one on Home, or wait until they’re answered.</p><button class="btn" id="sheet-done" data-act="close">OK</button>';
   if(!c.sel.length)body='<p class="hint">Pick at least one day.</p>';
   else if(c.mineD.length&&c.other.length)body='<p class="notice">Pick only your days, or only someone else’s.</p>';
   else if(c.mineD.length){
     sh.mode=sh.mode==='open'?'open':'give';
     if(sh.mode==='give'&&!crew.some(function(t){return t.id===sh.to;}))sh.to=crew[0]&&crew[0].id;
     body='<div class="seg-btns sr-mode" role="group"><button id="srm-give" data-act="srmode" data-v="give" aria-pressed="'+(sh.mode==='give')+'">Trade with someone</button><button id="srm-open" data-act="srmode" data-v="open" aria-pressed="'+(sh.mode==='open')+'">Leave open</button></div>'+
-      (sh.mode==='give'?'<label class="fld" for="sr-to">Who takes it<select id="sr-to">'+crew.map(function(t){return '<option value="'+t.id+'"'+(t.id===sh.to?' selected':'')+'>'+esc(dispName(t))+'</option>';}).join('')+'</select></label>':'');
+      (sh.mode==='give'?'<label class="fld" for="sr-to">Who takes it<select id="sr-to">'+crew.map(function(t){return '<option value="'+t.id+'"'+(t.id===sh.to?' selected':'')+'>'+esc(dispName(t))+'</option>';}).join('')+'</select></label>':'')+(sh.mode==='give'?srBackHTML(c,sh.to):'');
     if(sh.mode==='give'){var tt=techOf(st,sh.to);to=tt&&userByEmail(tt.email);send=to?'Send to '+to.name:'Send to '+userName(c.L.r.owner);}
     else send='Send to '+userName(c.L.r.owner);
   }else{
     if(c.owners.indexOf(sh.from)<0)sh.from=c.owners[0];
     var days=c.sel.filter(function(d){return c.own[d].some(function(o){return o.owner===sh.from;});});
     body=(c.owners.length>1?'<label class="fld" for="sr-from">Take from<select id="sr-from">'+c.owners.map(function(id){return '<option value="'+id+'"'+(id===sh.from?' selected':'')+'>'+esc(nameOf(st,id))+'</option>';}).join('')+'</select></label>':'')+
-      '<p class="sr-sum">You take '+esc(nameOf(st,sh.from))+'’s '+esc(srWhen(wk,days))+'.</p>';
+      '<p class="sr-sum">You take '+esc(nameOf(st,sh.from))+'’s '+esc(srOf(wk,days))+'.</p>'+srBackHTML(c,sh.from);
     var ft=techOf(st,sh.from);to=ft&&userByEmail(ft.email);send='Send to '+(to?to.name:userName(c.L.r.owner));
   }
   return '<h3 id="sheet-title">Request a change</h3><p class="hint">'+fRange(wk,addDays(wk,6))+'</p><div class="srdays">'+chips+'</div>'+body+
@@ -1957,6 +2061,9 @@ function srSend(){
     x.mode='take';x.days=c.sel.filter(function(d){return c.own[d].some(function(o){return o.owner===sh.from;});});
     x.ownerTech=ot.id;x.ownerName=dispName(ot);var ou=userByEmail(ot.email);x.ownerUser=ou?ou.id:null;x.peerUser=x.ownerUser;x.peerName=x.ownerName;x.takerTech=c.L.t.id;x.takerName=u.name;x.takerUser=u.id;
   }
+  if(sh.backOn&&x.mode!=='open'&&sh.backWk&&sh.backSel&&sh.backSel.length){var bx=x.mode==='take'?x.ownerTech:x.takerTech,bt=techOf(st,bx);
+    if(bt)x.back={wk:sh.backWk,days:sh.backSel.slice().sort(),ownerTech:bx,ownerName:dispName(bt),takerTech:c.L.t.id,takerName:u.name};}
+  if(srActive(u).length>=srLimit(c.L)){toast('You have too many requests waiting.');return;}
   srLog(x,'Asked: '+srDesc(x));
   if(x.peerUser){x.status='peer';srMail(x,[SB.users[x.peerUser]],'Request from '+u.name+': '+srDesc(x),u.name+' asks: '+srDesc(x)+'. Please accept or decline in the app.');}
   else if(x.sup===u.id){if(!srSelfApprove(x))return;}
@@ -1977,7 +2084,7 @@ function srAct(act,id){
         else{srLog(x,u.name+' approved and gave it to '+x.takerName+'.');srApproved(x);toast('Approved. '+x.takerName+' takes it.');}}
       else{x.status='open';srLog(x,u.name+' approved; open for the crew.');
         var rec=prepArea(SB.areas[x.area]),crewU=rec.techs.filter(function(t){return t.id!==x.reqTech;}).map(function(t){return userByEmail(t.email);}).filter(Boolean);
-        srMail(x,crewU,'Open on-call days: '+srWhen(x.wk,x.days),x.reqName+'’s '+srWhen(x.wk,x.days)+' are open. Take them in the app.');
+        srMail(x,crewU,'Open on-call days: '+srWhen(x.wk,x.days),x.reqName+'’s '+srOf(x.wk,x.days)+' are open. Take them in the app.');
         srMail(x,[SB.users[x.reqUser]],'Approved: '+srDesc(x),userName(u.id)+' approved. Your days are open for the crew to take.');toast('Approved. It’s open for the crew.');}}
     else{if(!srApply(x)){x.status='stale';srLog(x,'Schedule changed before approval.');toast('The schedule changed since this was asked. Nothing was applied.');}
       else{srLog(x,u.name+' approved.');srApproved(x);toast('Approved and added to the schedule.');}}
@@ -2001,7 +2108,7 @@ function srCardsTech(u,L){
   var all=swapReqs(),ask=all.filter(function(r){return r.status==='peer'&&r.peerUser===u.id;}),
     open=L?all.filter(function(r){return r.status==='open'&&r.area===L.id&&r.reqUser!==u.id;}):[],
     mine=all.filter(function(r){return r.reqUser===u.id;}).slice(0,5);
-  var li=function(r,btns){return '<li><div><p>'+esc(srDesc(r))+'</p>'+(r.reason?'<p class="hint">“'+esc(r.reason)+'”</p>':'')+'</div>'+(btns?'<div class="acts">'+btns+'</div>':'')+'</li>';};
+  var li=function(r,btns){return '<li><div><p>'+esc(srDesc(r))+'</p>'+(r.reason?'<p class="hint">“'+esc(r.reason)+'”</p>':'')+srPic(r)+'</div>'+(btns?'<div class="acts">'+btns+'</div>':'')+'</li>';};
   return (ask.length?'<div class="sr-block"><h4>Asked of you</h4><ul class="send-list">'+ask.map(function(r){return li(r,'<button class="btn sm primary" id="pa-ok-'+r.id+'" data-act="peerok" data-id="'+r.id+'">Accept</button><button class="btn sm" id="pa-no-'+r.id+'" data-act="peerno" data-id="'+r.id+'">Decline</button>');}).join('')+'</ul></div>':'')+
     (open.length?'<div class="sr-block"><h4>Open days in your crew</h4><ul class="send-list">'+open.map(function(r){return li(r,'<button class="btn sm primary" id="tk-'+r.id+'" data-act="take" data-id="'+r.id+'">Take it</button>');}).join('')+'</ul></div>':'')+
     (mine.length?'<div class="sr-block"><h4>My requests</h4><ul class="plain reqs-mine">'+mine.map(function(r){return '<li>'+srStatus(r)+' '+esc(srWhen(r.wk,r.days))+
@@ -2013,7 +2120,7 @@ function srCardsBoss(u){
   var out='';
   if(sup.length)out+='<section class="card"><h2>Tech requests <span class="count">'+sup.length+'</span></h2><ul class="send-list">'+sup.map(function(r){
     var st=SB.areas[r.area]?prepArea(SB.areas[r.area]):null;
-    return '<li><div><p><strong>'+esc(r.areaName)+':</strong> '+esc(srDesc(r))+(r.peerUser?' <span class="pill ok">'+esc(r.peerName)+' agreed</span>':'')+'</p>'+(r.reason?'<p class="hint">“'+esc(r.reason)+'”</p>':'')+
+    return '<li><div><p><strong>'+esc(r.areaName)+':</strong> '+esc(srDesc(r))+(r.peerUser?' <span class="pill ok">'+esc(r.peerName)+' agreed</span>':'')+'</p>'+(r.reason?'<p class="hint">“'+esc(r.reason)+'”</p>':'')+srPic(r)+
       (r.mode==='open'&&st?'<label class="fld" for="sa-to-'+r.id+'">Who takes it<select id="sa-to-'+r.id+'"><option value="">Leave open for the crew</option>'+st.techs.filter(function(t){return t.id!==r.reqTech&&t.name.trim();}).map(function(t){return '<option value="'+t.id+'">'+esc(dispName(t))+'</option>';}).join('')+'</select></label>':'')+'</div>'+
       '<div class="acts"><button class="btn sm primary" id="sa-ok-'+r.id+'" data-act="supok" data-id="'+r.id+'">Approve</button><button class="btn sm" id="sa-no-'+r.id+'" data-act="supno" data-id="'+r.id+'">Decline</button><button class="btn sm" id="sa-open-'+r.id+'" data-act="openarea" data-id="'+r.area+'">Open area</button></div></li>';
   }).join('')+'</ul></section>';
@@ -2220,7 +2327,7 @@ function holsIn(list,wk){
   return out;
 }
 function dayNums(wk,hd){
-  var c='';for(var d=0;d<7;d++){var iso=addDays(wk,d);c+='<span class="d'+(hd[iso]?' holiday':'')+(iso===today?' today':'')+'"'+(hd[iso]?' title="'+esc(hd[iso])+'"':'')+'>'+(+iso.slice(8))+'</span>';}
+  var c='';for(var d=0;d<7;d++){var iso=addDays(wk,d);c+='<span class="d'+(hd[iso]?' holiday':'')+(iso===today?' today':'')+'" data-iso="'+iso+'"'+(hd[iso]?' title="'+esc(hd[iso])+'"':'')+'>'+(+iso.slice(8))+'</span>';}
   return '<span class="days">'+c+'</span>';
 }
 function renderAllCal(force){
@@ -2509,7 +2616,7 @@ function weekHTML(i,holDates,uneven){
   var wk=m.weeks[i],end=addDays(wk,6),a=m.assign[i],cells='',want=Math.min(state.perWeek,state.techs.length);
   for(var d=0;d<7;d++){
     var iso=addDays(wk,d),day=+iso.slice(8);
-    cells+='<span class="d'+(holDates[iso]?' holiday':'')+(iso===today?' today':'')+'">'+(day===1?'<small>'+MON[+iso.slice(5,7)-1]+'</small>':'')+day+'</span>';
+    cells+='<span class="d'+(holDates[iso]?' holiday':'')+(iso===today?' today':'')+'" data-iso="'+iso+'">'+(day===1?'<small>'+MON[+iso.slice(5,7)-1]+'</small>':'')+day+'</span>';
   }
   var past=end<today,now=wk<=today&&today<=end,changed=!!state.overrides[wk]||!!m.covers[i].length,t0=a.length?techOf(state,a[0]):null,tag=ro()?'div':'button';
   var bars=a.map(function(id,s){return barHTML(i,id,s,!ro()&&!past);}).join('');
@@ -2824,9 +2931,31 @@ function sheetUpdate(){
     '<button class="btn primary" id="doupdate" data-act="doupdate">Send update</button><button class="btn" id="sheet-done" data-act="close">Not now</button>'+
     '';
 }
+/* Techs: tapping a calendar day anywhere but the Request page offers to request a change there. */
+document.addEventListener('click',function(e){
+  var u=me();if(!u||u.role!=='tech'||route.view==='techcal'||!techLink(u))return;
+  if(e.target.closest('button,a,summary,input,select,textarea,.scrim'))return;
+  var d=e.target.closest('[data-iso]');if(!d)return;var iso=d.getAttribute('data-iso');if(!iso||iso<today)return;
+  e.preventDefault();e.stopPropagation();openSheet({type:'askreq',date:iso},null);
+},true);
+function sheetAskReq(){var sh=ui.sheet;
+  return '<h3 id="sheet-title">Request a change?</h3><p>'+esc(fDayY(sh.date))+'</p><p class="hint">Ask to trade, give away or take on-call days.</p>'+
+    '<button class="btn primary" id="ask-go" data-act="askgo">Request a change</button><button class="btn" id="sheet-done" data-act="close">Cancel</button>';}
+/* Little "i" buttons: tap to show a speech bubble; the rest of the app dims. */
+var INFO={newarea:'Name the area and choose its supervisor. The supervisor builds the rotation; managers and admins can change it too. The name can’t be changed later by the supervisor.'};
+function infoBtn(k){return '<button class="info-btn" id="info-'+k+'" data-act="info" data-v="'+k+'" aria-label="About this" aria-expanded="false">i</button>';}
+function showInfo(btn){closeInfo();var k=btn.getAttribute('data-v');if(!INFO[k])return;
+  var dim=document.createElement('div');dim.id='infodim';dim.className='info-dim';
+  var b=document.createElement('div');b.id='infobub';b.className='info-bub';b.setAttribute('role','dialog');b.setAttribute('aria-label','About this');b.textContent=INFO[k];
+  document.body.appendChild(dim);document.body.appendChild(b);btn.classList.add('lit');btn.setAttribute('aria-expanded','true');
+  var r=btn.getBoundingClientRect(),w=Math.min(320,window.innerWidth-24),left=Math.max(12,Math.min(window.innerWidth-w-12,r.left+r.width/2-w/2));
+  b.style.width=w+'px';b.style.left=left+'px';b.style.top=(r.bottom+12)+'px';b.style.setProperty('--ax',(r.left+r.width/2-left)+'px');
+  ui.infoFrom=btn.id;dim.addEventListener('click',closeInfo);b.addEventListener('click',closeInfo);}
+function closeInfo(){var d=$('infodim'),b=$('infobub');if(d)d.remove();if(b)b.remove();var f=ui.infoFrom&&$(ui.infoFrom);if(f){f.classList.remove('lit');f.setAttribute('aria-expanded','false');f.focus();}ui.infoFrom=null;}
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('infobub'))closeInfo();});
 function sheetNewArea(){
   var sups=Object.keys(SB.users).map(function(k){return SB.users[k];}).filter(function(x){return x.role==='supervisor'||x.role==='admin'||x.role==='manager';}).sort(function(a,b){return a.name<b.name?-1:1;});
-  return '<h3 id="sheet-title">New area</h3><p>Name the area and choose its supervisor. The supervisor builds the rotation; managers and admins can change it too. The name can’t be changed later by the supervisor.</p>'+
+  return '<div class="title-row"><h3 id="sheet-title">New area</h3>'+infoBtn('newarea')+'</div>'+
     '<label class="fld" for="na-name">Area name<input id="na-name" placeholder="e.g. Fort Myers" autocomplete="off"></label>'+
     '<label class="fld" for="na-owner">Supervisor<select id="na-owner">'+sups.map(function(x){return '<option value="'+x.id+'"'+(x.id===SB.current?' selected':'')+'>'+esc(x.name)+' ('+ROLE[x.role]+')'+(areaList().some(function(a){return a.r.owner===x.id;})?' · has an area':'')+'</option>';}).join('')+'</select></label>'+
     '<button class="btn primary" id="new-example" data-act="createarea" data-v="example">Create</button>'+
@@ -2865,7 +2994,7 @@ function sheetText(){
 }
 function renderSheet(){
   var inner='',t=ui.sheet&&ui.sheet.type;
-  var map={bar:sheetBar,week:sheetWeek,hol:sheetHol,req:sheetReq,confirm:sheetConfirm,update:sheetUpdate,newarea:sheetNewArea,'delete':sheetDelete,switchuser:sheetSwitch,reset:sheetReset,settings:sheetSettings,mail:sheetMail,text:sheetText,swapreq:sheetSwapReq,nextyear:sheetNextYear,slot:sheetSlot};
+  var map={bar:sheetBar,week:sheetWeek,hol:sheetHol,req:sheetReq,confirm:sheetConfirm,update:sheetUpdate,newarea:sheetNewArea,'delete':sheetDelete,switchuser:sheetSwitch,reset:sheetReset,settings:sheetSettings,mail:sheetMail,text:sheetText,swapreq:sheetSwapReq,askreq:sheetAskReq,nextyear:sheetNextYear,slot:sheetSlot};
   if(t&&map[t]){
     var needsArea={bar:1,week:1,hol:1,req:1,confirm:1,update:1,'delete':1};
     if(needsArea[t]&&(route.view!=='area'||!state))ui.sheet=null;else inner=map[t]();
@@ -3250,6 +3379,9 @@ document.addEventListener('click',function(e){
     case 'srday':{var sd=+el.getAttribute('data-d'),sh0=ui.sheet,k0=sh0.sel.indexOf(sd);if(k0>=0)sh0.sel.splice(k0,1);else sh0.sel.push(sd);renderSheet();var f0=$('srd-'+sd);if(f0)f0.focus();return;}
     case 'srmode':ui.sheet.mode=el.getAttribute('data-v');renderSheet();var f1=$('srm-'+ui.sheet.mode);if(f1)f1.focus();return;
     case 'srsend':srSend();return;
+    case 'info':showInfo(el);return;
+    case 'askgo':{var jd=ui.sheet&&ui.sheet.date;ui.sheet=null;renderSheet();ui.tcJump=jd;go('techcal');return;}
+    case 'srbday':{var bd=+el.getAttribute('data-d'),shb=ui.sheet,kb=(shb.backSel=shb.backSel||[]).indexOf(bd);if(kb>=0)shb.backSel.splice(kb,1);else shb.backSel.push(bd);renderSheet();var fb=$('srb-'+bd);if(fb)fb.focus();return;}
     case 'peerok':case 'peerno':case 'supok':case 'supno':case 'take':case 'mgrok':case 'mgrno':srAct(act,id);return;
     case 'srcancel':srAct('cancel',id);return;
     case 'reqok':answerReq(id,true);return;
@@ -3722,8 +3854,10 @@ window.addEventListener('pagehide',function(){persist();});
 
 document.addEventListener('input',function(e){if(e.target.id==='sr-note'&&ui.sheet&&ui.sheet.type==='swapreq')ui.sheet.reason=e.target.value;});
 document.addEventListener('change',function(e){var sh=ui.sheet;if(!sh||sh.type!=='swapreq')return;
-  if(e.target.id==='sr-to'){sh.to=e.target.value;renderSheet();var f=$('sr-to');if(f)f.focus();}
-  if(e.target.id==='sr-from'){sh.from=e.target.value;renderSheet();var g=$('sr-from');if(g)g.focus();}});
+  if(e.target.id==='sr-backon'){sh.backOn=e.target.checked;renderSheet();var fo=$('sr-backon');if(fo)fo.focus();return;}
+  if(e.target.id==='sr-backwk'){sh.backWk=e.target.value;sh.backSel=null;renderSheet();var fw=$('sr-backwk');if(fw)fw.focus();return;}
+  if(e.target.id==='sr-to'){sh.to=e.target.value;sh.backSel=null;sh.backWk=null;renderSheet();var f=$('sr-to');if(f)f.focus();}
+  if(e.target.id==='sr-from'){sh.from=e.target.value;sh.backSel=null;sh.backWk=null;renderSheet();var g=$('sr-from');if(g)g.focus();}});
 document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.classList&&d.classList.contains('tc-month')){ui.tcMonths=ui.tcMonths||{};ui.tcMonths[d.getAttribute('data-tk')]=d.open;}},true);
 
 /* ================= REAL APP: Firebase layer =================
