@@ -592,6 +592,42 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
   background:hsl(var(--h) var(--chip-s) calc(var(--chip-l) + var(--t,1) * var(--tone-step)));color:hsl(var(--h) var(--chip-ts) var(--chip-tl))}
 .srpic .sp-seg.ch{outline:2.5px solid var(--accent);outline-offset:-2.5px}
 .srpic .sp-seg.open{background:repeating-linear-gradient(135deg,#eef1f5 0 6px,#dfe4ea 6px 12px);color:var(--muted)}
+
+/* Press-and-hold on calendars: no text selection or iOS callout */
+.mine-week,.wk,.awk,.agrid td,.bars,.days{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+
+/* [Area] changes */
+.area-chg .chg-sub{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.area-chg .chg-sub:first-of-type{border-top:0;padding-top:0}
+.area-chg h3{font-size:16px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.area-chg .reqs-mine li{margin:6px 0;line-height:1.45}
+
+/* Profile button + side menu */
+#wrap header.top{position:relative;padding-right:56px}
+.prof-btn{position:absolute;top:2px;right:0;width:42px;height:42px;border-radius:50%;border:2px solid var(--line);background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:15px;cursor:pointer}
+.menu-dim{position:fixed;inset:0;background:rgba(8,14,20,.5);z-index:50;opacity:0;transition:opacity .2s}
+.menu-dim.on{opacity:1}
+.side-menu{position:fixed;top:0;right:0;bottom:0;width:min(300px,84vw);background:var(--surface);z-index:51;transform:translateX(100%);transition:transform .22s ease;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 16px) 0 calc(env(safe-area-inset-bottom) + 16px);box-shadow:-8px 0 24px rgba(0,0,0,.25)}
+.side-menu.on{transform:none}
+.side-menu .sm-head{display:flex;align-items:center;gap:12px;padding:0 16px 16px;border-bottom:1px solid var(--line)}
+.side-menu .sm-head div{flex:1;min-width:0}
+.side-menu .sm-head strong{display:block}
+.side-menu .sm-head span:not(.sm-av){font-size:14px;color:var(--muted)}
+.side-menu .sm-av{flex:none;width:44px;height:44px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.side-menu .sm-x{flex:none;width:40px;height:40px;border:0;background:none;font-size:28px;color:var(--muted);cursor:pointer}
+.side-menu ul{list-style:none;margin:8px 0;padding:0;flex:1}
+.side-menu li button,.side-menu .sm-out{display:block;width:100%;text-align:left;padding:14px 20px;border:0;background:none;font:inherit;font-size:17px;color:var(--ink);cursor:pointer;min-height:48px}
+.side-menu li button:active,.side-menu .sm-out:active{background:var(--sunken)}
+.side-menu .sm-out{color:var(--danger);border-top:1px solid var(--line)}
+.prof-dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 14px}
+.prof-dl dt{color:var(--muted)}
+.prof-dl dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.help-list li{margin:0 0 10px;line-height:1.45}
+/* Landscape on phones: hide the top bars so the calendar gets the full screen */
+@media (orientation:landscape) and (max-height:520px){
+  #testbar,#wrap header.top,#tabbar,.prof-btn{display:none!important}
+  :root{--tb-h:0px!important}
+}
 @media (prefers-reduced-motion:no-preference){.btn,.ib,.wk{transition:background-color .12s,border-color .12s}}
 </style></head>
 <body>
@@ -1702,17 +1738,54 @@ function tabList(u){var t=[['home','Home']];
   if(ownLink(u)||u.role==='supervisor'||crewLink(u))t.push(['myarea','My area']);
   t.push(['company','Company wide'],['areas','Areas'],['changes','Recent changes']);return t;}
 function renderTabs(cur){
-  var u=me(),el=$('tabbar');if(!el)return;
+  var u=me(),el=$('tabbar');if(!el)return;profBtn();
   var badge={home:pendingCount(u),changes:feedNew()};
   var html='<nav class="tabs" aria-label="Pages"><div class="tabs-in">'+tabList(u).map(function(t){
     return '<button class="tab'+(t[0]===cur?' on':'')+'" id="tab-'+t[0]+'" data-act="tab" data-v="'+t[0]+'"'+(t[0]===cur?' aria-current="page"':'')+'>'+t[1]+(badge[t[0]]?' <b>'+badge[t[0]]+'</b>':'')+'</button>';}).join('')+'</div></nav>';
   if(el.innerHTML!==html){var sx=el.firstChild&&el.firstChild.firstChild?el.firstChild.firstChild.scrollLeft:0;el.innerHTML=html;var inn=el.firstChild.firstChild;inn.scrollLeft=sx;
     var on=$('tab-'+cur);if(on&&(on.offsetLeft<inn.scrollLeft||on.offsetLeft+on.offsetWidth>inn.scrollLeft+inn.clientWidth))inn.scrollLeft=on.offsetLeft-16;}
 }
+/* Profile button (top right) and its side menu. */
+function initials(n){var w=String(n||'?').trim().split(/\s+/);return ((w[0]||'?').charAt(0)+(w.length>1?w[w.length-1].charAt(0):'')).toUpperCase();}
+function profBtn(){var u=me(),h=document.querySelector('#wrap header.top');if(!u||!h||$('profbtn'))return;
+  var b=document.createElement('button');b.id='profbtn';b.className='prof-btn';b.setAttribute('data-act','profmenu');b.setAttribute('aria-label','Your profile and settings');b.setAttribute('aria-haspopup','dialog');b.textContent=initials(u.name);h.appendChild(b);}
+function isTestApp(){return typeof window.FBX==='undefined';}
+function openMenu(){closeMenu(true);var u=me();if(!u)return;
+  var own=ownLink(u),cl=crewLink(u),area=(own&&areaName(own.st||prepArea(own.r)))||(cl&&areaName(cl.st))||'';
+  var items=[['menu-profile','profile','Profile'],['menu-settings','prefs','Settings']];
+  if(isBoss(u))items.push(['menu-people','people','Manage people']);
+  items.push(['menu-help','help','How it works']);
+  if(isTestApp())items.push(['menu-data','settings','Data (test)']);
+  var dim=document.createElement('div');dim.id='menudim';dim.className='menu-dim';
+  var p=document.createElement('nav');p.id='sidemenu';p.className='side-menu';p.setAttribute('role','dialog');p.setAttribute('aria-modal','true');p.setAttribute('aria-label','Menu');
+  p.innerHTML='<div class="sm-head"><span class="sm-av">'+esc(initials(u.name))+'</span><div><strong>'+esc(u.name)+'</strong><span>'+esc(ROLE[u.role]||u.role)+(area?' · '+esc(area):'')+'</span></div>'+
+    '<button class="sm-x" id="menu-x" data-act="menuclose" aria-label="Close menu">×</button></div><ul>'+
+    items.map(function(i){return '<li><button id="'+i[0]+'" data-act="menugo" data-v="'+i[1]+'">'+i[2]+'</button></li>';}).join('')+
+    '</ul><button class="sm-out" id="menu-signout" data-act="menugo" data-v="signout">Sign out</button>';
+  document.body.appendChild(dim);document.body.appendChild(p);dim.addEventListener('click',function(){closeMenu();});
+  requestAnimationFrame(function(){dim.classList.add('on');p.classList.add('on');var f=$('menu-profile');if(f)f.focus();});}
+function closeMenu(quiet){var d=$('menudim'),p=$('sidemenu');if(d)d.remove();if(p)p.remove();if(!quiet){var b=$('profbtn');if(b)b.focus();}}
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('sidemenu'))closeMenu();});
+function sheetProfile(){var u=me(),own=ownLink(u),cl=crewLink(u);
+  return '<h3 id="sheet-title">Profile</h3><dl class="prof-dl"><dt>Name</dt><dd>'+esc(u.name)+'</dd><dt>Email</dt><dd>'+esc(u.email)+'</dd><dt>Role</dt><dd>'+esc(ROLE[u.role]||u.role)+'</dd>'+
+    (own?'<dt>Area you run</dt><dd>'+esc(areaName(prepArea(own.r)))+'</dd>':'')+(cl?'<dt>On-call crew</dt><dd>'+esc(areaName(cl.st))+'</dd>':'')+'</dl>'+
+    '<button class="btn" id="sheet-done" data-act="close">Close</button>';}
+function sheetPrefs(){var t=lsGet('oc-theme')||'auto';
+  return '<h3 id="sheet-title">Settings</h3><h4>Appearance</h4><div class="areachips" role="group" aria-label="Appearance">'+
+    [['auto','Match phone'],['light','Light'],['dark','Dark']].map(function(o){return '<button id="th-'+o[0]+'" data-act="theme" data-v="'+o[0]+'" aria-pressed="'+(t===o[0])+'">'+o[1]+'</button>';}).join('')+'</div>'+
+    '<p class="hint">More settings, like which emails you get, can go here later.</p><button class="btn" id="sheet-done" data-act="close">Close</button>';}
+function sheetHelp(){return '<h3 id="sheet-title">How it works</h3><ul class="help-list">'+
+  '<li><strong>Supervisors</strong> build their area’s rotation. Press and hold a week in any calendar to jump to editing it.</li>'+
+  '<li><strong>Techs</strong> tap a day to request a change: trade, give away, or take days. The other tech agrees, then the supervisor approves.</li>'+
+  '<li>When a supervisor changes your days, you get a notice on Home to confirm.</li>'+
+  '<li><strong>Managers</strong> are told about every approved change and can deny it, which puts the schedule back.</li></ul>'+
+  '<button class="btn" id="sheet-done" data-act="close">Close</button>';}
+function applyTheme(){var t=lsGet('oc-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);else document.documentElement.removeAttribute('data-theme');}
+applyTheme();
 function tbHeight(){var t=$('testbar');try{document.documentElement.style.setProperty('--tb-h',(t?t.offsetHeight:0)+'px');}catch(e){}}
 var PAGE_BODY={
   home:'<div id="h-req"></div><div id="h-now"></div><div id="h-pend"></div><div id="h-myreq"></div><div id="h-hol"></div>'+
-    '<div class="danger"><button class="btn sm" id="signout" data-act="signout">Sign out</button></div>',
+    '',
   mine:'<div id="home-mine"></div><div id="m-hol"></div><div id="m-req"></div>',
   myarea:'<div id="m-top"></div><div id="home-mine"></div><div id="m-hol"></div><div id="m-req"></div>',
   company:'<section class="card" id="thisweek"></section><section class="card" id="team"></section>',
@@ -1771,15 +1844,38 @@ function pendingItems(u){
   all.filter(function(r){return r.kind!=='change'&&r.kind!=='swap'&&r.toSup===u.id&&r.status==='pending';}).forEach(function(r){n++;
     html+='<li><div><p><span class="pill wait">Cover</span> <strong>'+esc(userName(r.fromSup))+'</strong> ('+esc(r.fromAreaName)+') asks for <strong>'+esc(r.techName)+'</strong> to cover '+esc(r.forName)+' on '+esc(r.daysText)+'.</p></div>'+
       '<div class="acts"><button class="btn sm primary" id="rq-ok-'+r.id+'" data-act="reqok" data-id="'+r.id+'">OK it</button><button class="btn sm" id="rq-no-'+r.id+'" data-act="reqno" data-id="'+r.id+'">Decline</button></div></li>';});
+  ackReqs().filter(function(x){return x.techUser===u.id&&x.status==='pending';}).forEach(function(x){n++;
+    html+='<li><div><p><span class="pill wait">Schedule changed</span> '+esc(x.byName)+' changed your '+esc(x.areaName)+' on-call.</p><p class="hint">'+esc(ackText(x))+'</p></div>'+
+      '<div class="acts"><button class="btn sm primary" id="ack-ok-'+x.id+'" data-act="ackok" data-id="'+x.id+'">Confirm</button><button class="btn sm" id="ack-q-'+x.id+'" data-act="ackq" data-id="'+x.id+'">I have a problem</button></div></li>';});
   if(isBoss(u)){var pend=Object.keys(SB.users).map(function(k){return SB.users[k];}).filter(function(x){return x.role==='pending';});
     if(pend.length){n+=pend.length;html+='<li><div><p><span class="pill wait">New accounts</span> '+esc(andList(pend.map(function(x){return x.name;})))+' '+(pend.length===1?'is':'are')+' waiting.</p></div><div class="acts"><button class="btn sm primary" id="people" data-act="people">Review</button></div></li>';}}
   return {n:n,html:html};
 }
 function pendingCount(u){return u?pendingItems(u).n:0;}
+/* "[Area] changes" on Home: My changes, Others' changes (last 30 days, confirmed), and for supervisors Area pending. */
+function areaChanges(u,L,myRows){
+  var own=ownLink(u),aid=(own&&own.id)||(L&&L.id),rec=aid&&SB.areas[aid];if(!rec&&!myRows.length)return '';
+  var aname=rec?areaName(prepArea(rec)):'',since=new Date(Date.now()-30*864e5).toISOString(),sup=!!own||(rec&&canEdit(aid)&&u.role!=='tech');
+  var acks=ackReqs();
+  var mine=myRows.concat(acks.filter(function(x){return x.techUser===u.id&&(x.status==='ok'||x.status==='problem')&&x.at>=since;}).map(function(x){
+    return '<li>'+(x.status==='ok'?'<span class="pill ok">Confirmed</span>':'<span class="pill bad">Problem sent</span>')+' '+esc(x.byName)+' changed your days. '+esc(ackText(x))+'</li>';}));
+  var others=[];
+  if(rec){swapReqs().filter(function(r){return r.area===aid&&r.status==='approved'&&r.reqUser!==u.id&&(r.approvedAt||r.at)>=since;}).forEach(function(r){others.push({at:r.approvedAt||r.at,h:'<li><span class="pill ok">Approved</span> '+esc(srDesc(r))+'</li>'});});
+    acks.filter(function(x){return x.area===aid&&x.status==='ok'&&x.techUser!==u.id&&(x.decidedAt||x.at)>=since;}).forEach(function(x){others.push({at:x.decidedAt||x.at,h:'<li><span class="pill ok">Confirmed</span> '+esc(x.techName)+': '+esc(ackText(x))+'</li>'});});}
+  others.sort(function(a,b){return a.at<b.at?1:-1;});
+  var pend=[];
+  if(sup&&rec){swapReqs().filter(function(r){return r.area===aid&&['peer','sup','open'].indexOf(r.status)>=0;}).forEach(function(r){pend.push('<li>'+srStatus(r)+' '+esc(srDesc(r))+'</li>');});
+    acks.filter(function(x){return x.area===aid&&(x.status==='pending'||x.status==='problem');}).forEach(function(x){pend.push('<li>'+(x.status==='pending'?'<span class="pill wait">Waiting for '+esc(x.techName)+' to confirm</span>':'<span class="pill bad">'+esc(x.techName)+' has a problem</span>')+' '+esc(ackText(x))+'</li>');});}
+  function sub(id,title,list,none){return '<div class="chg-sub" id="'+id+'"><h3>'+title+(list.length?' <span class="count">'+list.length+'</span>':'')+'</h3>'+(list.length?'<ul class="plain reqs-mine">'+list.join('')+'</ul>':'<p class="none">'+none+'</p>')+'</div>';}
+  return '<section class="card area-chg"><h2>'+esc(aname||'My')+' changes</h2>'+
+    sub('chg-mine','My changes',mine,'No changes for you yet.')+
+    sub('chg-others','Others’ changes',others.slice(0,8).map(function(x){return x.h;}),'No confirmed changes in the last month.')+
+    (sup?sub('chg-pend','Area pending',pend,'Nothing waiting on the techs.'):'')+'</section>';
+}
 function renderHomeSummary(u,L){
-  $('h-req').innerHTML=nyBtn(ownLink(u),'nextyear-home')+(L&&L.t?'<button class="btn primary wide big" id="techreq" data-act="techreq">Request a change</button>':'');
+  $('h-req').innerHTML=nyBtn(ownLink(u),'nextyear-home')+(L&&L.t&&u.role==='tech'?'<button class="btn primary wide big" id="techreq" data-act="techreq">Request a change</button>':'');
   if(L){var mm=compute(eff(L.st));
-    $('h-now').innerHTML='<section class="card mine"><div class="mine-head"><div><p class="eyebrow">On call</p><h2>'+esc(areaName(L.st))+'</h2></div>'+
+    $('h-now').innerHTML='<section class="card mine" data-aid="'+L.id+'"><div class="mine-head"><div><p class="eyebrow">On call</p><h2>'+esc(areaName(L.st))+'</h2></div>'+
       '<button class="btn sm cal-btn" id="h-cal" data-act="openarea" data-id="'+L.id+'" aria-label="Open the area calendar">Calendar</button></div>'+nowBlocks(L.st,mm)+'</section>';}
   else $('h-now').innerHTML='';
   var p=pendingItems(u);
@@ -1790,7 +1886,7 @@ function renderHomeSummary(u,L){
   var cst=function(r){return r.status==='pending'?'<span class="pill wait">Waiting</span>':r.status==='ok'?'<span class="pill ok">OK’d</span>':'<span class="pill bad">Declined</span>';};
   Object.keys(SB.reqs).map(function(k){return SB.reqs[k];}).filter(function(r){return r.kind!=='change'&&r.kind!=='swap'&&r.fromSup===u.id&&r.status!=='cancelled';})
     .sort(function(a,b){return a.at<b.at?1:-1;}).slice(0,4).forEach(function(r){rows.push('<li>'+cst(r)+' '+esc(r.techName)+' ('+esc(r.toAreaName)+') for '+esc(r.forName)+', '+esc(r.daysText)+'</li>');});
-  $('h-myreq').innerHTML=rows.length?'<section class="card"><h2>My requests</h2><ul class="plain reqs-mine">'+rows.join('')+'</ul></section>':'';
+  $('h-myreq').innerHTML=areaChanges(u,L,rows);
   // holidays
   var hh='';
   if(L){var m2=compute(eff(L.st)),up=m2.hols.filter(function(h){return h.date>=today&&h.week>=0;}).slice(0,4);
@@ -2336,14 +2432,14 @@ function renderAllCal(force){
   var wide=isBoss()&&window.matchMedia&&window.matchMedia('(min-width: 900px)').matches;
   ui.calWide=wide;
   mount('cal:'+SB.current+':'+(wide?'w':'n'),'<header class="top"><h1>On-Call Schedules</h1><p class="sub">Company wide · every area’s on-call, live.</p></header><div id="tabbar"></div>'+
-    '<section class="card" id="calbar"></section><section class="card" id="allcal-body"></section><section class="card" id="team"></section><div id="dock"></div>');
+    '<div id="calbar" hidden></div><section class="card" id="allcal-body"></section><section class="card" id="team"></section><div id="dock"></div>');
   today=todayISO();tbHeight();renderTabs('company');renderTeam();
   if(ui.calJump){var cj=ui.calJump,cw=alignStart(cj,1);ui.calMonths=ui.calMonths||{};ui.calMonths[(monthStartIn(cw)||cw).slice(0,7)]=true;ui.calWk=ui.calWk||{};ui.calWk[cw]=true;}
   var list=calAreas();
   if(!seenOf()&&list.length)markCalSeen(list);
   var s=seenOf(),n=0,weeks=calWeeks(list);
   list.forEach(function(a){a.m.weeks.forEach(function(wk,j){if(addDays(wk,6)>=today&&calWas(a,wk,wkSig(a.st,a.m,j))!==null)n++;});});
-  $('calbar').innerHTML='<div class="calbar"><span class="hl-key" aria-hidden="true"></span><span><strong>'+(n?n+' change'+(n===1?'':'s'):'No changes')+'</strong> since your last visit'+(s?' · '+esc(fWhen(s.at)):'')+'</span>'+
+  if(0)$('calbar').innerHTML='<div class="calbar"><span class="hl-key" aria-hidden="true"></span><span><strong>'+(n?n+' change'+(n===1?'':'s'):'No changes')+'</strong> since your last visit'+(s?' · '+esc(fWhen(s.at)):'')+'</span>'+
     '<button class="btn sm" id="calseen" data-act="calseen"'+(n?'':' disabled')+'>Mark all seen</button></div>';
   if(!list.length){$('allcal-body').innerHTML='<p class="hint">No areas yet.</p>';return;}
   /* months: the current one open, the rest collapsed (same as the supervisor's calendar) */
@@ -2366,14 +2462,14 @@ function renderAllCal(force){
         return '<th scope="col"><span class="wkh">'+fRange(wk,addDays(wk,6))+'</span>'+dayNums(wk,hd)+(hn.length?'<span class="tag">'+esc(hn.join(', '))+'</span>':'')+'</th>';
       }).join('')+'</tr></thead><tbody>'+shown.map(function(a){
         return '<tr><th scope="row" class="ah"><button class="linkish" id="cg-'+g.key+'-'+a.id+'" data-act="openarea" data-id="'+a.id+'">'+esc(areaName(a.st))+'</button><span class="sup">'+esc(userName(SB.areas[a.id].owner))+'</span></th>'+
-          g.w.map(function(wk){var c=calCell(a,wk);return '<td class="'+(c.changed?'chg':'')+(addDays(wk,6)<today?' past':'')+'">'+(c.changed?'<span class="chg-tag">Changed</span>':'')+c.html+'</td>';}).join('')+'</tr>';
+          g.w.map(function(wk){var c=calCell(a,wk);return '<td data-aid="'+a.id+'" data-cw="'+wk+'" class="'+(c.changed?'chg':'')+(addDays(wk,6)<today?' past':'')+'">'+(c.changed?'<span class="chg-tag">Changed</span>':'')+c.html+'</td>';}).join('')+'</tr>';
       }).join('')+'</tbody></table></div>';
     }else{
       inner=g.w.map(function(wk){
         var hd=holsIn(shown,wk),hn=Object.keys(hd).sort().map(function(k){return hd[k];});
         ui.calWk=ui.calWk||{};var wopen=ui.calWk[wk]!==undefined?ui.calWk[wk]:(wk<=today&&today<=addDays(wk,6));
         return '<details class="awk'+(addDays(wk,6)<today?' past':'')+'" data-cw="'+wk+'"'+(wopen?' open':'')+'><summary class="awk-top"><strong>'+fRange(wk,addDays(wk,6))+'</strong>'+(hn.length?'<span class="tag">'+esc(hn.join(', '))+'</span>':'')+'</summary>'+dayNums(wk,hd)+
-          shown.map(function(a){var c=calCell(a,wk);return '<div class="arow'+(c.changed?' chg':'')+'"><span class="arow-name"><button class="linkish" data-act="openarea" data-id="'+a.id+'">'+esc(areaName(a.st))+'</button>'+(c.changed?'<span class="chg-tag">Changed</span>':'')+'</span>'+c.html+'</div>';}).join('')+'</details>';
+          shown.map(function(a){var c=calCell(a,wk);return '<div class="arow'+(c.changed?' chg':'')+'" data-aid="'+a.id+'"><span class="arow-name"><button class="linkish" data-act="openarea" data-id="'+a.id+'">'+esc(areaName(a.st))+'</button>'+(c.changed?'<span class="chg-tag">Changed</span>':'')+'</span>'+c.html+'</div>';}).join('')+'</details>';
       }).join('');
     }
     return '<details class="month" data-ck="'+g.key+'"'+(ui.calMonths[g.key]?' open':'')+'><summary><span class="mname">'+g.label+'</span>'+meta+'</summary><div class="mweeks">'+inner+'</div></details>';
@@ -2931,6 +3027,32 @@ function sheetUpdate(){
     '<button class="btn primary" id="doupdate" data-act="doupdate">Send update</button><button class="btn" id="sheet-done" data-act="close">Not now</button>'+
     '';
 }
+/* Supervisors, managers, admins: press and hold a day or a tech's bar in any calendar (outside the edit page) to jump to editing that week. */
+var LP={t:null,x:0,y:0,fired:false};
+function lpTarget(el){
+  var u=me();if(!u||u.role==='tech'||u.role==='office'||u.role==='pending')return null;
+  if(route.view==='area'&&!ro())return null;
+  var hit=el.closest('[data-iso],.mini-bar,.bar,.piece,.chip,.arow,.wk,.mine-week,td[data-cw]');if(!hit)return null;
+  if(el.closest('button,a,input,select,textarea,summary,.scrim,#sheet'))return null;
+  var date=hit.getAttribute('data-iso');
+  if(!date){var box=hit.closest('[data-cw]');if(box)date=box.getAttribute('data-cw');}
+  if(!date){var wb=hit.closest('.wk,.mine-week,.awk');var c0=wb&&wb.querySelector('[data-iso]');if(c0)date=c0.getAttribute('data-iso');}
+  if(!date)return null;
+  var a=hit.closest('[data-aid]'),aid=a?a.getAttribute('data-aid'):(route.view==='area'?route.id:null);
+  if(!aid){var own=ownLink(u);aid=own&&own.id;}
+  if(!aid||!SB.areas[aid]||!canEdit(aid))return null;
+  return {aid:aid,date:date};}
+document.addEventListener('pointerdown',function(e){
+  clearTimeout(LP.t);LP.fired=false;var t=lpTarget(e.target);if(!t)return;LP.x=e.clientX;LP.y=e.clientY;
+  LP.t=setTimeout(function(){LP.fired=true;if(navigator.vibrate)try{navigator.vibrate(15);}catch(x){}openSheet({type:'askedit',aid:t.aid,date:t.date},null);},550);
+},true);
+['pointerup','pointercancel','scroll'].forEach(function(ev){document.addEventListener(ev,function(){clearTimeout(LP.t);},true);});
+document.addEventListener('pointermove',function(e){if(Math.abs(e.clientX-LP.x)>10||Math.abs(e.clientY-LP.y)>10)clearTimeout(LP.t);},true);
+document.addEventListener('click',function(e){if(LP.fired){LP.fired=false;e.preventDefault();e.stopPropagation();}},true);
+document.addEventListener('contextmenu',function(e){if(lpTarget(e.target))e.preventDefault();});
+function sheetAskEdit(){var sh=ui.sheet,a=SB.areas[sh.aid],wk=alignStart(sh.date,1);
+  return '<h3 id="sheet-title">Edit this week?</h3><p><strong>'+esc(a?areaName(prepArea(a)):'')+'</strong> · '+fRange(wk,addDays(wk,6))+'</p>'+
+    '<button class="btn primary" id="ask-edit" data-act="askeditgo">Edit week</button><button class="btn" id="sheet-done" data-act="close">Cancel</button>';}
 /* Techs: tapping a calendar day anywhere but the Request page offers to request a change there. */
 document.addEventListener('click',function(e){
   var u=me();if(!u||u.role!=='tech'||route.view==='techcal'||!techLink(u))return;
@@ -2994,7 +3116,7 @@ function sheetText(){
 }
 function renderSheet(){
   var inner='',t=ui.sheet&&ui.sheet.type;
-  var map={bar:sheetBar,week:sheetWeek,hol:sheetHol,req:sheetReq,confirm:sheetConfirm,update:sheetUpdate,newarea:sheetNewArea,'delete':sheetDelete,switchuser:sheetSwitch,reset:sheetReset,settings:sheetSettings,mail:sheetMail,text:sheetText,swapreq:sheetSwapReq,askreq:sheetAskReq,nextyear:sheetNextYear,slot:sheetSlot};
+  var map={bar:sheetBar,week:sheetWeek,hol:sheetHol,req:sheetReq,confirm:sheetConfirm,update:sheetUpdate,newarea:sheetNewArea,'delete':sheetDelete,switchuser:sheetSwitch,reset:sheetReset,settings:sheetSettings,mail:sheetMail,text:sheetText,swapreq:sheetSwapReq,profile:sheetProfile,prefs:sheetPrefs,help:sheetHelp,askreq:sheetAskReq,askedit:sheetAskEdit,nextyear:sheetNextYear,slot:sheetSlot};
   if(t&&map[t]){
     var needsArea={bar:1,week:1,hol:1,req:1,confirm:1,update:1,'delete':1};
     if(needsArea[t]&&(route.view!=='area'||!state))ui.sheet=null;else inner=map[t]();
@@ -3078,6 +3200,30 @@ function go(view,id){
 
 /* ---------- saving and sending ---------- */
 /* Save the open area. o.note adds a line to Recent changes; o.force saves even with no edits; o.prompt asks about emailing the techs afterwards. */
+/* When a supervisor saves, every tech whose upcoming days changed gets an in-app "please confirm" notice. */
+function techDayMap(st){var mm=compute(eff(st)),out={};
+  mm.weeks.forEach(function(wk,k){if(addDays(wk,6)<today)return;dayOwners(mm,k).forEach(function(day,d){var iso=addDays(wk,d);if(iso<today)return;
+    day.forEach(function(o){if(o.owner)(out[o.owner]=out[o.owner]||{})[iso]=1;});});});return out;}
+function dayRanges(list){list=list.slice().sort();var out=[],a=null,b=null;
+  list.forEach(function(d){if(b&&addDays(b,1)===d)b=d;else{if(a)out.push([a,b]);a=b=d;}});if(a)out.push([a,b]);
+  var txt=out.map(function(r){return r[0]===r[1]?fDay(r[0]):(Math.round((Date.parse(r[1])-Date.parse(r[0]))/864e5)===6&&dow(r[0])===1?'week of '+fRange(r[0],r[1]):fDay(r[0])+' – '+fDay(r[1]));});
+  return txt.length>3?txt.slice(0,3).join('; ')+' and '+(txt.length-3)+' more':txt.join('; ');}
+function ackReqs(){return Object.keys(SB.reqs).map(function(k){return SB.reqs[k];}).filter(function(x){return x.kind==='ack';}).sort(function(a,b){return a.at<b.at?1:-1;});}
+function makeAcks(aid,oldSt,newSt){
+  var before=techDayMap(oldSt),after=techDayMap(newSt),u=me(),now=new Date().toISOString(),n=0;
+  newSt.techs.forEach(function(t){
+    var b=before[t.id]||{},a=after[t.id]||{},add=Object.keys(a).filter(function(d){return !b[d];}),rem=Object.keys(b).filter(function(d){return !a[d];});
+    if(!add.length&&!rem.length)return;
+    var tu=userByEmail(t.email);if(!tu||tu.id===u.id)return;
+    ackReqs().forEach(function(x){if(x.area===aid&&x.techUser===tu.id&&x.status==='pending'){
+      add=add.concat((x.added||[]).filter(function(d){return add.indexOf(d)<0&&rem.indexOf(d)<0&&a[d];}));
+      rem=rem.concat((x.removed||[]).filter(function(d){return rem.indexOf(d)<0&&add.indexOf(d)<0&&!a[d];}));
+      x.status='replaced';putReq(x);}});
+    if(!add.length&&!rem.length)return;
+    putReq({id:newId('r'),kind:'ack',status:'pending',at:now,area:aid,areaName:areaName(newSt),by:u.id,byName:u.name,techUser:tu.id,techName:dispName(t),added:add.sort(),removed:rem.sort()});n++;
+  });
+  return n;}
+function ackText(x){return (x.added.length?'Now on call: '+dayRanges(x.added)+'.':'')+(x.added.length&&x.removed.length?' ':'')+(x.removed.length?'No longer on call: '+dayRanges(x.removed)+'.':'');}
 function save(o){
   o=o||{};
   if(ui.saving||route.view!=='area'||!canEdit(route.id))return false;
@@ -3088,11 +3234,12 @@ function save(o){
   if(o.note)parts.push(o.note);
   var body={owner:r.owner||SB.current,s:clone(state),rev:rev,createdAt:r.createdAt||now,updatedAt:now,updatedBy:SB.current,
     changes:(Array.isArray(r.changes)?r.changes:[]).concat([{at:now,by:SB.current,text:parts.join(' ')}]).slice(-40)};
+  var nAck=dirty&&r.s?makeAcks(id,prepArea(r),state):0;
   ui.saving=true;ui.savingRev=rev;ui.conflict=null;
   baseRev=rev;savedJSON=JSON.stringify(state);lsSet(draftKey(id),null);
   putArea(id,body).then(function(){ui.saving=false;ui.savingRev=null;renderDock();},function(e){ui.saving=false;ui.savingRev=null;savedJSON='';persist();renderAll();storeErr(e);});
   renderAll();
-  toast(o.msg||'Saved. Everyone signed in sees it now.');
+  toast(o.msg||('Saved. Everyone signed in sees it now.'+(nAck?' '+nAck+' tech'+(nAck===1?'':'s')+' will be asked to confirm.':'')));
   if(o.prompt&&unevenWeeks(state,m,today).length)toast('Saved. Some weeks still have the wrong number of techs; fix those before sending an update.');
   else if(o.prompt&&pendingUpdates(state,m,today).length)openSheet({type:'update'},'save');
   return true;
@@ -3366,7 +3513,8 @@ document.addEventListener('click',function(e){
       /* Real app: a webcal:// subscription link to this tech's feed, which opens Calendar and asks to subscribe. The test app can only hand over a file. */
       saveICS(icsName(me().name),icx);return;}
     case 'calseen':markCalSeen();renderAllCal(true);toast('Marked as seen. New changes will be highlighted from now on.');return;
-    case 'calarea':ui.calArea=id||null;renderAllCal(true);return;
+    case 'calarea':{var sy=window.scrollY,ac=document.querySelector('.areachips'),sl=ac?ac.scrollLeft:0;ui.calArea=id||null;renderAllCal();
+      var ac2=document.querySelector('.areachips');if(ac2)ac2.scrollLeft=sl;window.scrollTo(0,sy);ui.keepY=sy;requestAnimationFrame(function(){if(ui.keepY!=null){window.scrollTo(0,ui.keepY);ui.keepY=null;}});var fb=$('ca-'+(id||'all'));if(fb)try{fb.focus({preventScroll:true});}catch(e){}return;}
     case 'openarea':go('area',id);return;
     case 'openmail':openSheet({type:'mail',id:id},el.id);return;
     case 'att':{var x=SB.mail[ui.sheet&&ui.sheet.id],a=x&&x.att[+el.getAttribute('data-n')];if(a)downloadAtt(x,a);return;}
@@ -3380,6 +3528,18 @@ document.addEventListener('click',function(e){
     case 'srmode':ui.sheet.mode=el.getAttribute('data-v');renderSheet();var f1=$('srm-'+ui.sheet.mode);if(f1)f1.focus();return;
     case 'srsend':srSend();return;
     case 'info':showInfo(el);return;
+    case 'ackok':case 'ackq':{var xa=SB.reqs[id];if(!xa)return;xa.status=act==='ackok'?'ok':'problem';xa.decidedAt=new Date().toISOString();putReq(xa);
+      var sup=SB.users[xa.by];if(act==='ackq'&&sup&&sup.email)putMail({id:newId('m'),kind:'change',area:xa.area,areaName:xa.areaName,to:[sup.email],toName:sup.name,from:OUTBOX_ADDR,fromName:xa.areaName+' On-Call – '+me().name,replyTo:me().email,
+        subject:me().name+' has a problem with the schedule change',text:me().name+' has a problem with your change to their on-call. '+ackText(xa)+' Reply to this email to sort it out.',att:[],createdAt:new Date().toISOString(),createdBy:SB.current});
+      toast(act==='ackok'?'Confirmed. Thanks.':'Your supervisor was told. Reply to their email or call them.');rerender();renderTestBar();return;}
+    case 'profmenu':openMenu();return;
+    case 'menuclose':closeMenu();return;
+    case 'menugo':{var mv=el.getAttribute('data-v');closeMenu(true);
+      if(mv==='signout'){var so=document.createElement('button');so.setAttribute('data-act','signout');so.id='signout-x';so.hidden=true;document.body.appendChild(so);so.click();so.remove();return;}
+      if(mv==='people'){go('people');return;}
+      openSheet({type:mv},'profbtn');return;}
+    case 'theme':lsSet('oc-theme',el.getAttribute('data-v')==='auto'?null:el.getAttribute('data-v'));applyTheme();renderSheet();var ft=$('th-'+el.getAttribute('data-v'));if(ft)ft.focus();return;
+    case 'askeditgo':{var se=ui.sheet;ui.sheet=null;renderSheet();ui.openEdit=true;ui.viewMode=false;ui.jump=se.date;if(route.view==='area'&&route.id===se.aid){ui.viewMode=false;rerender();}else go('area',se.aid);return;}
     case 'askgo':{var jd=ui.sheet&&ui.sheet.date;ui.sheet=null;renderSheet();ui.tcJump=jd;go('techcal');return;}
     case 'srbday':{var bd=+el.getAttribute('data-d'),shb=ui.sheet,kb=(shb.backSel=shb.backSel||[]).indexOf(bd);if(kb>=0)shb.backSel.splice(kb,1);else shb.backSel.push(bd);renderSheet();var fb=$('srb-'+bd);if(fb)fb.focus();return;}
     case 'peerok':case 'peerno':case 'supok':case 'supno':case 'take':case 'mgrok':case 'mgrno':srAct(act,id);return;
