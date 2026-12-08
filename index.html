@@ -603,8 +603,8 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .area-chg .reqs-mine li{margin:6px 0;line-height:1.45}
 
 /* Profile button + side menu */
-#wrap header.top{position:relative;padding-right:56px}
-.prof-btn{position:absolute;top:2px;right:0;width:42px;height:42px;border-radius:50%;border:2px solid var(--line);background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:15px;cursor:pointer}
+#wrap header.top{position:relative;padding-right:56px;padding-top:calc(env(safe-area-inset-top,0px) + 30px)}
+.prof-btn{position:absolute;top:calc(env(safe-area-inset-top,0px) + 30px);right:0;width:42px;height:42px;border-radius:50%;border:2px solid var(--line);background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:15px;cursor:pointer}
 .menu-dim{position:fixed;inset:0;background:rgba(8,14,20,.5);z-index:50;opacity:0;transition:opacity .2s}
 .menu-dim.on{opacity:1}
 .side-menu{position:fixed;top:0;right:0;bottom:0;width:min(300px,84vw);background:var(--surface);z-index:51;transform:translateX(100%);transition:transform .22s ease;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 16px) 0 calc(env(safe-area-inset-bottom) + 16px);box-shadow:-8px 0 24px rgba(0,0,0,.25)}
@@ -628,6 +628,17 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
   #testbar,#wrap header.top,#tabbar,.prof-btn{display:none!important}
   :root{--tb-h:0px!important}
 }
+
+/* Calendar buttons stand out */
+.btn.cal-btn{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;min-height:40px;padding:0 16px;box-shadow:0 2px 6px rgba(21,89,168,.28)}
+.btn.cal-btn:active{transform:scale(.97)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.cal-btn{color:var(--accent-ink)}}
+:root[data-theme="dark"] .btn.cal-btn{color:var(--accent-ink)}
+/* Company wide: area picker + weekday row stay on screen while scrolling */
+.cw-sticky{position:sticky;top:calc(var(--tb-h,0px) + var(--tabs-h,0px));z-index:6;background:var(--surface);margin:-6px -16px 0;padding:6px 16px 4px;border-bottom:1px solid var(--line)}
+.cw-sticky .areachips{margin-bottom:2px}
+/* Schedule-changed picture: days not on call */
+.srpic .sp-seg.off{background:transparent;color:var(--muted);border:1px dashed var(--line)}
 @media (prefers-reduced-motion:no-preference){.btn,.ib,.wk{transition:background-color .12s,border-color .12s}}
 </style></head>
 <body>
@@ -1782,7 +1793,7 @@ function sheetHelp(){return '<h3 id="sheet-title">How it works</h3><ul class="he
   '<button class="btn" id="sheet-done" data-act="close">Close</button>';}
 function applyTheme(){var t=lsGet('oc-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);else document.documentElement.removeAttribute('data-theme');}
 applyTheme();
-function tbHeight(){var t=$('testbar');try{document.documentElement.style.setProperty('--tb-h',(t?t.offsetHeight:0)+'px');}catch(e){}}
+function tbHeight(){var t=$('testbar'),tb=$('tabbar');try{document.documentElement.style.setProperty('--tb-h',(t?t.offsetHeight:0)+'px');document.documentElement.style.setProperty('--tabs-h',(tb?tb.offsetHeight:0)+'px');}catch(e){}}
 var PAGE_BODY={
   home:'<div id="h-req"></div><div id="h-now"></div><div id="h-pend"></div><div id="h-myreq"></div><div id="h-hol"></div>'+
     '',
@@ -1845,7 +1856,7 @@ function pendingItems(u){
     html+='<li><div><p><span class="pill wait">Cover</span> <strong>'+esc(userName(r.fromSup))+'</strong> ('+esc(r.fromAreaName)+') asks for <strong>'+esc(r.techName)+'</strong> to cover '+esc(r.forName)+' on '+esc(r.daysText)+'.</p></div>'+
       '<div class="acts"><button class="btn sm primary" id="rq-ok-'+r.id+'" data-act="reqok" data-id="'+r.id+'">OK it</button><button class="btn sm" id="rq-no-'+r.id+'" data-act="reqno" data-id="'+r.id+'">Decline</button></div></li>';});
   ackReqs().filter(function(x){return x.techUser===u.id&&x.status==='pending';}).forEach(function(x){n++;
-    html+='<li><div><p><span class="pill wait">Schedule changed</span> '+esc(x.byName)+' changed your '+esc(x.areaName)+' on-call.</p><p class="hint">'+esc(ackText(x))+'</p></div>'+
+    html+='<li><div><p><span class="pill wait">Schedule changed</span> '+esc(x.byName)+' changed your '+esc(x.areaName)+' on-call.</p><p class="hint">'+esc(ackText(x))+'</p>'+ackPic(x)+'</div>'+
       '<div class="acts"><button class="btn sm primary" id="ack-ok-'+x.id+'" data-act="ackok" data-id="'+x.id+'">Confirm</button><button class="btn sm" id="ack-q-'+x.id+'" data-act="ackq" data-id="'+x.id+'">I have a problem</button></div></li>';});
   if(isBoss(u)){var pend=Object.keys(SB.users).map(function(k){return SB.users[k];}).filter(function(x){return x.role==='pending';});
     if(pend.length){n+=pend.length;html+='<li><div><p><span class="pill wait">New accounts</span> '+esc(andList(pend.map(function(x){return x.name;})))+' '+(pend.length===1?'is':'are')+' waiting.</p></div><div class="acts"><button class="btn sm primary" id="people" data-act="people">Review</button></div></li>';}}
@@ -2449,8 +2460,8 @@ function renderAllCal(force){
   var shown=ui.calArea?list.filter(function(a){return a.id===ui.calArea;}):list;
   var html='';
   if(!wide){
-    html+='<div class="areachips" role="group" aria-label="Show areas"><button id="ca-all" data-act="calarea" data-id="" aria-pressed="'+(!ui.calArea)+'">All areas</button>'+list.map(function(a){return '<button id="ca-'+a.id+'" data-act="calarea" data-id="'+a.id+'" aria-pressed="'+(ui.calArea===a.id)+'">'+esc(areaName(a.st))+'</button>';}).join('')+'</div>';
-    html+='<div class="cal-head" aria-hidden="true">'+[0,1,2,3,4,5,6].map(function(d){return '<span>'+DOWS[(1+d)%7]+'</span>';}).join('')+'</div>';
+    html+='<div class="cw-sticky"><div class="areachips" role="group" aria-label="Show areas"><button id="ca-all" data-act="calarea" data-id="" aria-pressed="'+(!ui.calArea)+'">All areas</button>'+list.map(function(a){return '<button id="ca-'+a.id+'" data-act="calarea" data-id="'+a.id+'" aria-pressed="'+(ui.calArea===a.id)+'">'+esc(areaName(a.st))+'</button>';}).join('')+'</div>';
+    html+='<div class="cal-head" aria-hidden="true">'+[0,1,2,3,4,5,6].map(function(d){return '<span>'+DOWS[(1+d)%7]+'</span>';}).join('')+'</div></div>';
   }
   html+=groups.map(function(g){
     var nch=0;g.w.forEach(function(wk){shown.forEach(function(a){var j=weekAt(a.m,wk);if(j>=0&&a.m.weeks[j]===wk&&calWas(a,wk,wkSig(a.st,a.m,j))!==null)nch++;});});
@@ -3223,6 +3234,23 @@ function makeAcks(aid,oldSt,newSt){
     putReq({id:newId('r'),kind:'ack',status:'pending',at:now,area:aid,areaName:areaName(newSt),by:u.id,byName:u.name,techUser:tu.id,techName:dispName(t),added:add.sort(),removed:rem.sort()});n++;
   });
   return n;}
+/* Mini week picture for a "Schedule changed" notice: Before and After rows for this tech, per changed week (up to 3). */
+function ackPic(x){
+  var rec=SB.areas[x.area];if(!rec)return '';var st=prepArea(rec),mm=compute(eff(st)),tu=SB.users[x.techUser];
+  var t=st.techs.filter(function(q){return tu&&q.email&&q.email.toLowerCase()===String(tu.email).toLowerCase();})[0];if(!t)return '';
+  var add={},rem={},wks={};(x.added||[]).forEach(function(d){add[d]=1;wks[alignStart(d,1)]=1;});(x.removed||[]).forEach(function(d){rem[d]=1;wks[alignStart(d,1)]=1;});
+  return Object.keys(wks).sort().slice(0,3).map(function(wk){
+    var k=mm.weeks.indexOf(wk),own=k>=0?dayOwners(mm,k):[[],[],[],[],[],[],[]],hd='',nowR=[],aft=[];
+    for(var d=0;d<7;d++){var iso=addDays(wk,d),on=(own[d]||[]).some(function(o){return o.owner===t.id;}),ch=add[iso]||rem[iso];
+      hd+='<span class="'+(ch?'ch':'')+'">'+DOWS[dow(iso)].charAt(0)+'<b>'+(+iso.slice(8))+'</b></span>';
+      var before=add[iso]?false:rem[iso]?true:on;
+      var other=(own[d]||[]).filter(function(o){return o.owner&&o.owner!==t.id;}).map(function(o){var q=techOf(st,o.owner);return (q?dispName(q):nameOf(st,o.owner)).split(' ')[0];})[0]||'';
+      nowR.push({on:before,ch:false,lab:before?'You':''});aft.push({on:on,ch:!!ch,lab:on?'You':(rem[iso]?other:'')});}
+    function row(lab,arr){return '<div class="sp-row"><span class="sp-lab">'+lab+'</span><span class="sp-cells">'+arr.map(function(c,d){
+      return '<span class="sp-seg'+(c.ch?' ch':'')+(c.on?'':' off')+'" style="grid-column:'+(d+1)+' / '+(d+2)+';--h:'+t.h+tv(t)+'">'+esc(c.lab)+'</span>';}).join('')+'</span></div>';}
+    return '<div class="srpic" aria-hidden="true"><p class="sp-wk">'+fRange(wk,addDays(wk,6))+'</p><div class="sp-row"><span class="sp-lab"></span><span class="sp-head">'+hd+'</span></div>'+row('Before',nowR)+row('After',aft)+'</div>';
+  }).join('');
+}
 function ackText(x){return (x.added.length?'Now on call: '+dayRanges(x.added)+'.':'')+(x.added.length&&x.removed.length?' ':'')+(x.removed.length?'No longer on call: '+dayRanges(x.removed)+'.':'');}
 function save(o){
   o=o||{};
