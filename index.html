@@ -472,7 +472,7 @@ input[type="date"]::-webkit-datetime-edit{padding:0;line-height:42px}
 .sr-sum{margin:0 0 10px;font-weight:600}
 #sr-note{height:64px;min-height:0;padding:10px 12px}
 /* page tabs */
-#tabbar{position:sticky;top:var(--tb-h,0px);z-index:12;margin:0 -16px 14px;background:var(--bg)}
+#tabbar{margin:0 0 12px}
 .tabs-in{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-bottom:1px solid var(--line)}
 .tabs-in::-webkit-scrollbar{display:none}
 .tab{flex:0 0 auto;scroll-snap-align:start;font:600 15px/1 var(--font-body);min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;white-space:nowrap}
@@ -635,10 +635,25 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.cal-btn{color:var(--accent-ink)}}
 :root[data-theme="dark"] .btn.cal-btn{color:var(--accent-ink)}
 /* Company wide: area picker + weekday row stay on screen while scrolling */
-.cw-sticky{position:sticky;top:calc(var(--tb-h,0px) + var(--tabs-h,0px));z-index:6;background:var(--surface);margin:-6px -16px 0;padding:6px 16px 4px;border-bottom:1px solid var(--line)}
+.cw-sticky{position:sticky;top:var(--tb-h,0px);z-index:6;background:var(--surface);margin:-6px -16px 0;padding:6px 16px 4px;border-bottom:1px solid var(--line)}
 .cw-sticky .areachips{margin-bottom:2px}
 /* Schedule-changed picture: days not on call */
 .srpic .sp-seg.off{background:transparent;color:var(--muted);border:1px dashed var(--line)}
+
+/* Bottom tab bar */
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:14;display:flex;background:var(--surface);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));box-shadow:0 -2px 10px rgba(0,0,0,.06)}
+.bn{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;justify-content:center;border:0;background:none;color:var(--muted);font:600 12px/1.1 var(--font-body);cursor:pointer;padding:4px 0}
+.bn.on{color:var(--accent)}
+.bn b{position:absolute;top:2px;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:9px;background:#c0392b;color:#fff;font-size:11px;line-height:18px;padding:0 5px;box-sizing:border-box}
+.calseg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--sunken);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.calseg button{border:0;border-radius:9px;min-height:40px;background:none;color:var(--muted);font:600 15px var(--font-body);cursor:pointer}
+.calseg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.needs-banner{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:14px 16px;border-radius:14px;border:1px solid var(--warn-line,#e7c58e);background:var(--warn-soft);color:var(--ink);font:600 16px var(--font-body);text-align:left;cursor:pointer}
+.needs-banner span[aria-hidden]{margin-left:auto;font-size:22px;color:var(--muted)}
+@media (orientation:landscape) and (max-height:520px){.bnav,.calseg{display:none!important}body{padding-bottom:0}}
+#dock{bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+@media (orientation:landscape) and (max-height:520px){#dock{bottom:12px}}
 @media (prefers-reduced-motion:no-preference){.btn,.ib,.wk{transition:background-color .12s,border-color .12s}}
 </style></head>
 <body>
@@ -1544,7 +1559,7 @@ function textUpdateManagers(st,ups){
      mail-<id>          -> mail/{id}    one document per email; the Firebase "Trigger Email" extension sends it from the
                                         company Gmail, with Reply-To set to the area's supervisor
    Here everything lives in this viewer's private test storage and nothing is emailed: every send lands in the Outbox. */
-var DOMAIN='allfloridamechanical.com',OUTBOX_ADDR='afm.oncall@gmail.com';
+var DOMAIN='allfloridamechanical.com',OUTBOX_ADDR='afm.oncall@gmail.com',SAMPLE_DOMAIN=DOMAIN;
 var LSD='oncall-test-draft-',LSU='oncall-test-user',LSSEEN='oncall-test-seen-';
 var ROLE={admin:'Admin',supervisor:'Supervisor',manager:'Manager',office:'Office',tech:'Tech',pending:'Waiting for approval',declined:'No access'};
 function $(id){return document.getElementById(id);}
@@ -1736,7 +1751,7 @@ function doSignIn(){
 /* ---------- home pages (tabs) ----------
    A sliding bar of pages at the top: Home (summary), My on-call / My area, Area calendar,
    Company wide, Areas, Recent changes. */
-var PAGES=['home','mine','myarea','company','areas','changes'];
+var PAGES=['home','mine','myarea','company','areas','changes','requests'];
 /* The crew this person is on call with (techs, and supervisors who are in their own rotation). */
 function crewLink(u){u=u||me();if(!u)return null;var L=techLink(u);return L?{id:L.id,r:L.r,st:L.st,t:L.t}:null;}
 /* The area this person runs. */
@@ -1747,26 +1762,35 @@ function feedNew(){var seen=lsGet(LSSEEN+SB.current)||'',n=0;
 function tabList(u){var t=[['home','Home']];
   if(crewLink(u)||u.role==='supervisor')t.push(['mine','My on-call']);
   if(ownLink(u)||u.role==='supervisor'||crewLink(u))t.push(['myarea','My area']);
-  t.push(['company','Company wide'],['areas','Areas'],['changes','Recent changes']);return t;}
+  t.push(['company','Company wide'],['areas','Areas'],['changes','Recent changes'],['requests','Requests']);return t;}
+/* Bottom tab bar: Home · Calendar · Requests · Areas (managers, admins, office) · Me. Calendar has a Mine / My area / All areas switch. */
+var NAV_IC={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  requests:'<path d="M7 7h13l-3-3M17 17H4l3 3"/>',areas:'<path d="M9 4l6 2 6-2v14l-6 2-6-2-6 2V6z"/><path d="M9 4v14M15 6v14"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'};
+function calModes(u){var t=[];if(crewLink(u)||u.role==='supervisor')t.push(['mine','Mine']);if(ownLink(u)||u.role==='supervisor'||crewLink(u))t.push(['myarea','My area']);t.push(['company','All areas']);return t;}
+function navOf(page){if(page==='home')return 'home';if(page==='requests'||page==='changes')return 'requests';if(page==='areas'||page==='otherarea')return 'areas';return 'cal';}
 function renderTabs(cur){
-  var u=me(),el=$('tabbar');if(!el)return;profBtn();
-  var badge={home:pendingCount(u),changes:feedNew()};
-  var html='<nav class="tabs" aria-label="Pages"><div class="tabs-in">'+tabList(u).map(function(t){
-    return '<button class="tab'+(t[0]===cur?' on':'')+'" id="tab-'+t[0]+'" data-act="tab" data-v="'+t[0]+'"'+(t[0]===cur?' aria-current="page"':'')+'>'+t[1]+(badge[t[0]]?' <b>'+badge[t[0]]+'</b>':'')+'</button>';}).join('')+'</div></nav>';
-  if(el.innerHTML!==html){var sx=el.firstChild&&el.firstChild.firstChild?el.firstChild.firstChild.scrollLeft:0;el.innerHTML=html;var inn=el.firstChild.firstChild;inn.scrollLeft=sx;
-    var on=$('tab-'+cur);if(on&&(on.offsetLeft<inn.scrollLeft||on.offsetLeft+on.offsetWidth>inn.scrollLeft+inn.clientWidth))inn.scrollLeft=on.offsetLeft-16;}
+  var u=me(),el=$('tabbar');if(!el)return;var pb=$('profbtn');if(pb)pb.remove();
+  var nav=navOf(cur),showAreas=isBoss(u)||u.role==='office';if(nav==='areas'&&!showAreas)nav='cal';
+  if(nav==='cal'&&cur!=='otherarea')ui.lastCal=cur;
+  var items=[['home','Home','home'],['cal','Calendar','cal'],['requests','Requests','requests']];if(showAreas)items.push(['areas','Areas','areas']);items.push(['me','Me','me']);
+  var badge={requests:pendingCount(u)};
+  var seg=nav==='cal'&&cur!=='otherarea'?'<div class="calseg" role="group" aria-label="Which calendar">'+calModes(u).map(function(m){return '<button id="cs-'+m[0]+'" data-act="tab" data-v="'+m[0]+'" aria-pressed="'+(m[0]===cur)+'">'+m[1]+'</button>';}).join('')+'</div>':'';
+  var html=seg+'<nav class="bnav" aria-label="Pages">'+items.map(function(t){var on=t[0]===nav;
+    return '<button class="bn'+(on?' on':'')+'" id="tab-'+t[0]+'" data-act="'+(t[0]==='me'?'profmenu':'nav')+'" data-v="'+t[0]+'"'+(on?' aria-current="page"':'')+'><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+NAV_IC[t[2]]+'</svg><span>'+t[1]+'</span>'+(badge[t[0]]?'<b>'+badge[t[0]]+'</b>':'')+'</button>';}).join('')+'</nav>';
+  if(el.innerHTML!==html)el.innerHTML=html;
 }
 /* Profile button (top right) and its side menu. */
 function initials(n){var w=String(n||'?').trim().split(/\s+/);return ((w[0]||'?').charAt(0)+(w.length>1?w[w.length-1].charAt(0):'')).toUpperCase();}
 function profBtn(){var u=me(),h=document.querySelector('#wrap header.top');if(!u||!h||$('profbtn'))return;
   var b=document.createElement('button');b.id='profbtn';b.className='prof-btn';b.setAttribute('data-act','profmenu');b.setAttribute('aria-label','Your profile and settings');b.setAttribute('aria-haspopup','dialog');b.textContent=initials(u.name);h.appendChild(b);}
 function isTestApp(){return typeof window.FBX==='undefined';}
+function realMe(){return me();}
 function openMenu(){closeMenu(true);var u=me();if(!u)return;
   var own=ownLink(u),cl=crewLink(u),area=(own&&areaName(own.st||prepArea(own.r)))||(cl&&areaName(cl.st))||'';
   var items=[['menu-profile','profile','Profile'],['menu-settings','prefs','Settings']];
   if(isBoss(u))items.push(['menu-people','people','Manage people']);
   items.push(['menu-help','help','How it works']);
-  if(isTestApp())items.push(['menu-data','settings','Data (test)']);
+  var rm=realMe();if(isTestApp()||(rm&&rm.role==='admin'))items.push(['menu-data','settings','Data (test)']);
   var dim=document.createElement('div');dim.id='menudim';dim.className='menu-dim';
   var p=document.createElement('nav');p.id='sidemenu';p.className='side-menu';p.setAttribute('role','dialog');p.setAttribute('aria-modal','true');p.setAttribute('aria-label','Menu');
   p.innerHTML='<div class="sm-head"><span class="sm-av">'+esc(initials(u.name))+'</span><div><strong>'+esc(u.name)+'</strong><span>'+esc(ROLE[u.role]||u.role)+(area?' · '+esc(area):'')+'</span></div>'+
@@ -1795,13 +1819,14 @@ function applyTheme(){var t=lsGet('oc-theme');if(t==='light'||t==='dark')documen
 applyTheme();
 function tbHeight(){var t=$('testbar'),tb=$('tabbar');try{document.documentElement.style.setProperty('--tb-h',(t?t.offsetHeight:0)+'px');document.documentElement.style.setProperty('--tabs-h',(tb?tb.offsetHeight:0)+'px');}catch(e){}}
 var PAGE_BODY={
-  home:'<div id="h-req"></div><div id="h-now"></div><div id="h-pend"></div><div id="h-myreq"></div><div id="h-hol"></div>'+
+  home:'<div id="h-req"></div><div id="h-needs"></div><div id="h-now"></div><div id="h-hol"></div>'+
     '',
   mine:'<div id="home-mine"></div><div id="m-hol"></div><div id="m-req"></div>',
   myarea:'<div id="m-top"></div><div id="home-mine"></div><div id="m-hol"></div><div id="m-req"></div>',
   company:'<section class="card" id="thisweek"></section><section class="card" id="team"></section>',
   areas:'<section class="card" id="areas"></section>',
-  changes:'<section class="card" id="feed"></section>'
+  changes:'<section class="card" id="feed"></section>',
+  requests:'<div id="h-req"></div><div id="h-pend"></div><div id="h-myreq"></div><div id="h-feedlink"></div>'
 };
 function renderHome(){
   var u=me(),tab=PAGES.indexOf(route.view)>=0?route.view:'home';
@@ -1812,7 +1837,8 @@ function renderHome(){
   var L=myLink(u);
   $('home-sub').textContent=u.name+' · '+ROLE[u.role]+(L?' · '+areaName(L.st):'');
   renderTabs(tab);
-  if(tab==='home')renderHomeSummary(u,L);
+  if(tab==='home'||tab==='requests')renderHomeSummary(u,L);
+  if(tab==='requests'){var fl=$('h-feedlink');if(fl)fl.innerHTML='<button class="btn wide" id="go-feed" data-act="tab" data-v="changes">All recent changes'+(feedNew()?' <b class="count">'+feedNew()+'</b>':'')+'</button>';}
   else if(tab==='mine'){renderMine();renderMineHols(u,crewLink(u));}
   else if(tab==='myarea'){var OA=ownLink(u),CA=crewLink(u);
     if(OA||u.role==='supervisor'){renderMine();renderMineHols(u,OA);}
@@ -1883,21 +1909,23 @@ function areaChanges(u,L,myRows){
     sub('chg-others','Others’ changes',others.slice(0,8).map(function(x){return x.h;}),'No confirmed changes in the last month.')+
     (sup?sub('chg-pend','Area pending',pend,'Nothing waiting on the techs.'):'')+'</section>';
 }
+function slot(id){return $(id)||{};}
 function renderHomeSummary(u,L){
-  $('h-req').innerHTML=nyBtn(ownLink(u),'nextyear-home')+(L&&L.t&&u.role==='tech'?'<button class="btn primary wide big" id="techreq" data-act="techreq">Request a change</button>':'');
+  slot('h-req').innerHTML=nyBtn(ownLink(u),'nextyear-home')+(L&&L.t&&u.role==='tech'?'<button class="btn primary wide big" id="techreq" data-act="techreq">Request a change</button>':'');
   if(L){var mm=compute(eff(L.st));
-    $('h-now').innerHTML='<section class="card mine" data-aid="'+L.id+'"><div class="mine-head"><div><p class="eyebrow">On call</p><h2>'+esc(areaName(L.st))+'</h2></div>'+
+    slot('h-now').innerHTML='<section class="card mine" data-aid="'+L.id+'"><div class="mine-head"><div><p class="eyebrow">On call</p><h2>'+esc(areaName(L.st))+'</h2></div>'+
       '<button class="btn sm cal-btn" id="h-cal" data-act="openarea" data-id="'+L.id+'" aria-label="Open the area calendar">Calendar</button></div>'+nowBlocks(L.st,mm)+'</section>';}
-  else $('h-now').innerHTML='';
+  else slot('h-now').innerHTML='';
   var p=pendingItems(u);
-  $('h-pend').innerHTML=p.n?'<section class="card" id="pend"><h2>Pending approvals <span class="count">'+p.n+'</span></h2><ul class="send-list">'+p.html+'</ul></section>':'';
+  slot('h-needs').innerHTML=p.n?'<button class="needs-banner" id="needs" data-act="tab" data-v="requests"><span class="count">'+p.n+'</span> '+(p.n===1?'request needs':'requests need')+' your answer<span aria-hidden="true">›</span></button>':'';
+  slot('h-pend').innerHTML=p.n?'<section class="card" id="pend"><h2>Pending approvals <span class="count">'+p.n+'</span></h2><ul class="send-list">'+p.html+'</ul></section>':'';
   // my requests
   var rows=swapReqs().filter(function(r){return r.reqUser===u.id;}).slice(0,5).map(function(r){return '<li>'+srStatus(r)+' '+esc(srWhen(r.wk,r.days))+
       (['peer','sup','open'].indexOf(r.status)>=0?' <button class="linkish" id="srx-'+r.id+'" data-act="srcancel" data-id="'+r.id+'">Cancel</button>':'')+'</li>';});
   var cst=function(r){return r.status==='pending'?'<span class="pill wait">Waiting</span>':r.status==='ok'?'<span class="pill ok">OK’d</span>':'<span class="pill bad">Declined</span>';};
   Object.keys(SB.reqs).map(function(k){return SB.reqs[k];}).filter(function(r){return r.kind!=='change'&&r.kind!=='swap'&&r.fromSup===u.id&&r.status!=='cancelled';})
     .sort(function(a,b){return a.at<b.at?1:-1;}).slice(0,4).forEach(function(r){rows.push('<li>'+cst(r)+' '+esc(r.techName)+' ('+esc(r.toAreaName)+') for '+esc(r.forName)+', '+esc(r.daysText)+'</li>');});
-  $('h-myreq').innerHTML=areaChanges(u,L,rows);
+  slot('h-myreq').innerHTML=areaChanges(u,L,rows);
   // holidays
   var hh='';
   if(L){var m2=compute(eff(L.st)),up=m2.hols.filter(function(h){return h.date>=today&&h.week>=0;}).slice(0,4);
@@ -1905,7 +1933,7 @@ function renderHomeSummary(u,L){
   else{var seen={},list=[];areaList().forEach(function(x){compute(prepArea(x.r)).hols.forEach(function(h){if(h.date>=today&&!seen[h.date]){seen[h.date]=1;list.push(h);}});});
     list.sort(function(a,b){return a.date<b.date?-1:1;});
     hh=list.length?'<ul class="hol-sum">'+list.slice(0,4).map(function(h){return '<li><button class="hr-top hol-link" data-act="goholco" data-v="'+h.date+'"><strong>'+esc(h.name)+'</strong><span>'+fDayY(h.date)+' ›</span></button></li>';}).join('')+'</ul><button class="btn" id="h-holall" data-act="allcal">Who’s on call: All-areas</button>':'<p class="none">No upcoming holidays.</p>';}
-  $('h-hol').innerHTML='<section class="card"><h2>Upcoming holidays</h2>'+hh+'</section>';
+  slot('h-hol').innerHTML='<section class="card"><h2>Upcoming holidays</h2>'+hh+'</section>';
 }
 /* My on-call page: holidays this person (or this area) is on call, and a request button. */
 /* ---------- next year's schedule ----------
@@ -2136,7 +2164,7 @@ function sheetSwapReq(){
   var body='',send='',to=null;
   var crew=st.techs.filter(function(t){return t.id!==c.L.t.id&&t.name.trim();});
   var lim=srLimit(c.L),act=srActive(me()).length;
-  if(act>=lim)return '<h3 id="sheet-title">Request a change</h3><p class="notice">You already have '+act+' request'+(act===1?'':'s')+' waiting. You can have '+lim+' at a time'+(lim===4?' while you review the new schedule':'')+'. Cancel one on Home, or wait until they’re answered.</p><button class="btn" id="sheet-done" data-act="close">OK</button>';
+  if(act>=lim)return '<h3 id="sheet-title">Request a change</h3><p class="notice">You already have '+act+' request'+(act===1?'':'s')+' waiting. You can have '+lim+' at a time'+(lim===4?' while you review the new schedule':'')+'. Cancel one on the Requests tab, or wait until they’re answered.</p><button class="btn" id="sheet-done" data-act="close">OK</button>';
   if(!c.sel.length)body='<p class="hint">Pick at least one day.</p>';
   else if(c.mineD.length&&c.other.length)body='<p class="notice">Pick only your days, or only someone else’s.</p>';
   else if(c.mineD.length){
@@ -2548,7 +2576,7 @@ function mountArea(){
   mount('area:'+route.id+':'+SB.current+':'+(ro()?'r':'w'),'<header class="top"><button class="back" id="back" data-act="home">‹ Home</button><h1 id="area-title"></h1><p class="sub" id="rangeLine"></p></header><div id="tabbar"></div><div id="notice"></div>'+
     '<section class="card" id="details" aria-label="Area"></section><section class="card" id="crew" aria-label="Crew and rotation"></section><section class="card" id="cal" aria-label="Calendar"></section><section class="card" id="hol" aria-label="Holidays"></section>'+
     (ro()?'':'<section class="card" id="send" aria-label="Emails to the techs"><h2>Emails to the techs</h2><div id="send-flow"></div></section>')+'<div id="danger"></div><div id="dock"></div>');
-  tbHeight();var LO=ownLink(),LC=crewLink();renderTabs(LO&&LO.id===route.id?'myarea':LC&&LC.id===route.id?'mine':'areas');
+  tbHeight();var LO=ownLink(),LC=crewLink();renderTabs(LO&&LO.id===route.id?'myarea':LC&&LC.id===route.id?'myarea':'otherarea');
 }
 function renderHeader(){
   var av=approvalView(state,m),a=SB.areas[route.id],u=me(),note='';
@@ -3099,18 +3127,22 @@ function sheetDelete(){
     '<button class="btn primary danger-fill" id="dodelete" data-act="dodelete">Delete area</button><button class="btn" id="sheet-done" data-act="close">Cancel</button>';
 }
 function sheetSwitch(){
-  var all=Object.keys(SB.users).map(function(k){return SB.users[k];}).sort(function(a,b){return a.name.toLowerCase()<b.name.toLowerCase()?-1:1;});
+  var rme=realMe(),all=Object.keys(SB.users).map(function(k){return SB.users[k];}).filter(function(u){return isTestApp()||u.sample||(rme&&u.id===rme.id);}).sort(function(a,b){return a.name.toLowerCase()<b.name.toLowerCase()?-1:1;});
   var hasSample=all.some(function(u){return u.sample;});
-  return '<h3 id="sheet-title">Switch user</h3><p class="hint">Test mode only. See the app the way each person would, without signing out and in.</p>'+
+  return (isTestApp()?'<h3 id="sheet-title">Switch user</h3><p class="hint">Test mode only. See the app the way each person would, without signing out and in.</p>':'<h3 id="sheet-title">View as</h3><p class="hint">See the app the way a sample person would. Changes you make are real changes to the sample data. Tap your own name to go back.</p>')+
     (all.length?'<ul class="sugs">'+all.map(function(u){
       return '<li><div><p class="t">'+esc(u.name)+(u.id===SB.current?' (now)':'')+'</p><p class="b">'+esc(u.email)+' · '+esc(ROLE[u.role])+(u.verified?'':' · email not confirmed')+'</p></div><button class="btn sm'+(u.id===SB.current?'':' primary')+'" id="be-'+u.id+'" data-act="beuser" data-id="'+u.id+'"'+(u.id===SB.current?' disabled':'')+'>Use</button></li>';
     }).join('')+'</ul>':'<p class="none">No accounts yet.</p>')+
-    (SB.current?'<button class="btn" id="tb-signout" data-act="signout">Sign out (see the sign-in screen)</button>':'')+
+    (SB.current&&isTestApp()?'<button class="btn" id="tb-signout" data-act="signout">Sign out (see the sign-in screen)</button>':'')+
     '<button class="btn primary" id="sheet-done" data-act="close">Close</button>';
 }
 /* Test-only settings: load the sample data in one tap, or wipe everything. */
 function sheetSettings(){
   var has=Object.keys(SB.users).some(function(k){return SB.users[k].sample;});
+  if(!isTestApp())return '<h3 id="sheet-title">Test data</h3><p>Sample data: 20 areas with supervisors, managers, office, techs, tech requests and schedules at different stages. Sample people have @'+SAMPLE_DOMAIN+' emails, so no email is ever sent to them. Real accounts and areas are never touched.</p>'+
+    '<button class="btn primary" id="samples" data-act="samples">'+(has?'Reload sample data':'Load sample data')+'</button>'+
+    (has?'<button class="btn" id="viewas" data-act="switchuser">View as a sample person…</button><button class="btn danger-btn" id="delsamples" data-act="delsamples">Delete sample data</button>':'')+
+    '<button class="btn" id="sheet-done" data-act="close">Close</button>';
   return '<h3 id="sheet-title">Test settings</h3><p class="hint">Only in the test app.</p>'+
     '<h4>Load data</h4><p>Sample data: 20 areas with supervisors, managers, office, techs, people waiting for approval, tech requests, partial covers and schedules at different stages. Password for everyone: testtest.</p>'+
     (has?'<p class="hint">Replaces the sample data already loaded. Your own accounts and areas stay.</p>':'')+
@@ -3176,7 +3208,7 @@ function renderAll(){
 function routeFromHash(){
   var h=(location.hash||'').replace(/^#/,''),x=/^area-([A-Za-z0-9]+)$/.exec(h);
   if(x)return {view:'area',id:x[1]};
-  if(h==='people'||h==='outbox'||h==='cal'||h==='techcal'||h==='mine'||h==='myarea'||h==='company'||h==='areas'||h==='changes')return {view:h,id:null};
+  if(h==='people'||h==='outbox'||h==='cal'||h==='techcal'||h==='mine'||h==='myarea'||h==='company'||h==='areas'||h==='changes'||h==='requests')return {view:h,id:null};
   return {view:'home',id:null};
 }
 function setHash(h){try{if((location.hash||'').replace(/^#/,'')!==h)location.hash=h;}catch(e){}}
@@ -3377,18 +3409,18 @@ function clearSamples(){
 }
 function addSamples(){
   var now=new Date().toISOString(),D2='example.com';
-  function acct(name,email,role,verified){var id=newId('u');SB.users[id]={id:id,name:name,email:email+'@'+DOMAIN,pw:hashStr('pw:testtest'),role:role,verified:verified,createdAt:now,sample:true};return id;}
+  function acct(name,email,role,verified){var id=newId('u');SB.users[id]={id:id,name:name,email:email+'@'+SAMPLE_DOMAIN,pw:hashStr('pw:testtest'),role:role,verified:verified,createdAt:now,sample:true};return id;}
   var jose=acct('Jose Perez','jperez','supervisor',true),maria=acct('Maria Lopez','mlopez','supervisor',true);
   acct('Linda Shaw','lshaw','manager',true);acct('Rob Grant','rgrant','manager',true);SB.users[acct('Tony Ruiz','truiz','pending',true)].want='supervisor';
   saveUsers();
-  var a=newAreaState();a.area='Naples';a.perWeek=2;a.roleMode='pb';a.techs=crew(['Carl Wu','Dee Fox','Eli Moss','Fay Kim'],DOMAIN);a.techs[3]={id:'t4',name:'Jose Perez',email:'jperez@'+DOMAIN};
+  var a=newAreaState();a.area='Naples';a.perWeek=2;a.roleMode='pb';a.techs=crew(['Carl Wu','Dee Fox','Eli Moss','Fay Kim'],SAMPLE_DOMAIN);a.techs[3]={id:'t4',name:'Jose Perez',email:'jperez@'+SAMPLE_DOMAIN};
   var naples=createArea(jose,migrate(a),'Created the Naples area (sample).');
-  var b=newAreaState();b.area='Port Charlotte';b.techs=crew(['Gus Park','Hal Ito','Ivy Chen'],D2);b.techs.push({id:'t4',name:'Maria Lopez',email:'mlopez@'+DOMAIN});b=migrate(b);
+  var b=newAreaState();b.area='Port Charlotte';b.techs=crew(['Gus Park','Hal Ito','Ivy Chen'],D2);b.techs.push({id:'t4',name:'Maria Lopez',email:'mlopez@'+SAMPLE_DOMAIN});b=migrate(b);
   var bm=compute(b);b.approval.status='confirmed';b.approval.sentAt=today;b.approval.confirmedAt=today;b.approval.finalAt=today;b.approval.confirmedSig=sigAll(b,bm);
   b.techs.forEach(function(t){b.approval.techs[t.id]={state:'approved',at:today,sig:sigFor(b,bm,t.id)};});
   markSent(b,b.techs.map(function(t){return t.id;}),today);
   createArea(maria,b,'Created Port Charlotte and emailed the final schedule (sample).');
-  var more=[['Ana Torres','atorres','Fort Myers',2,'none',['Ken Diaz','Lou Banks','Mo Reyes','Ned Cole'],DOMAIN],
+  var more=[['Ana Torres','atorres','Fort Myers',2,'none',['Ken Diaz','Lou Banks','Mo Reyes','Ned Cole'],SAMPLE_DOMAIN],
     ['Luis Vega','lvega','Cape Coral',1,'none',['Omar Ruiz','Pia Shah','Quinn Lee']],
     ['Rita Cruz','rcruz','Bonita Springs',1,'none',['Ray Ford','Sam Ortiz','Tia Moss']],
     ['Sam Reed','sreed','Lehigh Acres',2,'area',['Uma Diaz','Vic Hale','Wes Kim','Xena Lowe']],
@@ -3412,7 +3444,7 @@ function addSamples(){
     st.area=x[2];st.perWeek=x[3];st.roleMode=x[4];if(x[4]==='area')st.roleNames=x[7]||['Lehigh','Alva'];st.techs=crew(x[5],x[6]||D2);
     /* Supervisors are in the rotation too (Sara Kim in Venice). Venice's schedule ends soon, to try "Create next year's schedule". */
     /* Supervisors are in the rotation too: added to their own crew (2-tech areas: in place of the last tech). */
-    var me0={id:'t'+(st.techs.length+1),name:x[0],email:x[1]+'@'+DOMAIN};
+    var me0={id:'t'+(st.techs.length+1),name:x[0],email:x[1]+'@'+SAMPLE_DOMAIN};
     if(x[3]===1)st.techs.push(me0);else{me0.id=st.techs[st.techs.length-1].id;st.techs[st.techs.length-1]=me0;}
     st=migrate(st);
     var sm=compute(st);
@@ -3442,7 +3474,7 @@ function addSamples(){
     takerTech:'t3',takerName:'Mo Reyes',takerUser:null,peerUser:null,reason:'Wedding.',log:[],seenBy:{}};
     if(srApply(kx)){kx.status='approved';kx.approvedAt=t0;}putReq(kx);}
   saveUsers();
-  toast('Added 20 areas with a supervisor each, 2 managers, another admin, 2 office, 4 techs and 4 people waiting for approval. Sample passwords: testtest');
+  toast('Added 20 areas with a supervisor each, 2 managers, another admin, 2 office, 4 techs and 4 people waiting for approval.'+(isTestApp()?' Sample passwords: testtest':''));
 }
 
 /* ---------- live data ---------- */
@@ -3509,6 +3541,8 @@ document.addEventListener('click',function(e){
     case 'settings':openSheet({type:'settings'},el.id);return;
     case 'resetask':openSheet({type:'reset'},el.id);return;
     case 'beuser':if(route.view==='area')persist();setCurrent(id);ui.sheet=null;ui.mounted=null;ui.authMode=null;state=null;rerender();toast('You’re now '+userName(id)+'.');return;
+    case 'delsamples':clearSamples();setCurrent(realMe()?realMe().id:SB.current);ui.mounted=null;ui.sheet=null;state=null;route={view:'home',id:null};setHash('');rerender();toast('Sample data deleted.');return;
+    case 'viewback':setCurrent(null);ui.mounted=null;ui.sheet=null;state=null;route={view:'home',id:null};setHash('');rerender();return;
     case 'samples':{clearSamples();addSamples();
       if(!SB.current||!SB.users[SB.current]){var adm=Object.keys(SB.users).filter(function(k){return SB.users[k].role==='admin';});var own=adm.filter(function(k){return !SB.users[k].sample;});setCurrent(own[0]||adm[0]||null);}
       ui.mounted=null;ui.sheet=null;ui.authMode=null;state=null;route={view:'home',id:null};setHash('');rerender();return;}
@@ -3527,6 +3561,7 @@ document.addEventListener('click',function(e){
     case 'resendlink':toast('Test mode: no email is sent. Use I tapped the link.');return;
     case 'home':go('home');return;
     case 'tab':go(el.getAttribute('data-v'));return;
+    case 'nav':{var nv=el.getAttribute('data-v'),uu=me();if(nv==='cal'){var ok=calModes(uu).map(function(m){return m[0];});go(ok.indexOf(ui.lastCal)>=0?ui.lastCal:ok[0]);}else go(nv);try{window.scrollTo(0,0);}catch(e){}return;}
     case 'crewpdf':{var CP=crewLink();if(!CP)return;var cs=CP.st;saveFile('On-Call Schedule - '+fileSafe(areaName(cs))+'.pdf',buildPDF(cs,compute(eff(cs)),today),'PDF ready.');return;}
     case 'goholiday':ui.jump=el.getAttribute('data-v');if(route.view==='area'&&route.id===id)jumpTo(ui.jump),ui.jump=null;else go('area',id);return;
     case 'holjump':jumpTo(el.getAttribute('data-v'));return;
@@ -4064,7 +4099,11 @@ document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.classList&
 var CFG=window.ONCALL_CONFIG||{};
 var SENDER=CFG.sender||OUTBOX_ADDR;
 LSD='oncall-draft-';LSU='oncall-user';LSSEEN='oncall-seen-';
-var FB={x:null,auth:null,db:null,user:null,setup:null,known:{},unsub:[],ready:{}};
+var FB={x:null,auth:null,db:null,user:null,setup:null,known:{},unsub:[],ready:{},viewAs:null,sampleIds:{}};
+/* Test data in the real app: sample people get @sample.test emails, so nothing is ever emailed to them. */
+SAMPLE_DOMAIN='sample.test';
+function fakeAddr(a){a=String(a||'').toLowerCase();return /\.test$/.test(a)||/@example\.com$/.test(a);}
+function realMe(){return FB.user?SB.users[FB.user.uid]:null;}
 
 /* ---------- writes ---------- */
 function put(key,body){
@@ -4072,8 +4111,10 @@ function put(key,body){
   var col,id,doc;
   if(key.indexOf('area-')===0){col='areas';id=key.slice(5);doc=body&&{owner:body.owner,data:JSON.stringify(body)};}
   else if(key.indexOf('req-')===0){col='requests';id=key.slice(4);doc=body&&{data:JSON.stringify(body)};}
-  else if(key.indexOf('seen-')===0){col='seen';id=key.slice(5);doc=body&&{data:JSON.stringify(body)};}
-  else if(key.indexOf('mail-')===0){if(!body)return Promise.resolve();col='mail';id=key.slice(5);doc=mailDoc(body);}
+  else if(key.indexOf('seen-')===0){if(FB.viewAs||!FB.user||key.slice(5)!==FB.user.uid)return Promise.resolve();col='seen';id=key.slice(5);doc=body&&{data:JSON.stringify(body)};}
+  else if(key.indexOf('mail-')===0){if(!body)return Promise.resolve();
+    var real=(Array.isArray(body.to)?body.to:[body.to]).filter(function(a){return a&&!fakeAddr(a);});if(!real.length)return Promise.resolve();
+    body=Object.assign({},body,{to:real});col='mail';id=key.slice(5);doc=mailDoc(body);}
   else return Promise.resolve();
   var ref=X.doc(FB.db,col,id);
   var p=(SB.q[key]||Promise.resolve()).catch(function(){}).then(function(){return body===null?X.deleteDoc(ref):X.setDoc(ref,doc);});
@@ -4099,7 +4140,7 @@ function mailDoc(x){
     message:{subject:x.subject,text:x.text,attachments:att},kind:x.kind||'',area:x.area||'',createdAt:x.createdAt||new Date().toISOString(),createdBy:x.createdBy||SB.current||''};
 }
 /* Users: write only the accounts that changed. */
-var USER_FIELDS=['name','email','role','want','createdAt','approvedBy','approvedAt'];
+var USER_FIELDS=['name','email','role','want','createdAt','approvedBy','approvedAt','sample'];
 function userDoc(u){var o={};USER_FIELDS.forEach(function(k){if(u[k]!==undefined&&u[k]!==null)o[k]=u[k];});return o;}
 function saveUsers(){
   var X=FB.x;if(!X)return Promise.resolve();
@@ -4108,6 +4149,8 @@ function saveUsers(){
     var d=userDoc(SB.users[uid]),j=JSON.stringify(d);
     if(FB.known[uid]!==j){FB.known[uid]=j;jobs.push(X.setDoc(X.doc(FB.db,'users',uid),d));}
   });
+  /* Sample people removed from the list are deleted (real accounts never are). */
+  Object.keys(FB.sampleIds).forEach(function(uid){if(!SB.users[uid]){delete FB.sampleIds[uid];delete FB.known[uid];jobs.push(X.deleteDoc(X.doc(FB.db,'users',uid)));}});
   return Promise.all(jobs).catch(storeErr);
 }
 
@@ -4125,7 +4168,9 @@ function dl(blob,name){
 }
 
 /* ---------- no test bar ---------- */
-function renderTestBar(){var t=$('testbar');if(t)t.innerHTML='';}
+function renderTestBar(){var t=$('testbar');if(!t)return;var v=FB.viewAs&&SB.users[FB.viewAs];
+  t.innerHTML=v?'<div class="testbar"><span class="tb-tag">Viewing as</span><span class="tb-who">'+esc(v.name)+' · '+esc(ROLE[v.role]||v.role)+'</span><span class="tb-acts"><button class="tb-btn" id="tb-viewas" data-act="switchuser">Switch</button><button class="tb-btn" id="tb-back" data-act="viewback">Back to me</button></span></div>':'';
+  try{tbHeight();}catch(e){}}
 
 /* ---------- sign up / sign in ---------- */
 function noAccountsYet(){return FB.setup===false;}
@@ -4204,7 +4249,9 @@ document.addEventListener('click',function(e){
       else toast('Not confirmed yet. Tap the link in the email first.');});}
   else if(act==='resendlink'){stop();var c2=FB.auth.currentUser;if(c2)X.sendEmailVerification(c2).then(function(){toast('Sent. Check your email (and Spam).');},function(err){toast(authMsg(err));});}
   else if(act==='forgotpw'){stop();doReset();}
-  else if(act==='outbox'||act==='switchuser'||act==='settings'||act==='resetask'||act==='samples'||act==='beuser'){stop();}
+  else if(act==='outbox'||act==='resetask'||act==='doreset'){stop();}
+  else if(act==='switchuser'||act==='settings'||act==='samples'||act==='beuser'||act==='delsamples'||act==='viewback'){var rm=realMe();if(!rm||rm.role!=='admin')stop();
+    else if(act==='beuser'){var tid=el.getAttribute('data-id');if(tid!==rm.id&&!(SB.users[tid]&&SB.users[tid].sample))stop();}}
 },true);
 
 /* ---------- live data ---------- */
@@ -4215,7 +4262,8 @@ function startData(user){
   var X=FB.x;stopData();renderMessage('Loading','Getting the schedules…');
   user.reload().then(function(){return FB.auth.currentUser.getIdTokenResult(true);}).catch(function(){}).then(function(){if(FB.auth.currentUser===user||FB.auth.currentUser)listenAll(FB.auth.currentUser);});
 }
-function setCurrent(uid){SB.current=uid;}
+function setCurrent(uid){var mine=FB.user&&FB.user.uid;
+  FB.viewAs=uid&&uid!==mine&&SB.users[uid]&&SB.users[uid].sample?uid:null;SB.current=FB.viewAs||mine||uid;renderTestBar();}
 function listenAll(user){
   var X=FB.x,uid=user.uid;
   SB.current=uid;SB.users={};SB.areas={};SB.reqs={};SB.seen={};SB.mail={};FB.known={};SB.ready=false;
@@ -4226,11 +4274,11 @@ function listenAll(user){
   var full=false;
   function tick(){
     if(Object.keys(FB.ready).some(function(k){return !FB.ready[k];}))return;
-    SB.current=uid;
+    if(FB.viewAs&&!SB.users[FB.viewAs])FB.viewAs=null;SB.current=FB.viewAs||uid;renderTestBar();
     if(!SB.users[uid]){renderMessage('Setting up your account','One moment… If this stays here, reload the page.');ui.mounted=null;return;}
     onData();
   }
-  function setUser(id,v){v.id=id;v.verified=id===uid?verified:true;SB.users[id]=v;FB.known[id]=JSON.stringify(userDoc(v));}
+  function setUser(id,v){if(v.sample)FB.sampleIds[id]=1;v.id=id;v.verified=id===uid?verified:true;SB.users[id]=v;FB.known[id]=JSON.stringify(userDoc(v));}
   listen('me',X.doc(FB.db,'users',uid),function(d){
     if(!d.exists()){SB.users={};return;}
     setUser(uid,d.data());
@@ -4252,7 +4300,7 @@ function boot(){
     X.getDoc(X.doc(FB.db,'meta','setup')).then(function(d){FB.setup=d.exists();if(!FB.user)rerenderAuth();},function(){FB.setup=true;if(!FB.user)rerenderAuth();});
     X.onAuthStateChanged(FB.auth,function(user){
       FB.user=user;
-      if(!user){stopData();SB.current=null;SB.users={};SB.areas={};SB.reqs={};SB.seen={};state=null;SB.ready=true;rerenderAuth();return;}
+      if(!user){stopData();FB.viewAs=null;FB.sampleIds={};SB.current=null;SB.users={};SB.areas={};SB.reqs={};SB.seen={};state=null;SB.ready=true;rerenderAuth();return;}
       startData(user);
     });
   };
