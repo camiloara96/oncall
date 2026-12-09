@@ -654,6 +654,11 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 @media (orientation:landscape) and (max-height:520px){.bnav,.calseg{display:none!important}body{padding-bottom:0}}
 #dock{bottom:calc(72px + env(safe-area-inset-bottom,0px))}
 @media (orientation:landscape) and (max-height:520px){#dock{bottom:12px}}
+
+/* Schedule-changed notice: Before/After weeks in the regular calendar style */
+.ack-pics{display:flex;flex-direction:column;gap:8px;margin:10px 0 4px}
+.ack-week{margin:0}
+.ack-week .piece.chg{outline:2.5px solid var(--accent);outline-offset:-2.5px}
 @media (prefers-reduced-motion:no-preference){.btn,.ib,.wk{transition:background-color .12s,border-color .12s}}
 </style></head>
 <body>
@@ -3252,38 +3257,52 @@ function dayRanges(list){list=list.slice().sort();var out=[],a=null,b=null;
   var txt=out.map(function(r){return r[0]===r[1]?fDay(r[0]):(Math.round((Date.parse(r[1])-Date.parse(r[0]))/864e5)===6&&dow(r[0])===1?'week of '+fRange(r[0],r[1]):fDay(r[0])+' – '+fDay(r[1]));});
   return txt.length>3?txt.slice(0,3).join('; ')+' and '+(txt.length-3)+' more':txt.join('; ');}
 function ackReqs(){return Object.keys(SB.reqs).map(function(k){return SB.reqs[k];}).filter(function(x){return x.kind==='ack';}).sort(function(a,b){return a.at<b.at?1:-1;});}
+/* One notice per tech per changed week, each with its own Confirm. The week as it was is kept so the tech can compare. */
+function weekSnap(st,mm,k){var cl=mm.covers[k];return mm.assign[k].map(function(id){var d=[];for(var i=0;i<7;i++)d.push(ownerOn(cl,id,i));return {id:id,d:d};});}
 function makeAcks(aid,oldSt,newSt){
-  var before=techDayMap(oldSt),after=techDayMap(newSt),u=me(),now=new Date().toISOString(),n=0;
+  var before=techDayMap(oldSt),after=techDayMap(newSt),u=me(),now=new Date().toISOString(),n=0,who={},oldMm=compute(eff(oldSt));
   newSt.techs.forEach(function(t){
     var b=before[t.id]||{},a=after[t.id]||{},add=Object.keys(a).filter(function(d){return !b[d];}),rem=Object.keys(b).filter(function(d){return !a[d];});
     if(!add.length&&!rem.length)return;
     var tu=userByEmail(t.email);if(!tu||tu.id===u.id)return;
-    ackReqs().forEach(function(x){if(x.area===aid&&x.techUser===tu.id&&x.status==='pending'){
-      add=add.concat((x.added||[]).filter(function(d){return add.indexOf(d)<0&&rem.indexOf(d)<0&&a[d];}));
-      rem=rem.concat((x.removed||[]).filter(function(d){return rem.indexOf(d)<0&&add.indexOf(d)<0&&!a[d];}));
-      x.status='replaced';putReq(x);}});
-    if(!add.length&&!rem.length)return;
-    putReq({id:newId('r'),kind:'ack',status:'pending',at:now,area:aid,areaName:areaName(newSt),by:u.id,byName:u.name,techUser:tu.id,techName:dispName(t),added:add.sort(),removed:rem.sort()});n++;
+    var byWk={};add.forEach(function(d){var w=alignStart(d,1);(byWk[w]=byWk[w]||{add:[],rem:[]}).add.push(d);});rem.forEach(function(d){var w=alignStart(d,1);(byWk[w]=byWk[w]||{add:[],rem:[]}).rem.push(d);});
+    var wkList=Object.keys(byWk).sort();
+    if(wkList.length>4){var first=wkList[0],all={add:[],rem:[]};wkList.forEach(function(w){all.add=all.add.concat(byWk[w].add);all.rem=all.rem.concat(byWk[w].rem);});
+      ackReqs().forEach(function(x){if(x.area===aid&&x.techUser===tu.id&&x.status==='pending'){x.status='replaced';putReq(x);}});
+      var k0=oldMm.weeks.indexOf(first);
+      putReq({id:newId('r'),kind:'ack',status:'pending',at:now,area:aid,areaName:areaName(newSt),by:u.id,byName:u.name,techUser:tu.id,techName:dispName(t),wk:first,many:wkList.length,before:k0>=0?weekSnap(oldSt,oldMm,k0):null,added:all.add.sort(),removed:all.rem.sort()});who[tu.id]=1;return;}
+    wkList.forEach(function(wk){
+      var g=byWk[wk],k=oldMm.weeks.indexOf(wk),snap=k>=0?weekSnap(oldSt,oldMm,k):null;
+      ackReqs().forEach(function(x){if(x.area===aid&&x.techUser===tu.id&&x.status==='pending'&&(x.wk===wk||(!x.wk&&(x.added||[]).concat(x.removed||[]).some(function(d){return alignStart(d,1)===wk;})))){
+        (x.added||[]).forEach(function(d){if(alignStart(d,1)===wk&&g.add.indexOf(d)<0&&g.rem.indexOf(d)<0&&a[d])g.add.push(d);});
+        (x.removed||[]).forEach(function(d){if(alignStart(d,1)===wk&&g.rem.indexOf(d)<0&&g.add.indexOf(d)<0&&!a[d])g.rem.push(d);});
+        if(x.before)snap=x.before;x.status='replaced';putReq(x);}});
+      if(!g.add.length&&!g.rem.length)return;
+      putReq({id:newId('r'),kind:'ack',status:'pending',at:now,area:aid,areaName:areaName(newSt),by:u.id,byName:u.name,techUser:tu.id,techName:dispName(t),wk:wk,before:snap,added:g.add.sort(),removed:g.rem.sort()});who[tu.id]=1;
+    });
   });
-  return n;}
-/* Mini week picture for a "Schedule changed" notice: Before and After rows for this tech, per changed week (up to 3). */
+  return Object.keys(who).length;}
+/* The changed week drawn like the regular calendar: Before (as it was) and After (as it is now), everyone on call, changed days outlined. */
+function snapBars(st,snap,showRole,mark){
+  if(!snap||!snap.length)return '<span class="none">No one on call</span>';
+  return snap.map(function(sl,s){var segs=[],r=showRole?roleLabel(st,s):'';
+    sl.d.forEach(function(o,d){var l=segs[segs.length-1],c=!!mark[d]&&(o===mark.who||sl.d[d]===mark.who||mark.slot[s]);if(l&&l.o===o&&l.c===c)l.to=d;else segs.push({o:o,from:d,to:d,c:c});});
+    return '<span class="bar">'+segs.map(function(g){var gst=st.guests&&st.guests[g.o],t=techOf(st,g.o)||(gst?{name:gst.name,h:gst.h}:null),cover=g.o!==sl.id,span=g.to-g.from+1,nm=t?dispName(t):(g.o?nameOf(st,g.o):'Open');
+      if(span<=3)nm=nm.split(/\s+/)[0];
+      return '<span class="piece'+(cover?' cover':'')+(g.c?' chg':'')+'" style="grid-column:'+(g.from+1)+' / '+(g.to+2)+';--h:'+(t?t.h:210)+tv(t)+'"><span class="nm">'+esc(nm)+'</span>'+(!cover&&r&&span>=5?'<i class="rl">'+esc(r)+'</i>':'')+'</span>';}).join('')+'</span>';}).join('');
+}
 function ackPic(x){
   var rec=SB.areas[x.area];if(!rec)return '';var st=prepArea(rec),mm=compute(eff(st)),tu=SB.users[x.techUser];
   var t=st.techs.filter(function(q){return tu&&q.email&&q.email.toLowerCase()===String(tu.email).toLowerCase();})[0];if(!t)return '';
-  var add={},rem={},wks={};(x.added||[]).forEach(function(d){add[d]=1;wks[alignStart(d,1)]=1;});(x.removed||[]).forEach(function(d){rem[d]=1;wks[alignStart(d,1)]=1;});
-  return Object.keys(wks).sort().slice(0,3).map(function(wk){
-    var k=mm.weeks.indexOf(wk),own=k>=0?dayOwners(mm,k):[[],[],[],[],[],[],[]],hd='',nowR=[],aft=[];
-    for(var d=0;d<7;d++){var iso=addDays(wk,d),on=(own[d]||[]).some(function(o){return o.owner===t.id;}),ch=add[iso]||rem[iso];
-      hd+='<span class="'+(ch?'ch':'')+'">'+DOWS[dow(iso)].charAt(0)+'<b>'+(+iso.slice(8))+'</b></span>';
-      var before=add[iso]?false:rem[iso]?true:on;
-      var other=(own[d]||[]).filter(function(o){return o.owner&&o.owner!==t.id;}).map(function(o){var q=techOf(st,o.owner);return (q?dispName(q):nameOf(st,o.owner)).split(' ')[0];})[0]||'';
-      nowR.push({on:before,ch:false,lab:before?'You':''});aft.push({on:on,ch:!!ch,lab:on?'You':(rem[iso]?other:'')});}
-    function row(lab,arr){return '<div class="sp-row"><span class="sp-lab">'+lab+'</span><span class="sp-cells">'+arr.map(function(c,d){
-      return '<span class="sp-seg'+(c.ch?' ch':'')+(c.on?'':' off')+'" style="grid-column:'+(d+1)+' / '+(d+2)+';--h:'+t.h+tv(t)+'">'+esc(c.lab)+'</span>';}).join('')+'</span></div>';}
-    return '<div class="srpic" aria-hidden="true"><p class="sp-wk">'+fRange(wk,addDays(wk,6))+'</p><div class="sp-row"><span class="sp-lab"></span><span class="sp-head">'+hd+'</span></div>'+row('Before',nowR)+row('After',aft)+'</div>';
-  }).join('');
+  var wk=x.wk||alignStart((x.added||[]).concat(x.removed||[]).sort()[0],1),k=mm.weeks.indexOf(wk),hd={};mm.hols.forEach(function(h){hd[h.date]=h.name;});
+  var mark={who:t.id,slot:{}};(x.added||[]).concat(x.removed||[]).forEach(function(d){mark[Math.round((Date.parse(d)-Date.parse(wk))/864e5)]=1;});
+  var after=k>=0?weekSnap(st,mm,k):[];after.forEach(function(sl,s){if(sl.id===t.id||sl.d.indexOf(t.id)>=0)mark.slot[s]=1;});
+  if(x.before)x.before.forEach(function(sl,s){if(sl.id===t.id||sl.d.indexOf(t.id)>=0)mark.slot[s]=1;});
+  var ro2=rolesOn(st);
+  function blk(lab,snap){return '<div class="mine-week ack-week"><div class="mine-wk-top"><strong>'+lab+'</strong><span>'+fRange(wk,addDays(wk,6))+'</span></div>'+dayNums(wk,hd)+'<span class="bars">'+snapBars(st,snap,ro2,mark)+'</span></div>';}
+  return '<div class="ack-pics">'+(x.before?blk('Before',x.before):'')+blk(x.before?'After':'Now',after)+'</div>';
 }
-function ackText(x){return (x.added.length?'Now on call: '+dayRanges(x.added)+'.':'')+(x.added.length&&x.removed.length?' ':'')+(x.removed.length?'No longer on call: '+dayRanges(x.removed)+'.':'');}
+function ackText(x){if(x.many)return 'Your rotation changed in '+x.many+' weeks, starting '+fRange(x.wk,addDays(x.wk,6))+'. Check My on-call for all your new weeks.';return (x.added.length?'Now on call: '+dayRanges(x.added)+'.':'')+(x.added.length&&x.removed.length?' ':'')+(x.removed.length?'No longer on call: '+dayRanges(x.removed)+'.':'');}
 function save(o){
   o=o||{};
   if(ui.saving||route.view!=='area'||!canEdit(route.id))return false;
