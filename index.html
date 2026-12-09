@@ -695,6 +695,11 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 .woc-nm i{font-style:normal;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-left:4px}
 .woc-num{flex:none;display:inline-flex;align-items:center;min-height:48px;padding:0 14px;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:17px;text-decoration:none;font-variant-numeric:tabular-nums}
 .woc-none{color:var(--muted);font-size:14px}
+.woc-top{display:flex;align-items:flex-start;gap:12px}
+.woc-top h3{flex:1;min-width:0;overflow-wrap:anywhere}
+.woc-seg{flex:none;display:flex;background:var(--sunken);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.woc-seg button{border:0;border-radius:9px;min-height:40px;padding:0 12px;background:none;color:var(--muted);font:600 15px var(--font-body);cursor:pointer}
+.woc-seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 @media (prefers-reduced-motion:no-preference){.btn,.ib,.wk{transition:background-color .12s,border-color .12s}}
 </style></head>
 <body>
@@ -1854,8 +1859,8 @@ function fmtPhone(p){var d=phoneDigits(p);return d.length===10?'('+d.slice(0,3)+
 function phoneOf(st,o){var t=techOf(st,o),g=st.guests&&st.guests[o],e=(t&&t.email)||(g&&g.email),ph=(t&&t.phone)||(g&&g.phone);
   if(!phoneDigits(ph)&&e){var uu=userByEmail(e);if(uu&&uu.phone)ph=uu.phone;}return phoneDigits(ph).length>=10?phoneDigits(ph):'';}
 /* Today's on-call people for one area: [{name,role,phone,t,g}]. */
-function ocToday(x){var st=prepArea(x.r),mm=compute(eff(st)),k=-1;mm.weeks.forEach(function(w,i){if(w<=today&&today<=addDays(w,6))k=i;});
-  var ppl=k<0?[]:dayOwners(mm,k)[Math.round((Date.parse(today)-Date.parse(mm.weeks[k]))/864e5)]||[],ro2=rolesOn(st);
+function ocToday(x,d){d=d||today;var st=prepArea(x.r),mm=compute(eff(st)),k=-1;mm.weeks.forEach(function(w,i){if(w<=d&&d<=addDays(w,6))k=i;});
+  var ppl=k<0?[]:dayOwners(mm,k)[Math.round((Date.parse(d)-Date.parse(mm.weeks[k]))/864e5)]||[],ro2=rolesOn(st);
   return {st:st,who:ppl.filter(function(q){return q.owner;}).map(function(q){var si=mm.assign[k].indexOf(q.slot);
     return {name:personName(st,q.owner),role:ro2&&si>=0?roleLabel(st,si):'',phone:phoneOf(st,q.owner),t:techOf(st,q.owner),g:st.guests&&st.guests[q.owner]};})};}
 /* "On call now": every area's on-call people today, with Call and Text. Your own area comes first. */
@@ -1879,10 +1884,11 @@ function sheetWhoOC(){var sh=ui.sheet,list=areaList(),x=sh.aid&&SB.areas[sh.aid]
   if(!x)return '<h3 id="sheet-title">Who is on call</h3><p class="hint">Pick an area.</p>'+
     (list.length?'<div class="woc-areas">'+list.map(function(a){return '<button class="btn wide" id="woc-'+a.id+'" data-act="wocarea" data-id="'+a.id+'">'+esc(areaName(prepArea(a.r)))+'</button>';}).join('')+'</div>':'<p class="none">No areas yet.</p>')+
     '<button class="btn" id="sheet-done" data-act="close">Close</button>';
-  var o=ocToday(x),su=SB.users[x.r.owner],sp=su?phoneDigits(su.phone):'';sp=sp.length===10?sp:'';
-  return '<h3 id="sheet-title">'+esc(areaName(o.st))+'</h3><p class="hint">On call '+fDay(today)+'</p>'+
+  var tm=sh.day==='tomorrow',d=tm?addDays(today,1):today,o=ocToday(x,d),su=SB.users[x.r.owner],sp=su?phoneDigits(su.phone):'';sp=sp.length===10?sp:'';
+  function seg(v,l){return '<button id="woc-'+v+'" data-act="wocday" data-id="'+v+'" aria-pressed="'+((v==='tomorrow')===tm)+'">'+l+'</button>';}
+  return '<div class="woc-top"><h3 id="sheet-title">'+esc(areaName(o.st))+'</h3><div class="woc-seg" role="group" aria-label="Which day">'+seg('today','Today')+seg('tomorrow','Tomorrow')+'</div></div><p class="hint">On call '+fDay(d)+'</p>'+
     '<h4 class="woc-h">Supervisor</h4><div class="woc-p"><span class="woc-nm">'+esc(su?su.name:'No supervisor')+'</span>'+(su?num(sp,su.name):'')+'</div>'+
-    '<h4 class="woc-h">On call</h4>'+(o.who.length?o.who.map(function(p){return '<div class="woc-p"><span class="woc-nm">'+esc(p.name)+(p.role?' <i>'+esc(p.role)+'</i>':'')+'</span>'+num(p.phone,p.name)+'</div>';}).join(''):'<p class="none">No one on call today.</p>')+
+    '<h4 class="woc-h">On call</h4>'+(o.who.length?o.who.map(function(p){return '<div class="woc-p"><span class="woc-nm">'+esc(p.name)+(p.role?' <i>'+esc(p.role)+'</i>':'')+'</span>'+num(p.phone,p.name)+'</div>';}).join(''):'<p class="none">No one on call '+(tm?'tomorrow':'today')+'.</p>')+
     (list.length>1?'<button class="btn" id="woc-back" data-act="wocarea" data-id="">Other area</button>':'')+'<button class="btn" id="sheet-done" data-act="close">Close</button>';}
 function sheetPrefs(){var t=lsGet('oc-theme')||'auto';
   return '<h3 id="sheet-title">Settings</h3><h4>Appearance</h4><div class="areachips" role="group" aria-label="Appearance">'+
@@ -3769,6 +3775,7 @@ document.addEventListener('click',function(e){
       toast(act==='ackok'?'Confirmed. Thanks.':'Your supervisor was told. Reply to their email or call them.');rerender();renderTestBar();return;}
     case 'profmenu':openMenu();return;
     case 'whooc':openSheet({type:'whooc',aid:null},'whooc');return;
+    case 'wocday':ui.sheet.day=id;renderSheet();var wd=$('woc-'+id);if(wd){try{wd.focus({preventScroll:true});}catch(e){}}return;
     case 'wocarea':ui.sheet.aid=id||null;renderSheet();var wf=$(id?'sheet-done':'sheet-title');if(wf){try{wf.focus({preventScroll:true});}catch(e){}}return;
     case 'savephone':{var pv=$('prof-phone')&&$('prof-phone').value,pd=phoneDigits(pv),mu=SB.users[SB.current];if(!mu)return;
       if(pv&&pd.length!==10){toast('Enter a 10-digit phone number.');return;}mu.phone=pd;saveUsers();toast(pd?'Phone saved.':'Phone removed.');ui.sheet=null;renderSheet();rerender();return;}
