@@ -1887,6 +1887,10 @@ function pendingItems(u){
     html+='<li><div><p><span class="pill wait">To approve</span> <strong>'+esc(r.areaName)+':</strong> '+esc(srDesc(r))+(r.peerUser?' <span class="pill ok">'+esc(r.peerName)+' agreed</span>':'')+'</p>'+(r.reason?'<p class="hint">“'+esc(r.reason)+'”</p>':'')+srPic(r)+
       (r.mode==='open'&&st?'<label class="fld" for="sa-to-'+r.id+'">Who takes it<select id="sa-to-'+r.id+'"><option value="">Leave open for the crew</option>'+st.techs.filter(function(t){return t.id!==r.reqTech&&t.name.trim();}).map(function(t){return '<option value="'+t.id+'">'+esc(dispName(t))+'</option>';}).join('')+'</select></label>':'')+'</div>'+
       '<div class="acts"><button class="btn sm primary" id="sa-ok-'+r.id+'" data-act="supok" data-id="'+r.id+'">Approve</button><button class="btn sm" id="sa-no-'+r.id+'" data-act="supno" data-id="'+r.id+'">Decline</button><button class="btn sm" id="sa-open-'+r.id+'" data-act="openarea" data-id="'+r.area+'">Open area</button></div></li>';});
+  if(isMgr(u)){Object.keys(SB.reqs).map(function(k){return SB.reqs[k];}).filter(function(r){return r.status==='mgr'&&(r.kind==='swap'||r.kind==='dbl');}).forEach(function(r){n++;
+    var what=r.kind==='dbl'?esc(r.byName2||userName(r.by))+' wants <strong>'+esc(r.byName)+'</strong> to cover '+esc(r.forName)+' on '+esc(r.daysText)+'.':esc(srDesc(r))+'.';
+    html+='<li><div><p><span class="pill wait">Manager OK</span> <strong>'+esc(r.areaName)+':</strong> '+what+'</p><p class="hint">'+esc(dblText(r.dbl))+'</p>'+(r.kind==='swap'?srPic(r):'')+'</div>'+
+      '<div class="acts"><button class="btn sm primary" id="mo-ok-'+r.id+'" data-act="dblok" data-id="'+r.id+'">Approve</button><button class="btn sm danger-btn" id="mo-no-'+r.id+'" data-act="dblno" data-id="'+r.id+'">Deny</button></div></li>';});}
   if(isBoss(u))sw.filter(function(r){return r.status==='approved'&&!(r.seenBy&&r.seenBy[u.id]);}).forEach(function(r){n++;
     html+='<li><div><p><span class="pill">Changed by tech</span> <strong>'+esc(r.areaName)+':</strong> '+esc(srDesc(r))+'</p><p class="hint">Approved by '+esc(userName(r.sup))+(r.reason?' · “'+esc(r.reason)+'”':'')+'</p>'+srPic(r)+'</div>'+
       '<div class="acts"><button class="btn sm" id="md-ok-'+r.id+'" data-act="mgrok" data-id="'+r.id+'">OK</button><button class="btn sm danger-btn" id="md-no-'+r.id+'" data-act="mgrno" data-id="'+r.id+'">Deny</button></div></li>';});
@@ -1913,7 +1917,8 @@ function areaChanges(u,L,myRows){
     acks.filter(function(x){return x.area===aid&&x.status==='ok'&&x.techUser!==u.id&&(x.decidedAt||x.at)>=since;}).forEach(function(x){others.push({at:x.decidedAt||x.at,h:'<li><span class="pill ok">Confirmed</span> '+esc(x.techName)+': '+esc(ackText(x))+'</li>'});});}
   others.sort(function(a,b){return a.at<b.at?1:-1;});
   var pend=[];
-  if(sup&&rec){swapReqs().filter(function(r){return r.area===aid&&['peer','sup','open'].indexOf(r.status)>=0;}).forEach(function(r){pend.push('<li>'+srStatus(r)+' '+esc(srDesc(r))+'</li>');});
+  if(sup&&rec){Object.keys(SB.reqs).map(function(k){return SB.reqs[k];}).filter(function(r){return r.kind==='dbl'&&r.area===aid&&r.status==='mgr';}).forEach(function(r){pend.push('<li><span class="pill wait">Waiting for a manager</span> '+esc(r.byName)+' covering '+esc(r.forName)+' on '+esc(r.daysText)+' (already on call)</li>');});
+    swapReqs().filter(function(r){return r.area===aid&&['peer','sup','open','mgr'].indexOf(r.status)>=0;}).forEach(function(r){pend.push('<li>'+srStatus(r)+' '+esc(srDesc(r))+'</li>');});
     acks.filter(function(x){return x.area===aid&&(x.status==='pending'||x.status==='problem');}).forEach(function(x){pend.push('<li>'+(x.status==='pending'?'<span class="pill wait">Waiting for '+esc(x.techName)+' to confirm</span>':'<span class="pill bad">'+esc(x.techName)+' has a problem</span>')+' '+esc(ackText(x))+'</li>');});}
   function sub(id,title,list,none){return '<div class="chg-sub" id="'+id+'"><h3>'+title+(list.length?' <span class="count">'+list.length+'</span>':'')+'</h3>'+(list.length?'<ul class="plain reqs-mine">'+list.join('')+'</ul>':'<p class="none">'+none+'</p>')+'</div>';}
   return '<section class="card area-chg"><h2>'+esc(aname||'My')+' changes</h2>'+
@@ -1933,7 +1938,7 @@ function renderHomeSummary(u,L){
   slot('h-pend').innerHTML=p.n?'<section class="card" id="pend"><h2>Pending approvals <span class="count">'+p.n+'</span></h2><ul class="send-list">'+p.html+'</ul></section>':'';
   // my requests
   var rows=swapReqs().filter(function(r){return r.reqUser===u.id;}).slice(0,5).map(function(r){return '<li>'+srStatus(r)+' '+esc(srWhen(r.wk,r.days))+
-      (['peer','sup','open'].indexOf(r.status)>=0?' <button class="linkish" id="srx-'+r.id+'" data-act="srcancel" data-id="'+r.id+'">Cancel</button>':'')+'</li>';});
+      (['peer','sup','open','mgr'].indexOf(r.status)>=0?' <button class="linkish" id="srx-'+r.id+'" data-act="srcancel" data-id="'+r.id+'">Cancel</button>':'')+'</li>';});
   var cst=function(r){return r.status==='pending'?'<span class="pill wait">Waiting</span>':r.status==='ok'?'<span class="pill ok">OK’d</span>':'<span class="pill bad">Declined</span>';};
   Object.keys(SB.reqs).map(function(k){return SB.reqs[k];}).filter(function(r){return r.kind!=='change'&&r.kind!=='swap'&&r.fromSup===u.id&&r.status!=='cancelled';})
     .sort(function(a,b){return a.at<b.at?1:-1;}).slice(0,4).forEach(function(r){rows.push('<li>'+cst(r)+' '+esc(r.techName)+' ('+esc(r.toAreaName)+') for '+esc(r.forName)+', '+esc(r.daysText)+'</li>');});
@@ -2039,7 +2044,7 @@ function srPic(r){
 }
 function srStatus(r){
   return r.status==='peer'?'<span class="pill wait">Waiting for '+esc(r.peerName)+'</span>':r.status==='sup'?'<span class="pill wait">Waiting for '+esc(userName(r.sup))+'</span>':
-    r.status==='open'?'<span class="pill wait">Open for the crew</span>':r.status==='approved'?'<span class="pill ok">Approved</span>':r.status==='cancelled'?'<span class="pill">Cancelled</span>':
+    r.status==='open'?'<span class="pill wait">Open for the crew</span>':r.status==='mgr'?'<span class="pill wait">Waiting for a manager</span>':r.status==='approved'?'<span class="pill ok">Approved</span>':r.status==='cancelled'?'<span class="pill">Cancelled</span>':
     r.status==='stale'?'<span class="pill bad">Schedule changed</span>':r.status==='denied'?'<span class="pill bad">Denied by '+esc(userName(r.decidedBy))+'</span>':'<span class="pill bad">Declined by '+esc(r.decidedBy?userName(r.decidedBy):'')+'</span>';}
 function srMail(r,users,subject,text){
   var u=me(),to=users.filter(function(x){return x&&x.email;});if(!to.length)return;
@@ -2050,6 +2055,51 @@ function srLog(x,text){x.log=(x.log||[]).concat([{at:new Date().toISOString(),by
 /* Who is on call on each day of week j, as [{slot,owner}] per day. */
 function dayOwners(mm,j){var out=[];for(var d=0;d<7;d++)out.push(mm.assign[j].map(function(x){return {slot:x,owner:ownerOn(mm.covers[j],x,d)};}));return out;}
 /* Apply an approved request to the area: the taker covers the owner's days. Returns false if the schedule moved on. */
+/* Double coverage: one person on call in two spots the same day (same area or another area). A manager has to OK it first. */
+function personKey(st,aid,o){var t=techOf(st,o),g=st.guests&&st.guests[o],e=(t&&t.email)||(g&&g.email)||'';return e?e.toLowerCase():aid+':'+o;}
+function personName(st,o){var t=techOf(st,o),g=st.guests&&st.guests[o];return t?dispName(t):g?g.name:nameOf(st,o);}
+function onCallMap(over){var map={};areaList().forEach(function(x){var st=over&&over[x.id]?over[x.id]:prepArea(x.r),mm=compute(eff(st));
+  mm.weeks.forEach(function(wk,k){if(addDays(wk,6)<today)return;dayOwners(mm,k).forEach(function(day,d){var iso=addDays(wk,d);if(iso<today)return;
+    day.forEach(function(q){if(!q.owner)return;var key=personKey(st,x.id,q.owner);((map[key]=map[key]||{})[iso]=map[key][iso]||[]).push({aid:x.id,slot:q.slot,o:q.owner});});});});});return map;}
+function doubleSet(map){var out={};Object.keys(map).forEach(function(k){Object.keys(map[k]).forEach(function(iso){if(map[k][iso].length>1)out[k+'|'+iso]=map[k][iso];});});return out;}
+/* New doubles that the area's new state would add: [{key,iso,list}] touching that area. */
+function newDoubles(aid,newSt){var a=doubleSet(onCallMap(null)),o={};o[aid]=newSt;var b=doubleSet(onCallMap(o)),out=[];
+  Object.keys(b).forEach(function(k){if(a[k])return;if(!b[k].some(function(q){return q.aid===aid;}))return;var p=k.lastIndexOf('|');out.push({key:k.slice(0,p),iso:k.slice(p+1),list:b[k]});});return out;}
+function managers(){return Object.keys(SB.users).map(function(k){return SB.users[k];}).filter(function(v){return v.role==='manager'||v.role==='admin';});}
+function isMgr(u){u=u||me();return !!u&&(u.role==='manager'||u.role==='admin');}
+function dblWhy(list){return list.map(function(q){var a=SB.areas[q.aid],st=a?prepArea(a):null;return st?areaName(st)+(st.perWeek>1?' ('+roleLabel(st,Math.max(0,(compute(eff(st)).assign[0]||[]).indexOf(q.slot)))+')':''):'';}).filter(Boolean).join(' + ');}
+/* Supervisor saves: any cover that puts someone on call twice is taken off the schedule and sent to a manager. Managers and admins skip this. */
+function holdDoubles(aid,st){
+  var d=newDoubles(aid,st);if(!d.length)return [];var u=me(),now=new Date().toISOString(),out=[],seen={};
+  d.forEach(function(q){var wk=alignStart(q.iso,1),di=Math.round((Date.parse(q.iso)-Date.parse(wk))/864e5);
+    (st.covers[wk]||[]).forEach(function(c){if(seen[c.id])return;if(personKey(st,aid,c.by)!==q.key||c.days.indexOf(di)<0)return;seen[c.id]=1;
+      out.push({id:newId('r'),kind:'dbl',status:'mgr',at:now,area:aid,areaName:areaName(st),by:u.id,byName2:u.name,wk:wk,cover:clone(c),guest:st.guests&&st.guests[c.by]?clone(st.guests[c.by]):null,
+        byName:personName(st,c.by),forName:personName(st,c.for),daysText:daysText(wk,c.days),
+        dbl:[{who:personName(st,c.by),areas:q.list.map(function(z){return z.aid===aid?areaName(st):(SB.areas[z.aid]?areaName(prepArea(SB.areas[z.aid])):'');})}]});});});
+  out.forEach(function(h){st.covers[h.wk]=(st.covers[h.wk]||[]).filter(function(c){return c.id!==h.cover.id;});if(!st.covers[h.wk].length)delete st.covers[h.wk];putReq(h);
+    srMail({id:h.id,area:aid,areaName:h.areaName},managers().filter(function(v){return v.id!==u.id;}),'Manager OK needed: '+h.byName+' covering '+h.forName,
+      u.name+' wants '+h.byName+' to cover '+h.forName+' on '+h.daysText+' ('+fRange(h.wk,addDays(h.wk,6))+'), but '+h.byName+' is already on call then. Please approve or deny in the app.');});
+  return out;}
+function dblAct(act,id){var r=SB.reqs[id],u=me();if(!r||r.status!=='mgr'||!isMgr(u))return;var x=clone(r);
+  if(act==='dblno'){x.status='denied';x.decidedBy=u.id;putReq(x);var sp=SB.users[x.by];if(sp&&sp.id!==u.id)srMail({id:x.id,area:x.area,areaName:x.areaName},[sp],'Denied: '+x.byName+' covering '+x.forName,u.name+' denied '+x.byName+' covering '+x.forName+' on '+x.daysText+'. Those days stay with '+x.forName+'.');toast('Denied. Those days stay as they were.');rerender();renderTestBar();return;}
+  var rec=SB.areas[x.area];if(!rec){return;}var st=migrate(clone(rec.s)),mm=compute(eff(st)),k=mm.weeks.indexOf(x.wk);
+  if(k<0){x.status='stale';putReq(x);toast('That week is no longer on the schedule.');rerender();return;}
+  var own=dayOwners(mm,k),c=clone(x.cover);c.days=c.days.filter(function(dd){return (own[dd]||[]).some(function(q){return q.slot===c.for&&q.owner===c.for;});});
+  if(!c.days.length){x.status='stale';putReq(x);toast('The schedule changed since this was asked. Nothing was applied.');rerender();return;}
+  if(x.guest&&!st.guests[c.by])st.guests[c.by]=x.guest;
+  (st.covers[x.wk]=st.covers[x.wk]||[]).push(c);
+  srSaveArea(x.area,rec,st,u.name+' OK’d '+x.byName+' covering '+x.forName+' on '+daysText(x.wk,c.days)+' (double coverage).');
+  x.status='approved';x.approvedAt=new Date().toISOString();x.decidedBy=u.id;putReq(x);
+  var sp2=SB.users[x.by];if(sp2&&sp2.id!==u.id)srMail({id:x.id,area:x.area,areaName:x.areaName},[sp2],'OK’d: '+x.byName+' covering '+x.forName,u.name+' OK’d it. It’s on the schedule now.');
+  toast('Approved and added to the schedule.');rerender();renderTestBar();}
+function srNeedsMgr(x){var rec=SB.areas[x.area];if(!rec)return null;var st=migrate(clone(rec.s));if(!coverIn(st,x.wk,x.days,x.ownerTech,x.takerTech||x.reqTech,x.id||'x'))return null;
+  if(x.back&&!coverIn(st,x.back.wk,x.back.days,x.back.ownerTech,x.back.takerTech,x.id||'x'))return null;var d=newDoubles(x.area,st);return d.length?d:null;}
+function srToMgr(x,d){var u=me(),st=prepArea(SB.areas[x.area]);x.status='mgr';x.dbl=d.slice(0,10).map(function(q){return {iso:q.iso,who:q.list.map(function(z){var a=SB.areas[z.aid];return a?personName(prepArea(a),z.o):'';})[0],areas:q.list.map(function(z){var a=SB.areas[z.aid];return a?areaName(prepArea(a)):'';})};});
+  srLog(x,(u?u.name+' approved; ':'')+'needs a manager: someone would be on call twice.');
+  srMail(x,managers().filter(function(v){return v.id!==(u&&u.id);}),'Manager OK needed: '+srDesc(x),srDesc(x)+'. '+dblText(x.dbl)+' Please approve or deny in the app.');
+  toast('Sent to a manager to OK, because someone would be on call twice.');}
+function dblText(dbl){if(!dbl||!dbl.length)return '';var by={};dbl.forEach(function(q){(by[q.who]=by[q.who]||[]).push(q.iso);});
+  return Object.keys(by).map(function(w){var a=dbl.filter(function(q){return q.who===w;})[0].areas;var u2=a.filter(function(v,i){return a.indexOf(v)===i;});return w+' would be on call twice on '+dayRanges(by[w])+' ('+(u2.length===1?'both spots in '+u2[0]:u2.join(' + '))+').';}).join(' ');}
 /* Move days in one week from ownerTech to takerTech on a copy of the area. Returns {prev,after} or null if the schedule moved on. */
 function coverIn(st,wk,days,ownerTech,takerTech,rid){
   var mm=compute(eff(st)),j=mm.weeks.indexOf(wk);if(j<0)return null;
@@ -2095,6 +2145,7 @@ function srSelfApprove(x){
   if(x.mode==='open'){x.status='open';srLog(x,'Open for the crew.');
     var rec=prepArea(SB.areas[x.area]),crewU=rec.techs.filter(function(t){return t.id!==x.reqTech;}).map(function(t){return userByEmail(t.email);}).filter(Boolean);
     srMail(x,crewU,'Open on-call days: '+srWhen(x.wk,x.days),x.reqName+'’s '+srOf(x.wk,x.days)+' are open. Take them in the app.');return true;}
+  var dq3=srNeedsMgr(x);if(dq3){srToMgr(x,dq3);return true;}
   if(!srApply(x)){x.status='stale';srLog(x,'Schedule changed.');toast('The schedule changed. Nothing was applied.');return true;}
   srLog(x,'Approved (own area).');srApproved(x);return true;}
 function srApproved(x){
@@ -2135,7 +2186,7 @@ function renderTechCal(){
 function srLimit(L){var ap=L&&L.st&&L.st.approval;if(!ap)return 2;
   var recent=ap.sentAt&&(Date.parse(today)-Date.parse(ap.sentAt))/864e5<=30;
   return ap.status==='proposed'||recent||today.slice(5,7)==='01'?4:2;}
-function srActive(u){return swapReqs().filter(function(r){return r.reqUser===u.id&&['peer','sup','open'].indexOf(r.status)>=0;});}
+function srActive(u){return swapReqs().filter(function(r){return r.reqUser===u.id&&['peer','sup','open','mgr'].indexOf(r.status)>=0;});}
 /* Weeks where tech x is on call (any day), nearest to week j first, skipping j. */
 function weeksOf(mm,x,j,lim){var out=[];mm.weeks.forEach(function(wk,k){if(k===j||addDays(wk,6)<today||wk>lim)return;
   if(dayOwners(mm,k).some(function(day){return day.some(function(o){return o.owner===x;});}))out.push(k);});
@@ -2227,19 +2278,22 @@ function srAct(act,id){
     if(act==='supno'){x.status='declined';x.decidedBy=u.id;srLog(x,u.name+' declined.');srMail(x,[SB.users[x.reqUser],x.peerUser&&SB.users[x.peerUser]].filter(Boolean),'Declined: '+srDesc(x),userName(u.id)+' declined: '+srDesc(x)+'.');toast('Declined. '+x.reqName+' was told.');}
     else if(x.mode==='open'){var pick=$('sa-to-'+id)&&$('sa-to-'+id).value;
       if(pick){var pt=techOf(prepArea(SB.areas[x.area]),pick);x.takerTech=pick;x.takerName=pt?dispName(pt):'?';var pu=pt&&userByEmail(pt.email);x.takerUser=pu?pu.id:null;
-        if(!srApply(x)){x.status='stale';srLog(x,'Schedule changed before approval.');toast('The schedule changed since this was asked. Nothing was applied.');}
+        var dq2=srNeedsMgr(x);if(dq2)srToMgr(x,dq2);
+        else if(!srApply(x)){x.status='stale';srLog(x,'Schedule changed before approval.');toast('The schedule changed since this was asked. Nothing was applied.');}
         else{srLog(x,u.name+' approved and gave it to '+x.takerName+'.');srApproved(x);toast('Approved. '+x.takerName+' takes it.');}}
       else{x.status='open';srLog(x,u.name+' approved; open for the crew.');
         var rec=prepArea(SB.areas[x.area]),crewU=rec.techs.filter(function(t){return t.id!==x.reqTech;}).map(function(t){return userByEmail(t.email);}).filter(Boolean);
         srMail(x,crewU,'Open on-call days: '+srWhen(x.wk,x.days),x.reqName+'’s '+srOf(x.wk,x.days)+' are open. Take them in the app.');
         srMail(x,[SB.users[x.reqUser]],'Approved: '+srDesc(x),userName(u.id)+' approved. Your days are open for the crew to take.');toast('Approved. It’s open for the crew.');}}
-    else{if(!srApply(x)){x.status='stale';srLog(x,'Schedule changed before approval.');toast('The schedule changed since this was asked. Nothing was applied.');}
+    else{var dq=srNeedsMgr(x);if(dq)srToMgr(x,dq);
+      else if(!srApply(x)){x.status='stale';srLog(x,'Schedule changed before approval.');toast('The schedule changed since this was asked. Nothing was applied.');}
       else{srLog(x,u.name+' approved.');srApproved(x);toast('Approved and added to the schedule.');}}
   }else if(act==='take'){var L=techLink(u);if(r.status!=='open'||!L||L.id!==r.area||L.t.id===r.reqTech)return;
     x.takerTech=L.t.id;x.takerName=u.name;x.takerUser=u.id;
     /* Only the supervisor (or a manager) changes the schedule: a tech taking open days goes back to the supervisor for one tap. */
     if(!canEdit(x.area)){x.mode='give';x.status='sup';srLog(x,u.name+' wants to take it.');
       srMail(x,[SB.users[x.sup]].filter(Boolean),'Approve? '+srDesc(x),srDesc(x)+'. Please approve or decline in the app.');toast('Sent to '+userName(x.sup)+' to approve.');}
+    else if(srNeedsMgr(x))srToMgr(x,srNeedsMgr(x));
     else if(!srApply(x)){x.status='stale';srLog(x,'Schedule changed.');toast('The schedule changed. Nothing was applied.');}
     else{srLog(x,u.name+' took it.');srApproved(x);srMail(x,[SB.users[x.sup]].filter(function(v){return v&&v.id!==u.id;}),'Taken: '+srDesc(x),srDesc(x)+'.');toast('It’s yours. Added to the schedule.');}
   }else if(act==='mgrno'){if(r.status!=='approved'||!isBoss(u))return;
@@ -2247,7 +2301,12 @@ function srAct(act,id){
     srMail(x,[SB.users[x.reqUser],x.takerUser&&SB.users[x.takerUser],x.ownerUser&&SB.users[x.ownerUser],SB.users[x.sup]].filter(function(v,i,a){return v&&a.indexOf(v)===i&&v.id!==u.id;}),'Denied: '+srDesc(x),u.name+' denied: '+srDesc(x)+'. The schedule is back as it was.');
     toast('Denied. The schedule is back as it was.');
   }else if(act==='mgrok'){x.seenBy=x.seenBy||{};x.seenBy[u.id]=1;}
-  else if(act==='cancel'){if(r.reqUser!==u.id||['peer','sup','open'].indexOf(r.status)<0)return;x.status='cancelled';srLog(x,'Cancelled.');toast('Request cancelled.');}
+  else if(act==='dblok'||act==='dblno'){if(r.status!=='mgr'||!isMgr(u))return;
+    if(act==='dblno'){x.status='denied';x.decidedBy=u.id;srLog(x,u.name+' denied (double coverage).');
+      srMail(x,[SB.users[x.reqUser],x.takerUser&&SB.users[x.takerUser],SB.users[x.sup]].filter(function(v,i,a){return v&&a.indexOf(v)===i&&v.id!==u.id;}),'Denied: '+srDesc(x),u.name+' denied it: '+srDesc(x)+'.');toast('Denied. Nothing changed on the schedule.');}
+    else if(!srApply(x)){x.status='stale';srLog(x,'Schedule changed before the manager’s OK.');toast('The schedule changed since this was asked. Nothing was applied.');}
+    else{x.seenBy=x.seenBy||{};x.seenBy[u.id]=1;srLog(x,u.name+' OK’d the double coverage.');srApproved(x);toast('Approved and added to the schedule.');}}
+  else if(act==='cancel'){if(r.reqUser!==u.id||['peer','sup','open','mgr'].indexOf(r.status)<0)return;x.status='cancelled';srLog(x,'Cancelled.');toast('Request cancelled.');}
   putReq(x);rerender();renderTestBar();
 }
 /* Home cards */
@@ -2259,7 +2318,7 @@ function srCardsTech(u,L){
   return (ask.length?'<div class="sr-block"><h4>Asked of you</h4><ul class="send-list">'+ask.map(function(r){return li(r,'<button class="btn sm primary" id="pa-ok-'+r.id+'" data-act="peerok" data-id="'+r.id+'">Accept</button><button class="btn sm" id="pa-no-'+r.id+'" data-act="peerno" data-id="'+r.id+'">Decline</button>');}).join('')+'</ul></div>':'')+
     (open.length?'<div class="sr-block"><h4>Open days in your crew</h4><ul class="send-list">'+open.map(function(r){return li(r,'<button class="btn sm primary" id="tk-'+r.id+'" data-act="take" data-id="'+r.id+'">Take it</button>');}).join('')+'</ul></div>':'')+
     (mine.length?'<div class="sr-block"><h4>My requests</h4><ul class="plain reqs-mine">'+mine.map(function(r){return '<li>'+srStatus(r)+' '+esc(srWhen(r.wk,r.days))+
-      (['peer','sup','open'].indexOf(r.status)>=0?' <button class="linkish" id="srx-'+r.id+'" data-act="srcancel" data-id="'+r.id+'">Cancel</button>':'')+'</li>';}).join('')+'</ul></div>':'');
+      (['peer','sup','open','mgr'].indexOf(r.status)>=0?' <button class="linkish" id="srx-'+r.id+'" data-act="srcancel" data-id="'+r.id+'">Cancel</button>':'')+'</li>';}).join('')+'</ul></div>':'');
 }
 function srCardsBoss(u){
   var all=swapReqs(),sup=all.filter(function(r){return r.status==='sup'&&(r.sup===u.id||(SB.areas[r.area]&&SB.areas[r.area].owner===u.id));}),
@@ -2902,7 +2961,7 @@ function otherAreas(){return Object.keys(SB.areas).filter(function(k){return k!=
 function whoHTML(sh,exclude,wk,days,label){
   var a=m.assign[ui.sheet.i]||[],html='';
   if(!sh.x){
-    html+='<label class="fld" for="cw-by">'+label+'<select id="cw-by"><option value="">Choose a tech…</option>'+state.techs.filter(function(t){return t.id!==exclude;}).map(function(t){return '<option value="'+t.id+'"'+(sh.by===t.id?' selected':'')+'>'+esc(dispName(t))+(a.indexOf(t.id)>=0?' (also on call this week)':'')+'</option>';}).join('')+'</select></label>';
+    html+='<label class="fld" for="cw-by">'+label+'<select id="cw-by"><option value="">Choose a tech…</option>'+state.techs.filter(function(t){return t.id!==exclude;}).map(function(t){return '<option value="'+t.id+'"'+(sh.by===t.id?' selected':'')+'>'+esc(dispName(t))+(a.indexOf(t.id)>=0?' (also on call this week'+(isMgr()?'':' · needs a manager’s OK')+')':'')+'</option>';}).join('')+'</select></label>';
     html+='<button class="linkish small" id="cw-x" data-act="cwx" data-v="1">Someone from another area…</button>';
     return html;
   }
@@ -3331,6 +3390,8 @@ function save(o){
   var parts=[];
   if(dirty){var t=r.s?diffSummary(prepArea(r),state):'Created the area.';if(!(o.note&&/^Saved small edits/.test(t)))parts.push(t);}
   if(o.note)parts.push(o.note);
+  var held=dirty&&canEdit(id)&&!isMgr()?holdDoubles(id,state):[];
+  if(held.length){var hn=held.map(function(h){return h.byName+' covering '+h.forName+' '+h.daysText;});parts.push('Waiting for a manager: '+hn.join('; ')+'.');}
   var body={owner:r.owner||SB.current,s:clone(state),rev:rev,createdAt:r.createdAt||now,updatedAt:now,updatedBy:SB.current,
     changes:(Array.isArray(r.changes)?r.changes:[]).concat([{at:now,by:SB.current,text:parts.join(' ')}]).slice(-40)};
   var nAck=dirty&&r.s?makeAcks(id,prepArea(r),state):0;
@@ -3338,6 +3399,7 @@ function save(o){
   baseRev=rev;savedJSON=JSON.stringify(state);lsSet(draftKey(id),null);
   putArea(id,body).then(function(){ui.saving=false;ui.savingRev=null;renderDock();},function(e){ui.saving=false;ui.savingRev=null;savedJSON='';persist();renderAll();storeErr(e);});
   renderAll();
+  if(held.length)toast('Saved. '+held.length+' cover'+(held.length===1?'':'s')+' with someone already on call went to a manager to OK first.');else
   toast(o.msg||('Saved. Everyone signed in sees it now.'+(nAck?' '+nAck+' tech'+(nAck===1?'':'s')+' will be asked to confirm.':'')));
   if(o.prompt&&unevenWeeks(state,m,today).length)toast('Saved. Some weeks still have the wrong number of techs; fix those before sending an update.');
   else if(o.prompt&&pendingUpdates(state,m,today).length)openSheet({type:'update'},'save');
@@ -3644,7 +3706,7 @@ document.addEventListener('click',function(e){
     case 'askeditgo':{var se=ui.sheet;ui.sheet=null;renderSheet();ui.openEdit=true;ui.viewMode=false;ui.jump=se.date;if(route.view==='area'&&route.id===se.aid){ui.viewMode=false;rerender();}else go('area',se.aid);return;}
     case 'askgo':{var jd=ui.sheet&&ui.sheet.date;ui.sheet=null;renderSheet();ui.tcJump=jd;go('techcal');return;}
     case 'srbday':{var bd=+el.getAttribute('data-d'),shb=ui.sheet,kb=(shb.backSel=shb.backSel||[]).indexOf(bd);if(kb>=0)shb.backSel.splice(kb,1);else shb.backSel.push(bd);renderSheet();var fb=$('srb-'+bd);if(fb)fb.focus();return;}
-    case 'peerok':case 'peerno':case 'supok':case 'supno':case 'take':case 'mgrok':case 'mgrno':srAct(act,id);return;
+    case 'peerok':case 'peerno':case 'supok':case 'supno':case 'take':case 'mgrok':case 'mgrno':case 'dblok':case 'dblno':(SB.reqs[id]&&SB.reqs[id].kind==='dbl'?dblAct(act,id):srAct(act,id));return;
     case 'srcancel':srAct('cancel',id);return;
     case 'reqok':answerReq(id,true);return;
     case 'reqno':answerReq(id,false);return;
@@ -4022,7 +4084,7 @@ function renderTrim(first){
   var who='';
   if(rem.length){
     who='<div class="twho"><label class="fld" for="trim-by">Who takes '+esc(daysText(wk,rem))+'?<select id="trim-by"><option value="">Choose a tech…</option>'+
-      state.techs.filter(function(x){return x.id!==t.id;}).map(function(x){return '<option value="'+x.id+'"'+(t.by===x.id?' selected':'')+'>'+esc(dispName(x))+(m.assign[t.i].indexOf(x.id)>=0?' (also on call this week)':'')+'</option>';}).join('')+
+      state.techs.filter(function(x){return x.id!==t.id;}).map(function(x){return '<option value="'+x.id+'"'+(t.by===x.id?' selected':'')+'>'+esc(dispName(x))+(m.assign[t.i].indexOf(x.id)>=0?' (also on call this week'+(isMgr()?'':' · needs a manager’s OK')+')':'')+'</option>';}).join('')+
       '</select></label><button class="linkish small" id="trim-other" data-act="trimother">Someone from another area…</button></div>';
   }
   layer.innerHTML='<div class="tback" data-act="trimcancel" aria-hidden="true"></div>'+
