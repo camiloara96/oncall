@@ -1831,7 +1831,7 @@ function applyTheme(){var t=lsGet('oc-theme');if(t==='light'||t==='dark')documen
 applyTheme();
 function tbHeight(){var t=$('testbar'),tb=$('tabbar');try{document.documentElement.style.setProperty('--tb-h',(t?t.offsetHeight:0)+'px');document.documentElement.style.setProperty('--tabs-h',(tb?tb.offsetHeight:0)+'px');}catch(e){}}
 var PAGE_BODY={
-  home:'<div id="h-req"></div><div id="h-needs"></div><div id="h-now"></div><div id="h-hol"></div>'+
+  home:'<div id="h-req"></div><div id="h-now"></div><div id="h-hol"></div><div id="h-reqsec"><div id="h-pend"></div><div id="h-myreq"></div></div>'+
     '',
   mine:'<div id="home-mine"></div><div id="m-hol"></div><div id="m-req"></div>',
   myarea:'<div id="m-top"></div><div id="home-mine"></div><div id="m-hol"></div><div id="m-req"></div>',
@@ -1934,7 +1934,8 @@ function renderHomeSummary(u,L){
       '<button class="btn sm cal-btn" id="h-cal" data-act="openarea" data-id="'+L.id+'" aria-label="Open the area calendar">Calendar</button></div>'+nowBlocks(L.st,mm)+'</section>';}
   else slot('h-now').innerHTML='';
   var p=pendingItems(u);
-  slot('h-needs').innerHTML=p.n?'<button class="needs-banner" id="needs" data-act="tab" data-v="requests"><span class="count">'+p.n+'</span> '+(p.n===1?'request needs':'requests need')+' your answer<span aria-hidden="true">›</span></button>':'';
+  /* Home: the Requests section sits at the top when something needs an answer, at the bottom when nothing does. */
+  var sec=$('h-reqsec'),nowEl=$('h-now');if(sec&&nowEl&&sec.parentNode){if(p.n)sec.parentNode.insertBefore(sec,nowEl);else sec.parentNode.appendChild(sec);}
   slot('h-pend').innerHTML=p.n?'<section class="card" id="pend"><h2>Pending approvals <span class="count">'+p.n+'</span></h2><ul class="send-list">'+p.html+'</ul></section>':'';
   // my requests
   var rows=swapReqs().filter(function(r){return r.reqUser===u.id;}).slice(0,5).map(function(r){return '<li>'+srStatus(r)+' '+esc(srWhen(r.wk,r.days))+
