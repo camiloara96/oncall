@@ -659,6 +659,13 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 .ack-pics{display:flex;flex-direction:column;gap:8px;margin:10px 0 4px}
 .ack-week{margin:0}
 .ack-week .piece.chg{outline:2.5px solid var(--accent);outline-offset:-2.5px}
+
+/* Company wide sticky header: weekday + date, tight */
+.cw-head{padding:2px 0 4px}
+.cw-head span{display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.cw-head span i{font-style:normal;font-size:10px;letter-spacing:.08em}
+.cw-head span b{font-size:14px;color:var(--ink);font-weight:700;white-space:nowrap}
+.cw-head span.today b{color:#fff;background:var(--accent);border-radius:6px;padding:0 5px}
 @media (prefers-reduced-motion:no-preference){.btn,.ib,.wk{transition:background-color .12s,border-color .12s}}
 </style></head>
 <body>
@@ -2470,6 +2477,19 @@ function dayNums(wk,hd){
   var c='';for(var d=0;d<7;d++){var iso=addDays(wk,d);c+='<span class="d'+(hd[iso]?' holiday':'')+(iso===today?' today':'')+'" data-iso="'+iso+'"'+(hd[iso]?' title="'+esc(hd[iso])+'"':'')+'>'+(+iso.slice(8))+'</span>';}
   return '<span class="days">'+c+'</span>';
 }
+/* Company wide: the sticky weekday row also shows the dates (and month) of the week at the top of the screen, and follows as you scroll. */
+function cwHeadUpdate(){
+  var h=$('cw-head');if(!h)return;var st=document.querySelector('.cw-sticky'),lim=st?st.getBoundingClientRect().bottom+6:0,wk=null;
+  var best=null;
+  document.querySelectorAll('#allcal-body details.month[open] .awk[data-cw]').forEach(function(w){var r=w.getBoundingClientRect();if(r.height&&r.bottom>lim&&(!best||r.top<best.t))best={t:r.top,wk:w.getAttribute('data-cw')};});
+  document.querySelectorAll('#allcal-body details.month:not([open])').forEach(function(m){var r=m.getBoundingClientRect(),k=m.getAttribute('data-ck')||'';if(r.height&&r.bottom>lim&&/^\d{4}-\d{2}/.test(k)&&(!best||r.top<best.t))best={t:r.top,wk:alignStart(k.slice(0,7)+'-01',1)};});
+  if(best)wk=best.wk;
+  if(!wk)wk=alignStart(today,1);if(h.getAttribute('data-wk')===wk)return;h.setAttribute('data-wk',wk);
+  var bs=h.querySelectorAll('span');for(var d=0;d<7;d++){var iso=addDays(wk,d),dn=+iso.slice(8),b=bs[d].querySelector('b');
+    b.textContent=(d===0||dn===1)?MON[+iso.slice(5,7)-1]+' '+dn:String(dn);bs[d].className=iso===today?'today':'';}
+}
+var cwRaf=0;window.addEventListener('scroll',function(){if(cwRaf||!$('cw-head'))return;cwRaf=requestAnimationFrame(function(){cwRaf=0;cwHeadUpdate();});},{passive:true});
+document.addEventListener('toggle',function(e){if(e.target.classList&&e.target.classList.contains('awk')){var h=$('cw-head');if(h)h.removeAttribute('data-wk');cwHeadUpdate();}},true);
 function renderAllCal(force){
   if(force)ui.mounted=null;
   /* The computer layout (areas x weeks table) is for managers and admins only; everyone else gets the phone layout. */
@@ -2494,7 +2514,7 @@ function renderAllCal(force){
   var html='';
   if(!wide){
     html+='<div class="cw-sticky"><div class="areachips" role="group" aria-label="Show areas"><button id="ca-all" data-act="calarea" data-id="" aria-pressed="'+(!ui.calArea)+'">All areas</button>'+list.map(function(a){return '<button id="ca-'+a.id+'" data-act="calarea" data-id="'+a.id+'" aria-pressed="'+(ui.calArea===a.id)+'">'+esc(areaName(a.st))+'</button>';}).join('')+'</div>';
-    html+='<div class="cal-head" aria-hidden="true">'+[0,1,2,3,4,5,6].map(function(d){return '<span>'+DOWS[(1+d)%7]+'</span>';}).join('')+'</div></div>';
+    html+='<div class="cal-head cw-head" id="cw-head" aria-hidden="true">'+[0,1,2,3,4,5,6].map(function(d){return '<span><i>'+DOWS[(1+d)%7]+'</i><b></b></span>';}).join('')+'</div></div>';
   }
   html+=groups.map(function(g){
     var nch=0;g.w.forEach(function(wk){shown.forEach(function(a){var j=weekAt(a.m,wk);if(j>=0&&a.m.weeks[j]===wk&&calWas(a,wk,wkSig(a.st,a.m,j))!==null)nch++;});});
@@ -2519,7 +2539,7 @@ function renderAllCal(force){
     return '<details class="month" data-ck="'+g.key+'"'+(ui.calMonths[g.key]?' open':'')+'><summary><span class="mname">'+g.label+'</span>'+meta+'</summary><div class="mweeks">'+inner+'</div></details>';
   }).join('');
   $('allcal-body').innerHTML=html;
-  renderDock();
+  renderDock();cwHeadUpdate();
   if(ui.calJump){var cj2=ui.calJump;ui.calJump=null;setTimeout(function(){var box=document.querySelector('[data-cw="'+alignStart(cj2,1)+'"]');if(!box)return;try{box.scrollIntoView({block:'start',behavior:'smooth'});}catch(e){box.scrollIntoView();}box.classList.add('flash');setTimeout(function(){box.classList.remove('flash');},2400);},60);}
 }
 window.addEventListener('resize',function(){
