@@ -1,0 +1,47 @@
+name: Deploy Firebase (rules + server code)
+
+# Runs on demand for now. Once the first deploy works, it also runs on every push to main that changes firebase/.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write   # lets GitHub prove to Google that this run comes from camiloara96/oncall (no stored key)
+
+concurrency:
+  group: firebase-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: firebase
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Sign in to Google Cloud (keyless)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/531944281879/locations/global/workloadIdentityPools/github/providers/oncall
+          service_account: github-deploy@afm-oncall.iam.gserviceaccount.com
+
+      - name: Install server code packages
+        run: npm install --prefix functions --no-audit --no-fund
+
+      - name: Deploy rules and functions
+        shell: bash
+        run: |
+          set +e
+          npx --yes firebase-tools@latest deploy --only firestore:rules,functions --project afm-oncall --non-interactive 2>&1 | tee deploy.log
+          code=${PIPESTATUS[0]}
+          # First deploy only: the CLI asks to set an image cleanup policy. Set it (keep 3 days) and count the deploy as done.
+          if [ $code -ne 0 ] && grep -q "cleanup policy" deploy.log; then
+            npx --yes firebase-tools@latest functions:artifacts:setpolicy --location us-central1 --days 3 --project afm-oncall --non-interactive --force && code=0
+          fi
+          exit $code

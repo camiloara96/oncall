@@ -1,0 +1,81 @@
+rules_version = '2';
+// On-Call app (afm-oncall). Deployed automatically by GitHub Actions when this file changes on main.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Signed in with a confirmed @allfloridamechanical.com email.
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower().matches('.*@allfloridamechanical[.]com');
+    }
+    function userDoc() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function hasUser() { return exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    // Approved by an admin or manager.
+    function approved() {
+      return signedIn() && hasUser() && userDoc().role in ['admin', 'manager', 'supervisor', 'office', 'tech'];
+    }
+    // Admins and managers can do everything.
+    function boss() { return approved() && userDoc().role in ['admin', 'manager']; }
+    function setupDone() { return exists(/databases/$(database)/documents/meta/setup); }
+
+    // Marks that the first account (the admin) exists. Anyone may read it, to show the right sign-up screen.
+    match /meta/setup {
+      allow get: if true;
+      allow create: if request.auth != null
+        && !setupDone()
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    match /users/{uid} {
+      allow read: if approved() || (request.auth != null && request.auth.uid == uid);
+      // Sign-up: your own account, your own email, waiting for approval.
+      // The very first account becomes the admin (together with meta/setup).
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.email.lower().matches('.*@allfloridamechanical[.]com')
+        && request.resource.data.email == request.auth.token.email.lower()
+        && (request.resource.data.role == 'pending'
+            || (request.resource.data.role == 'admin' && !setupDone()
+                && existsAfter(/databases/$(database)/documents/meta/setup)));
+      // Test data: an admin may add sample people. They have @sample.test emails, so they can never sign in or get email.
+      allow create: if approved() && userDoc().role == 'admin'
+        && request.resource.data.sample == true
+        && request.resource.data.email.matches('.*@sample[.]test');
+      // Admins/managers approve and change roles. Everyone else can only edit their own name and phone.
+      allow update: if boss()
+        || (request.auth != null && request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','phone']));
+      allow delete: if boss();
+    }
+
+    match /areas/{id} {
+      allow read: if approved();
+      allow create: if boss();
+      // Only an admin can delete an area.
+      allow delete: if approved() && userDoc().role == 'admin';
+      // The area's own supervisor can change it, but not hand it to someone else.
+      allow update: if boss()
+        || (approved() && userDoc().role == 'supervisor'
+            && resource.data.owner == request.auth.uid
+            && request.resource.data.owner == resource.data.owner);
+    }
+
+    // Tech change requests and cover requests between areas.
+    match /requests/{id} {
+      allow read, create, update: if approved();
+      allow delete: if boss();
+    }
+
+    // Each person's "changes since your last visit" marker.
+    match /seen/{uid} {
+      allow read, write: if approved() && request.auth.uid == uid;
+    }
+
+    // Outgoing emails, sent by the Trigger Email extension. The app writes them; nobody reads them back.
+    match /mail/{id} {
+      allow create: if approved();
+      allow read, update, delete: if false;
+    }
+  }
+}
