@@ -42,10 +42,13 @@ service cloud.firestore {
       allow create: if approved() && userDoc().role == 'admin'
         && request.resource.data.sample == true
         && request.resource.data.email.matches('.*@sample[.]test');
-      // Admins/managers approve and change roles. Everyone else can only edit their own name and phone.
+      // Admins/managers approve and change roles. Everyone else can only edit their own name and phone,
+      // and the phone only to the number they confirmed with a texted code.
       allow update: if boss()
         || (request.auth != null && request.auth.uid == uid
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','phone']));
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','phone'])
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['phone'])
+                || request.auth.token.phone_number == '+1' + request.resource.data.phone));
       allow delete: if boss();
     }
 

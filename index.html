@@ -702,6 +702,12 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 .woc-seg{flex:none;display:flex;background:var(--sunken);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
 .woc-seg button{border:0;border-radius:9px;min-height:40px;padding:0 12px;background:none;color:var(--muted);font:600 15px var(--font-body);cursor:pointer}
 .woc-seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.ph-ok{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--ok-bg,#e3f4e8);color:var(--ok-ink,#1d6b38);font-size:12px;font-weight:700;vertical-align:1px}
+#ph-code{font-size:24px;letter-spacing:.3em;font-variant-numeric:tabular-nums}
+#ph-code::placeholder{letter-spacing:normal;font-size:17px}
+#recap:empty{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ph-ok{background:#12391f;color:#8fe0ae}}
+:root[data-theme="dark"] .ph-ok{background:#12391f;color:#8fe0ae}
 @media (prefers-reduced-motion:no-preference){.btn,.ib,.wk{transition:background-color .12s,border-color .12s}}
 </style></head>
 <body>
@@ -1723,7 +1729,7 @@ function renderMessage(title,body){
 }
 
 /* ---------- sign up, sign in, verify, approval ---------- */
-function gate(){var u=me();if(!u)return 'auth';if(!u.verified)return 'verify';if(u.role==='pending')return 'pending';if(u.role==='declined')return 'declined';return 'ok';}
+function gate(){var u=me();if(!u)return 'auth';if(!u.verified)return 'verify';if(!phoneOk(u)&&!ui.phSkip)return 'phone';if(u.role==='pending')return 'pending';if(u.role==='declined')return 'declined';return 'ok';}
 function renderGate(g){
   if(g==='auth'){
     var none=noAccountsYet(),mode=ui.authMode||(none?'signup':'signin');
@@ -1753,6 +1759,12 @@ function renderGate(g){
     $('g').innerHTML='<h2>Check your email</h2><p>We sent a link to <strong>'+esc(u.email)+'</strong>. Tap it to confirm the address, then come back here.</p>'+
       '<div class="testnote"><p><strong>Test mode:</strong> no email is sent. Tap below to act as if you tapped the link.</p><button class="btn primary wide" id="verifynow" data-act="verifynow">I tapped the link</button></div>'+
       '<div class="acts"><button class="btn" id="resendlink" data-act="resendlink">Send the link again</button><button class="btn" id="signout" data-act="signout">Sign out</button></div>';
+    return;
+  }
+  if(g==='phone'){
+    mount('phone:'+u.id,'<header class="top"><h1>On-Call</h1></header><section class="card" id="g"></section><div id="dock"></div>');
+    $('g').innerHTML='<h2>Confirm your cell phone</h2><p>The office uses it to call you when you’re on call. We’ll text you a code to make sure it’s yours.</p>'+phoneBox()+
+      '<div class="acts"><button class="btn" id="signout" data-act="signout">Sign out</button></div>';
     return;
   }
   mount(g+':'+u.id,'<header class="top"><h1>On-Call</h1></header><section class="card" id="g"></section><div id="dock"></div>');
@@ -1852,14 +1864,54 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('sidemenu
 function sheetProfile(){var u=me(),own=ownLink(u),cl=crewLink(u);
   return '<h3 id="sheet-title">Profile</h3><dl class="prof-dl"><dt>Name</dt><dd>'+esc(u.name)+'</dd><dt>Email</dt><dd>'+esc(u.email)+'</dd><dt>Role</dt><dd>'+esc(ROLE[u.role]||u.role)+'</dd>'+
     (own?'<dt>Area you run</dt><dd>'+esc(areaName(prepArea(own.r)))+'</dd>':'')+(cl?'<dt>On-call crew</dt><dd>'+esc(areaName(cl.st))+'</dd>':'')+'</dl>'+
-    '<label class="fld" for="prof-phone">Your phone number<input id="prof-phone" type="tel" inputmode="tel" autocomplete="tel" value="'+esc(u.phone||'')+'" placeholder="(239) 555-0123"></label>'+
-    '<p class="hint">Shown with Call and Text buttons when you’re on call, so the office and your crew can reach you.</p>'+
-    '<button class="btn primary" id="prof-save" data-act="savephone">Save phone</button><button class="btn" id="sheet-done" data-act="close">Close</button>';}
+    '<dl class="prof-dl"><dt>Cell phone</dt><dd id="prof-phone">'+(phoneDigits(u.phone).length===10?esc(fmtPhone(u.phone))+(u.phoneOk?' <span class="ph-ok">Confirmed</span>':''):'None yet')+'</dd></dl>'+
+    '<p class="hint">Shown with a Call button when you’re on call, so the office and your crew can reach you.</p>'+
+    (u.sample?'':'<button class="btn primary" id="prof-chphone" data-act="chphone">'+(phoneDigits(u.phone)?'Change number':'Add your number')+'</button>')+'<button class="btn" id="sheet-done" data-act="close">Close</button>';}
+/* ---------- phone check: everyone confirms their cell with a texted code ---------- */
+/* Sample people never sign in, so they skip it. The live app swaps in Firebase for send/confirm. */
+function phoneOk(u){return !!(u&&(u.sample||u.phoneOk));}
+var PHONE={
+  send:function(d){ui.ph.testCode=String(100000+Math.floor(Math.random()*900000));return Promise.resolve();},
+  confirm:function(d,code){var u=me();if(!u||code!==ui.ph.testCode)return Promise.reject({code:'auth/invalid-verification-code'});u.phone=d;u.phoneOk=true;saveUsers();return Promise.resolve();}
+};
+var PH_CONFIG=['auth/operation-not-allowed','auth/unauthorized-domain','auth/billing-not-enabled','auth/admin-restricted-operation'];
+function phMsg(e){var c=(e&&e.code)||'';
+  if(c==='auth/invalid-verification-code')return 'That code isn’t right. Check the text and try again.';
+  if(c==='auth/code-expired'||c==='auth/session-expired')return 'That code expired. Tap “Send a new code”.';
+  if(c==='auth/invalid-phone-number'||c==='auth/missing-phone-number')return 'That number doesn’t look right. Use your 10-digit cell number.';
+  if(c==='auth/credential-already-in-use'||c==='auth/account-exists-with-different-credential')return 'That number is already on another account. Use your own cell, or talk to your admin.';
+  if(c==='auth/too-many-requests'||c==='auth/quota-exceeded')return 'Too many codes sent. Wait a few minutes and try again.';
+  if(c==='auth/captcha-check-failed'||c==='auth/invalid-app-credential'||c==='auth/missing-app-credential')return 'The phone check didn’t load right. Reload the page and try again.';
+  if(c==='auth/network-request-failed')return 'No connection. Check your signal and try again.';
+  if(c==='viewas')return 'Switch back to yourself to change your number.';
+  if(PH_CONFIG.indexOf(c)>=0)return 'Phone check isn’t turned on yet ('+c.replace('auth/','')+'). You can skip it for now.';
+  return 'Something went wrong ('+(c||'error')+'). Try again.';}
+function phoneBox(){var p=ui.ph||(ui.ph={step:'num',d:'',err:''}),err='<p class="auth-err" id="ph-err" role="alert">'+esc(p.err||'')+'</p>';
+  if(p.step==='code')return '<p>We texted a 6-digit code to <strong style="white-space:nowrap">'+fmtPhone(p.d)+'</strong>.</p>'+
+    (isTestApp()&&p.testCode?'<p class="testnote"><strong>Test mode:</strong> no text is sent. Your code is <strong id="ph-testcode">'+p.testCode+'</strong>.</p>':'')+
+    '<form id="f-phcode" class="auth-form" novalidate><label class="fld" for="ph-code">Code<input id="ph-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="6 digits"></label>'+err+
+    '<button class="btn primary wide" type="submit" id="ph-go">Confirm</button></form><div id="recap"></div>'+
+    '<div class="acts"><button class="btn" id="ph-resend" data-act="phresend">Send a new code</button><button class="btn" id="ph-change" data-act="phchange">Change number</button></div>';
+  return '<form id="f-phnum" class="auth-form" novalidate><label class="fld" for="ph-num">Cell phone<input id="ph-num" type="tel" inputmode="tel" autocomplete="tel-national" value="'+esc(p.d?fmtPhone(p.d):'')+'" placeholder="(239) 555-0123"></label>'+err+
+    '<button class="btn primary wide" type="submit" id="ph-send">Text me a code</button></form><div id="recap"></div>'+
+    '<p class="hint">Standard text rates may apply.</p>'+(p.skip?'<button class="btn" id="ph-skip" data-act="phskip">Skip for now</button>':'');}
+function phRedraw(focusId){if(ui.sheet&&ui.sheet.type==='phonev')renderSheet();else{ui.mounted=null;rerender();}
+  var f=$(focusId||(ui.ph&&ui.ph.step==='code'?'ph-code':'ph-num'));if(f){try{f.focus();}catch(e){}}}
+function phBusy(on){['ph-send','ph-go','ph-resend'].forEach(function(id){var b=$(id);if(b){b.disabled=on;b.classList.toggle('busy',on);}});}
+function phSend(d,again){var p=ui.ph;p.err='';phBusy(true);
+  PHONE.send(d).then(function(){p.step='code';p.d=d;p.err='';phRedraw('ph-code');if(again)toast('New code sent.');},
+    function(e){phBusy(false);p.err=phMsg(e);if(PH_CONFIG.indexOf((e&&e.code)||'')>=0&&ui.sheet==null)p.skip=true;phRedraw();});}
+function phConfirm(code){var p=ui.ph;phBusy(true);
+  PHONE.confirm(p.d,code).then(function(){var inSheet=ui.sheet&&ui.sheet.type==='phonev';ui.ph=null;toast('Phone confirmed.');if(inSheet){ui.sheet=null;renderSheet();}ui.mounted=null;rerender();},
+    function(e){phBusy(false);p.err=phMsg(e);phRedraw('ph-code');});}
+function sheetPhoneV(){return '<h3 id="sheet-title">Change your number</h3>'+phoneBox()+'<button class="btn" id="sheet-done" data-act="close">Cancel</button>';}
 /* Phones: digits only stored; shown as (239) 555-0123. */
 function phoneDigits(p){var d=String(p||'').replace(/\D/g,'');if(d.length===11&&d.charAt(0)==='1')d=d.slice(1);return d;}
 function fmtPhone(p){var d=phoneDigits(p);return d.length===10?'('+d.slice(0,3)+') '+d.slice(3,6)+'-'+d.slice(6):String(p||'');}
 function phoneOf(st,o){var t=techOf(st,o),g=st.guests&&st.guests[o],e=(t&&t.email)||(g&&g.email),ph=(t&&t.phone)||(g&&g.phone);
-  if(!phoneDigits(ph)&&e){var uu=userByEmail(e);if(uu&&uu.phone)ph=uu.phone;}return phoneDigits(ph).length>=10?phoneDigits(ph):'';}
+  if(!phoneDigits(ph)&&e){var uu=userByEmail(e);if(uu&&uu.phone)ph=uu.phone;}
+  if(phoneDigits(ph).length<10&&e&&/@sample\.test$/i.test(e))ph=samplePhone((t&&t.name)||(g&&g.name)||e);return phoneDigits(ph).length>=10?phoneDigits(ph):'';}
+function userPhone(u){var d=phoneDigits(u&&u.phone);return d.length===10?d:(u&&u.sample?samplePhone(u.name):'');}
 /* Today's on-call people for one area: [{name,role,phone,t,g}]. */
 function ocToday(x,d){d=d||today;var st=prepArea(x.r),mm=compute(eff(st)),k=-1;mm.weeks.forEach(function(w,i){if(w<=d&&d<=addDays(w,6))k=i;});
   var ppl=k<0?[]:dayOwners(mm,k)[Math.round((Date.parse(d)-Date.parse(mm.weeks[k]))/864e5)]||[],ro2=rolesOn(st);
@@ -1888,7 +1940,7 @@ function sheetWhoOC(){var sh=ui.sheet,list=areaList(),x=sh.aid&&SB.areas[sh.aid]
   if(!x)return '<h3 id="sheet-title">Who is on call</h3><p class="hint">Pick an area.</p>'+
     (list.length?'<div class="woc-areas">'+list.map(function(a){return '<button class="btn wide" id="woc-'+a.id+'" data-act="wocarea" data-id="'+a.id+'">'+esc(areaName(prepArea(a.r)))+'</button>';}).join('')+'</div>':'<p class="none">No areas yet.</p>')+
     '<button class="btn" id="sheet-done" data-act="close">Close</button>';
-  var tm=sh.day==='tomorrow',d=tm?addDays(today,1):today,o=ocToday(x,d),su=SB.users[x.r.owner],sp=su?phoneDigits(su.phone):'';sp=sp.length===10?sp:'';
+  var tm=sh.day==='tomorrow',d=tm?addDays(today,1):today,o=ocToday(x,d),su=SB.users[x.r.owner],sp=userPhone(su);
   function seg(v,l){return '<button id="woc-'+v+'" data-act="wocday" data-id="'+v+'" aria-pressed="'+((v==='tomorrow')===tm)+'">'+l+'</button>';}
   return '<div class="woc-top"><h3 id="sheet-title">'+esc(areaName(o.st))+'</h3><div class="woc-seg" role="group" aria-label="Which day">'+seg('today','Today')+seg('tomorrow','Tomorrow')+'</div></div><p class="hint">On call '+fDay(d)+'</p>'+
     '<h4 class="woc-h">Supervisor</h4><div class="woc-p"><span class="woc-nm">'+esc(su?su.name:'No supervisor')+'</span>'+(su?num(sp,su.name):'')+'</div>'+
@@ -3323,7 +3375,7 @@ function sheetText(){
 }
 function renderSheet(){
   var inner='',t=ui.sheet&&ui.sheet.type;
-  var map={bar:sheetBar,week:sheetWeek,hol:sheetHol,req:sheetReq,confirm:sheetConfirm,update:sheetUpdate,newarea:sheetNewArea,'delete':sheetDelete,switchuser:sheetSwitch,reset:sheetReset,settings:sheetSettings,mail:sheetMail,text:sheetText,swapreq:sheetSwapReq,profile:sheetProfile,whooc:sheetWhoOC,prefs:sheetPrefs,help:sheetHelp,askreq:sheetAskReq,askedit:sheetAskEdit,nextyear:sheetNextYear,slot:sheetSlot};
+  var map={bar:sheetBar,week:sheetWeek,hol:sheetHol,req:sheetReq,confirm:sheetConfirm,update:sheetUpdate,newarea:sheetNewArea,'delete':sheetDelete,switchuser:sheetSwitch,reset:sheetReset,settings:sheetSettings,mail:sheetMail,text:sheetText,swapreq:sheetSwapReq,profile:sheetProfile,whooc:sheetWhoOC,phonev:sheetPhoneV,prefs:sheetPrefs,help:sheetHelp,askreq:sheetAskReq,askedit:sheetAskEdit,nextyear:sheetNextYear,slot:sheetSlot};
   if(t&&map[t]){
     var needsArea={bar:1,week:1,hol:1,req:1,confirm:1,update:1,'delete':1};
     if(needsArea[t]&&(route.view!=='area'||!state))ui.sheet=null;else inner=map[t]();
@@ -3591,7 +3643,7 @@ function clearSamples(){
 }
 function addSamples(){
   var now=new Date().toISOString(),D2='example.com';
-  function acct(name,email,role,verified){var id=newId('u');SB.users[id]={id:id,name:name,email:email+'@'+SAMPLE_DOMAIN,phone:samplePhone(name),pw:hashStr('pw:testtest'),role:role,verified:verified,createdAt:now,sample:true};return id;}
+  function acct(name,email,role,verified){var id=newId('u');SB.users[id]={id:id,name:name,email:email+'@'+SAMPLE_DOMAIN,phone:samplePhone(name),phoneOk:true,pw:hashStr('pw:testtest'),role:role,verified:verified,createdAt:now,sample:true};return id;}
   var jose=acct('Jose Perez','jperez','supervisor',true),maria=acct('Maria Lopez','mlopez','supervisor',true);
   acct('Linda Shaw','lshaw','manager',true);acct('Rob Grant','rgrant','manager',true);SB.users[acct('Tony Ruiz','truiz','pending',true)].want='supervisor';
   saveUsers();
@@ -3710,6 +3762,8 @@ function boot(){
 document.addEventListener('submit',function(e){
   if(e.target.id==='f-signin'){e.preventDefault();doSignIn();}
   else if(e.target.id==='f-signup'){e.preventDefault();doSignUp();}
+  else if(e.target.id==='f-phnum'){e.preventDefault();var pd=phoneDigits($('ph-num').value);if(pd.length!==10){ui.ph.err='Enter your 10-digit cell number.';ui.ph.d='';phRedraw('ph-num');return;}phSend(pd);}
+  else if(e.target.id==='f-phcode'){e.preventDefault();var pc=($('ph-code').value||'').replace(/\D/g,'');if(pc.length!==6){ui.ph.err='Enter the 6-digit code from the text.';phRedraw('ph-code');return;}phConfirm(pc);}
 });
 document.addEventListener('click',function(e){
   var el=e.target.closest('[data-act]');if(!el)return;
@@ -3779,6 +3833,10 @@ document.addEventListener('click',function(e){
       toast(act==='ackok'?'Confirmed. Thanks.':'Your supervisor was told. Reply to their email or call them.');rerender();renderTestBar();return;}
     case 'profmenu':openMenu();return;
     case 'whooc':openSheet({type:'whooc',aid:null},'whooc');return;
+    case 'chphone':ui.ph={step:'num',d:'',err:''};openSheet({type:'phonev'},'profbtn');return;
+    case 'phresend':if(ui.ph&&ui.ph.d)phSend(ui.ph.d,true);return;
+    case 'phchange':if(ui.ph){ui.ph.step='num';ui.ph.err='';phRedraw('ph-num');}return;
+    case 'phskip':ui.phSkip=true;ui.ph=null;ui.mounted=null;rerender();return;
     case 'wocday':ui.sheet.day=id;renderSheet();var wd=$('woc-'+id);if(wd){try{wd.focus({preventScroll:true});}catch(e){}}return;
     case 'wocarea':ui.sheet.aid=id||null;renderSheet();var wf=$(id?'sheet-done':'sheet-title');if(wf){try{wf.focus({preventScroll:true});}catch(e){}}return;
     case 'savephone':{var pv=$('prof-phone')&&$('prof-phone').value,pd=phoneDigits(pv),mu=SB.users[SB.current];if(!mu)return;
@@ -4441,6 +4499,22 @@ document.addEventListener('click',function(e){
     else if(act==='beuser'){var tid=el.getAttribute('data-id');if(tid!==rm.id&&!(SB.users[tid]&&SB.users[tid].sample))stop();}}
 },true);
 
+/* ---------- phone check: Firebase texts the code ---------- */
+PHONE.send=function(d){var X=FB.x;
+  if(FB.viewAs)return Promise.reject({code:'viewas'});
+  try{if(FB.recap)FB.recap.clear();}catch(e){}FB.recap=null;
+  var box=$('recap');if(!box)return Promise.reject({code:'auth/internal-error'});
+  try{FB.recap=new X.RecaptchaVerifier(FB.auth,box,{size:'invisible'});}catch(e){return Promise.reject(e);}
+  return new X.PhoneAuthProvider(FB.auth).verifyPhoneNumber('+1'+d,FB.recap).then(function(vid){FB.phVid=vid;},function(e){try{FB.recap.clear();}catch(x){}FB.recap=null;throw e;});
+};
+PHONE.confirm=function(d,code){var X=FB.x,cu=FB.auth.currentUser;
+  if(!cu||!FB.phVid)return Promise.reject({code:'auth/code-expired'});
+  var cred=X.PhoneAuthProvider.credential(FB.phVid,code),has=cu.providerData.some(function(p){return p.providerId==='phone';});
+  return (has?X.updatePhoneNumber(cu,cred):X.linkWithCredential(cu,cred))
+    .then(function(){FB.phVid=null;return cu.reload();}).then(function(){return cu.getIdToken(true);})
+    .then(function(){var mu=SB.users[cu.uid];if(mu){mu.phone=d;mu.phoneOk=true;}return saveUsers();});
+};
+
 /* ---------- live data ---------- */
 function stopData(){FB.unsub.forEach(function(f){try{f();}catch(e){}});FB.unsub=[];FB.ready={};}
 function parsed(d){try{return JSON.parse(d.data().data||'null');}catch(e){return null;}}
@@ -4465,7 +4539,9 @@ function listenAll(user){
     if(!SB.users[uid]){renderMessage('Setting up your account','One moment… If this stays here, reload the page.');ui.mounted=null;return;}
     onData();
   }
-  function setUser(id,v){if(v.sample)FB.sampleIds[id]=1;v.id=id;v.verified=id===uid?verified:true;SB.users[id]=v;FB.known[id]=JSON.stringify(userDoc(v));}
+  function setUser(id,v){if(v.sample)FB.sampleIds[id]=1;v.id=id;v.verified=id===uid?verified:true;SB.users[id]=v;FB.known[id]=JSON.stringify(userDoc(v));
+    if(id===uid){var cu=FB.auth.currentUser,ap=cu&&cu.phoneNumber?phoneDigits(cu.phoneNumber):'';v.phoneOk=ap.length===10;
+      if(v.phoneOk&&phoneDigits(v.phone)!==ap){v.phone=ap;setTimeout(function(){if(!FB.viewAs)saveUsers();},0);}}}
   listen('me',X.doc(FB.db,'users',uid),function(d){
     if(!d.exists()){SB.users={};return;}
     setUser(uid,d.data());
@@ -4503,12 +4579,12 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventLi
 })();
 </script>
 <script type="module">import {initializeApp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut,RecaptchaVerifier,PhoneAuthProvider,linkWithCredential,updatePhoneNumber} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,getDoc,setDoc,deleteDoc,onSnapshot,collection,writeBatch} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 const app=initializeApp({"apiKey": "AIzaSyC3hUaUWHRMVDafwwTqV84kror05SsGCWc", "authDomain": "afm-oncall.firebaseapp.com", "projectId": "afm-oncall", "storageBucket": "afm-oncall.firebasestorage.app", "messagingSenderId": "531944281879", "appId": "1:531944281879:web:4709a4cc0a1d89b0ea4952"});
 const auth=getAuth(app);
 let db;try{db=initializeFirestore(app,{ignoreUndefinedProperties:true,localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});}catch(e){db=initializeFirestore(app,{ignoreUndefinedProperties:true});}
-window.FBX={auth,db,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut,doc,getDoc,setDoc,deleteDoc,onSnapshot,collection,writeBatch};
+window.FBX={auth,db,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut,RecaptchaVerifier,PhoneAuthProvider,linkWithCredential,updatePhoneNumber,doc,getDoc,setDoc,deleteDoc,onSnapshot,collection,writeBatch};
 window.dispatchEvent(new Event("fbready"));</script>
 </body>
 </html>
