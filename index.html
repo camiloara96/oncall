@@ -685,7 +685,9 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 
 /* Office: big "Who is on call" button and its pop-up */
 .btn.ocbig{min-height:72px;font-size:21px;font-weight:800;gap:10px;margin:4px 0 14px;border-radius:16px}
-.btn.ocbig svg{width:24px;height:24px;flex:none}
+.btn.woc-btn{gap:8px}
+.btn.woc-btn svg{width:20px;height:20px;flex:none}
+.btn.ocbig svg{width:24px;height:24px}
 .woc-areas{display:flex;flex-direction:column;gap:8px;margin:6px 0 12px}
 .woc-areas .btn{min-height:54px;font-size:17px;font-weight:700;justify-content:flex-start}
 .woc-h{margin:14px 0 4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -1863,9 +1865,11 @@ function ocToday(x,d){d=d||today;var st=prepArea(x.r),mm=compute(eff(st)),k=-1;m
   var ppl=k<0?[]:dayOwners(mm,k)[Math.round((Date.parse(d)-Date.parse(mm.weeks[k]))/864e5)]||[],ro2=rolesOn(st);
   return {st:st,who:ppl.filter(function(q){return q.owner;}).map(function(q){var si=mm.assign[k].indexOf(q.slot);
     return {name:personName(st,q.owner),role:ro2&&si>=0?roleLabel(st,si):'',phone:phoneOf(st,q.owner),t:techOf(st,q.owner),g:st.guests&&st.guests[q.owner]};})};}
+/* The "Who is on call" button: big for office, regular size (like Request a change) for supervisors and managers. */
+function wocBtn(big){return '<button class="btn primary wide big woc-btn'+(big?' ocbig':'')+'" id="whooc" data-act="whooc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z" fill="currentColor"/></svg>Who is on call</button>';}
 /* "On call now": every area's on-call people today, with Call and Text. Your own area comes first. */
 function onCallNow(u){
-  if(u.role==='office')return '<button class="btn primary wide big ocbig" id="whooc" data-act="whooc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z" fill="currentColor"/></svg>Who is on call</button>';
+  if(u.role==='office')return wocBtn(true);
   var mine=(ownLink(u)||crewLink(u)||{}).id,list=areaList().slice().sort(function(a,b){return (a.id===mine?-1:0)-(b.id===mine?-1:0)||areaName(prepArea(a.r)).localeCompare(areaName(prepArea(b.r)));});
   if(!list.length)return '';
   function row(x){var o=ocToday(x),st=o.st;
@@ -2001,7 +2005,7 @@ function areaChanges(u,L,myRows){
 }
 function slot(id){return $(id)||{};}
 function renderHomeSummary(u,L){
-  slot('h-req').innerHTML=nyBtn(ownLink(u),'nextyear-home')+(L&&L.t&&u.role==='tech'?'<button class="btn primary wide big" id="techreq" data-act="techreq">Request a change</button>':'');
+  slot('h-req').innerHTML=nyBtn(ownLink(u),'nextyear-home')+(L&&L.t&&u.role==='tech'?'<button class="btn primary wide big" id="techreq" data-act="techreq">Request a change</button>':'')+(isBoss(u)||u.role==='supervisor'?wocBtn(false):'');
   if(L){var mm=compute(eff(L.st));
     slot('h-now').innerHTML='<section class="card mine" data-aid="'+L.id+'"><div class="mine-head"><div><p class="eyebrow">On call</p><h2>'+esc(areaName(L.st))+'</h2></div>'+
       '<button class="btn sm cal-btn" id="h-cal" data-act="openarea" data-id="'+L.id+'" aria-label="Open the area calendar">Calendar</button></div>'+nowBlocks(L.st,mm)+'</section>';}
