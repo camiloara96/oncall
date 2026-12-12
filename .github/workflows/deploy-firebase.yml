@@ -34,6 +34,15 @@ jobs:
           workload_identity_provider: projects/531944281879/locations/global/workloadIdentityPools/github/providers/oncall
           service_account: github-deploy@afm-oncall.iam.gserviceaccount.com
 
+      - name: Make sure the Gmail password is stored for the server code
+        shell: bash
+        run: |
+          if ! gcloud secrets describe SMTP_PASSWORD --project afm-oncall >/dev/null 2>&1; then
+            gcloud secrets versions access latest --secret=firestore-send-email-SMTP_PASSWORD --project afm-oncall \
+              | gcloud secrets create SMTP_PASSWORD --project afm-oncall --replication-policy=automatic --data-file=- >/dev/null
+            echo "Copied the Gmail app password from the old email extension."
+          fi
+
       - name: Install server code packages
         run: npm install --prefix functions --no-audit --no-fund
 
