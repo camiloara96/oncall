@@ -4339,7 +4339,7 @@ document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.classList&
      areas/{id}          {owner, data: JSON of the rest}        (JSON keeps nested lists safe)
      requests/{id}       {data: JSON}
      seen/{uid}          {data: JSON}                            (per person "changes since last visit")
-     mail/{id}           Trigger Email format: {to, replyTo, message:{subject,text,attachments}}
+     outbox/{id}         {uid, to, replyTo, from, message:{subject,text,attachments}}  sent by the sendMail server function
 */
 var CFG=window.ONCALL_CONFIG||{};
 var SENDER=CFG.sender||OUTBOX_ADDR;
@@ -4355,11 +4355,13 @@ function put(key,body){
   var X=FB.x;if(!X||!FB.db)return Promise.resolve();
   var col,id,doc;
   if(key.indexOf('area-')===0){col='areas';id=key.slice(5);doc=body&&{owner:body.owner,data:JSON.stringify(body)};}
-  else if(key.indexOf('req-')===0){col='requests';id=key.slice(4);doc=body&&{data:JSON.stringify(body)};}
+  else if(key.indexOf('req-')===0){col='requests';id=key.slice(4);
+    /* status sits outside the JSON so the database can check who sets it (only supervisors and managers can approve or deny) */
+    doc=body&&{status:String(body.status||''),by:FB.user?FB.user.uid:'',area:String(body.area||''),data:JSON.stringify(body)};}
   else if(key.indexOf('seen-')===0){if(FB.viewAs||!FB.user||key.slice(5)!==FB.user.uid)return Promise.resolve();col='seen';id=key.slice(5);doc=body&&{data:JSON.stringify(body)};}
   else if(key.indexOf('mail-')===0){if(!body)return Promise.resolve();
     var real=(Array.isArray(body.to)?body.to:[body.to]).filter(function(a){return a&&!fakeAddr(a);});if(!real.length)return Promise.resolve();
-    body=Object.assign({},body,{to:real});col='mail';id=key.slice(5);doc=mailDoc(body);}
+    body=Object.assign({},body,{to:real});col='outbox';id=key.slice(5);doc=mailDoc(body);doc.uid=FB.user?FB.user.uid:'';}
   else return Promise.resolve();
   var ref=X.doc(FB.db,col,id);
   var p=(SB.q[key]||Promise.resolve()).catch(function(){}).then(function(){return body===null?X.deleteDoc(ref):X.setDoc(ref,doc);});
@@ -4552,7 +4554,7 @@ function listenAll(user){
   function openAll(){
     listen('users',X.collection(FB.db,'users'),function(snap){var keep=SB.users[uid];SB.users={};snap.forEach(function(d){setUser(d.id,d.data());});if(!SB.users[uid]&&keep)SB.users[uid]=keep;});
     listen('areas',X.collection(FB.db,'areas'),function(snap){var a={};snap.forEach(function(d){var v=parsed(d);if(v)a[d.id]=v;});SB.areas=a;});
-    listen('reqs',X.collection(FB.db,'requests'),function(snap){var a={};snap.forEach(function(d){var v=parsed(d);if(v)a[d.id]=v;});SB.reqs=a;});
+    listen('reqs',X.collection(FB.db,'requests'),function(snap){var a={};snap.forEach(function(d){var v=parsed(d);if(v){var s=d.data().status;if(typeof s==='string'&&s)v.status=s;a[d.id]=v;}});SB.reqs=a;});
     listen('seen',X.doc(FB.db,'seen',uid),function(d){SB.seen={};if(d.exists()){var v=parsed(d);if(v)SB.seen[uid]=v;}});
   }
 }
