@@ -65,8 +65,22 @@ service cloud.firestore {
     }
 
     // Tech change requests and cover requests between areas.
+    // The status is kept outside the JSON so these rules can check it: only supervisors, managers
+    // and admins can approve or deny, and nobody else can touch a request once it's approved.
     match /requests/{id} {
-      allow read, create, update: if approved();
+      function decider() { return approved() && userDoc().role in ['admin', 'manager', 'supervisor']; }
+      function wellFormed() {
+        return request.resource.data.status is string
+          && request.resource.data.data is string
+          && request.resource.data.by == request.auth.uid;
+      }
+      allow read: if approved();
+      allow create: if approved() && wellFormed()
+        && (decider() || !(request.resource.data.status in ['approved', 'denied']));
+      allow update: if approved() && wellFormed()
+        && (decider()
+            || (!(request.resource.data.status in ['approved', 'denied'])
+                && resource.data.get('status', '') != 'approved'));
       allow delete: if boss();
     }
 
@@ -75,10 +89,15 @@ service cloud.firestore {
       allow read, write: if approved() && request.auth.uid == uid;
     }
 
-    // Outgoing emails, sent by the Trigger Email extension. The app writes them; nobody reads them back.
-    match /mail/{id} {
-      allow create: if approved();
+    // Outgoing emails. The app writes them; the sendMail server function checks the sender and
+    // that every recipient is a company address with an account, then sends them. Nobody reads them back.
+    match /outbox/{id} {
+      allow create: if approved() && request.resource.data.uid == request.auth.uid;
       allow read, update, delete: if false;
+    }
+    // Old email-extension collection: closed.
+    match /mail/{id} {
+      allow read, write: if false;
     }
   }
 }
