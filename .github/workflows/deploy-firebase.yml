@@ -1,7 +1,10 @@
 name: Deploy Firebase (rules + server code)
 
-# Runs on demand for now. Once the first deploy works, it also runs on every push to main that changes firebase/.
+# Runs on every push to main that changes firebase/, and on demand.
 on:
+  push:
+    branches: [main]
+    paths: ['firebase/**']
   workflow_dispatch:
 
 permissions:
