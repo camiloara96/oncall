@@ -9,19 +9,21 @@ jobs:
         with:
           workload_identity_provider: projects/531944281879/locations/global/workloadIdentityPools/github/providers/oncall
           service_account: github-deploy@afm-oncall.iam.gserviceaccount.com
-      - name: Secret names (no values)
-        run: gcloud secrets list --project afm-oncall --format='value(name)'
-      - name: Extension instances (settings, no secret values)
+      - name: Email sender log (last 2 days)
+        run: gcloud logging read 'resource.labels.service_name="sendmail" OR resource.labels.function_name="sendMail"' --project afm-oncall --freshness=2d --limit 40 --format='value(timestamp,severity,textPayload,jsonPayload.message,jsonPayload.err)'
+      - name: Outbox results (state and reason only)
         run: |
           TOKEN=$(gcloud auth print-access-token)
-          curl -s -H "Authorization: Bearer $TOKEN" "https://firebaseextensions.googleapis.com/v1beta/projects/afm-oncall/instances" | python3 -c "
+          curl -s -H "Authorization: Bearer $TOKEN" "https://firestore.googleapis.com/v1/projects/afm-oncall/databases/(default)/documents/outbox?pageSize=50" | python3 -c "
           import json,sys
           d=json.load(sys.stdin)
-          for i in d.get('instances',[]):
-            c=i.get('config',{})
-            print(i.get('name'), i.get('state'), c.get('source',{}).get('spec',{}).get('name'), c.get('source',{}).get('spec',{}).get('version'))
-            for k,v in sorted(c.get('params',{}).items()):
-              print('  ',k,'=', v if 'PASSWORD' not in k and 'URI' not in k else (v.split('@')[-1] if 'URI' in k else '(set)'))
+          if 'error' in d: print(d['error'].get('message'))
+          for x in d.get('documents',[]):
+            f=x.get('fields',{})
+            g=lambda k:list(f.get(k,{}).values())[0] if k in f else '-'
+            print(x['name'].split('/')[-1], g('createdAt'), 'state=',g('state'), 'why=',g('why'))
           "
-      - name: Functions
-        run: gcloud functions list --project afm-oncall --format='table(name,state,environment)'
+      - name: Old mail collection count
+        run: |
+          TOKEN=$(gcloud auth print-access-token)
+          curl -s -H "Authorization: Bearer $TOKEN" "https://firestore.googleapis.com/v1/projects/afm-oncall/databases/(default)/documents/mail?pageSize=5&mask.fieldPaths=createdAt" | python3 -c "import json,sys;d=json.load(sys.stdin);print(len(d.get('documents',[])),'old mail docs (first page)')"
