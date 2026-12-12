@@ -3358,6 +3358,7 @@ function sheetSettings(){
   if(!isTestApp())return '<h3 id="sheet-title">Test data</h3><p>Sample data: 20 areas with supervisors, managers, office, techs, tech requests and schedules at different stages. Sample people have @'+SAMPLE_DOMAIN+' emails, so no email is ever sent to them. Real accounts and areas are never touched.</p>'+
     '<button class="btn primary" id="samples" data-act="samples">'+(has?'Reload sample data':'Load sample data')+'</button>'+
     (has?'<button class="btn" id="viewas" data-act="switchuser">View as a sample person…</button><button class="btn danger-btn" id="delsamples" data-act="delsamples">Delete sample data</button>':'')+
+    '<h4>Email</h4><p class="hint">Sends one email to your own address, to check that app emails go out.</p><button class="btn" id="testmail" data-act="testmail">Send me a test email</button>'+
     '<button class="btn" id="sheet-done" data-act="close">Close</button>';
   return '<h3 id="sheet-title">Test settings</h3><p class="hint">Only in the test app.</p>'+
     '<h4>Load data</h4><p>Sample data: 20 areas with supervisors, managers, office, techs, people waiting for approval, tech requests, partial covers and schedules at different stages. Password for everyone: testtest.</p>'+
@@ -3777,6 +3778,8 @@ document.addEventListener('click',function(e){
     case 'settings':openSheet({type:'settings'},el.id);return;
     case 'resetask':openSheet({type:'reset'},el.id);return;
     case 'beuser':if(route.view==='area')persist();setCurrent(id);ui.sheet=null;ui.mounted=null;ui.authMode=null;state=null;rerender();toast('You’re now '+userName(id)+'.');return;
+    case 'testmail':var rmu=(typeof realMe==='function'&&realMe())||me();if(!rmu)return;putMail({id:newId('m'),to:[rmu.email],subject:'On-Call test email',fromName:'AFM On-Call',kind:'test',createdAt:new Date().toISOString(),
+      text:'This is a test email from the On-Call app, sent '+new Date().toLocaleString()+'.\n\nIf you got it, app emails are working.'});toast('Test email sent to '+rmu.email+'.');return;
     case 'delsamples':clearSamples();setCurrent(realMe()?realMe().id:SB.current);ui.mounted=null;ui.sheet=null;state=null;route={view:'home',id:null};setHash('');rerender();toast('Sample data deleted.');return;
     case 'viewback':setCurrent(null);ui.mounted=null;ui.sheet=null;state=null;route={view:'home',id:null};setHash('');rerender();return;
     case 'samples':{clearSamples();addSamples();
@@ -4497,7 +4500,7 @@ document.addEventListener('click',function(e){
   else if(act==='resendlink'){stop();var c2=FB.auth.currentUser;if(c2)X.sendEmailVerification(c2).then(function(){toast('Sent. Check your email (and Spam).');},function(err){toast(authMsg(err));});}
   else if(act==='forgotpw'){stop();doReset();}
   else if(act==='outbox'||act==='resetask'||act==='doreset'){stop();}
-  else if(act==='switchuser'||act==='settings'||act==='samples'||act==='beuser'||act==='delsamples'||act==='viewback'){var rm=realMe();if(!rm||rm.role!=='admin')stop();
+  else if(act==='switchuser'||act==='settings'||act==='samples'||act==='beuser'||act==='delsamples'||act==='viewback'||act==='testmail'){var rm=realMe();if(!rm||rm.role!=='admin')stop();
     else if(act==='beuser'){var tid=el.getAttribute('data-id');if(tid!==rm.id&&!(SB.users[tid]&&SB.users[tid].sample))stop();}}
 },true);
 
