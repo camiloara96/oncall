@@ -3634,8 +3634,12 @@ function createArea(owner,st,note){
 /* Remove the old sample people, their areas, requests and emails (your own accounts and areas stay), so the latest samples can be added. */
 function clearSamples(){
   var sam={};Object.keys(SB.users).forEach(function(k){if(SB.users[k].sample)sam[k]=1;});
-  if(!Object.keys(sam).length)return;
-  var gone={};Object.keys(SB.areas).forEach(function(id){if(sam[SB.areas[id].owner]){gone[id]=1;dropArea(id).catch(function(){});}});
+  /* Also leftovers from an earlier load: areas whose supervisor no longer exists and whose whole crew has sample (@sample.test) emails. */
+  function orphan(id){var r=SB.areas[id];if(SAMPLE_DOMAIN!=='sample.test'||!r||SB.users[r.owner])return false;
+    var st;try{st=prepArea(r);}catch(e){return false;}var ts=(st&&st.techs)||[];
+    return ts.length>0&&ts.every(function(t){return !t.email||/@sample\.test$/i.test(t.email);});}
+  var gone={};Object.keys(SB.areas).forEach(function(id){if(sam[SB.areas[id].owner]||orphan(id)){gone[id]=1;dropArea(id).catch(function(){});}});
+  if(!Object.keys(sam).length&&!Object.keys(gone).length)return;
   Object.keys(SB.reqs).forEach(function(id){var r=SB.reqs[id];if(gone[r.area]||gone[r.toArea]||gone[r.fromArea]||sam[r.reqUser]||sam[r.fromUser]||sam[r.fromSup]||sam[r.toSup]){delete SB.reqs[id];put('req-'+id,null).catch(function(){});}});
   Object.keys(SB.mail).forEach(function(id){if(gone[SB.mail[id].area]){delete SB.mail[id];put('mail-'+id,null).catch(function(){});}});
   Object.keys(sam).forEach(function(k){delete SB.users[k];});
