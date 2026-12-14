@@ -708,6 +708,10 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 #recap:empty{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ph-ok{background:#12391f;color:#8fe0ae}}
 :root[data-theme="dark"] .ph-ok{background:#12391f;color:#8fe0ae}
+.woc-acts{flex:none;display:flex;gap:8px;align-items:center}
+.woc-txt{display:inline-flex;align-items:center;min-height:48px;padding:0 14px;border-radius:12px;border:1.5px solid var(--accent);color:var(--accent);font-weight:800;font-size:16px;text-decoration:none;background:var(--card,transparent)}
+.woc-p{flex-wrap:wrap}
+@media (max-width:380px){.woc-num{padding:0 10px;font-size:16px}.woc-txt{padding:0 10px}}
 @media (prefers-reduced-motion:no-preference){.btn,.ib,.wk{transition:background-color .12s,border-color .12s}}
 </style></head>
 <body>
@@ -1936,7 +1940,8 @@ function onCallNow(u){
 }
 /* Office pop-up: pick an area, then its supervisor and today's on-call, each number tap-to-call. */
 function sheetWhoOC(){var sh=ui.sheet,list=areaList(),x=sh.aid&&SB.areas[sh.aid]?{id:sh.aid,r:SB.areas[sh.aid]}:null;
-  function num(ph,nm){return ph?'<a class="woc-num" href="tel:+1'+ph+'" aria-label="Call '+esc(nm)+', '+fmtPhone(ph)+'">'+fmtPhone(ph)+'</a>':'<span class="woc-none">No phone on file</span>';}
+  function num(ph,nm){return ph?'<span class="woc-acts"><a class="woc-num" href="tel:+1'+ph+'" aria-label="Call '+esc(nm)+', '+fmtPhone(ph)+'">'+fmtPhone(ph)+'</a>'+
+    '<a class="woc-txt" href="sms:+1'+ph+'" aria-label="Text '+esc(nm)+'">Text</a></span>':'<span class="woc-none">No phone on file</span>';}
   if(!x)return '<h3 id="sheet-title">Who is on call</h3><p class="hint">Pick an area.</p>'+
     (list.length?'<div class="woc-areas">'+list.map(function(a){return '<button class="btn wide" id="woc-'+a.id+'" data-act="wocarea" data-id="'+a.id+'">'+esc(areaName(prepArea(a.r)))+'</button>';}).join('')+'</div>':'<p class="none">No areas yet.</p>')+
     '<button class="btn" id="sheet-done" data-act="close">Close</button>';
