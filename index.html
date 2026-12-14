@@ -2142,6 +2142,10 @@ function myAreas(){var u=me();return areaList().filter(function(x){return x.r.ow
 /* Supervisors (and an admin who runs an area) see their own area first: this week's bars, the next holiday,
    and anything waiting on them, with a button straight into the area. Managers don't get this section. */
 /* A tech account is matched to a crew by email. */
+/* Phone and, for techs, the crew they're on, shown with a sign-up waiting for approval. */
+function apInfo(u){var ph=userPhone(u),out='<p class="hint ap-info">Phone: '+(ph?'<a href="tel:+1'+ph+'">'+fmtPhone(ph)+'</a>':'<span>not confirmed yet</span>');
+  if((u.want||'')==='tech'){var L=techLink(u);out+=' · Area: '+(L?'<strong>'+esc(areaName(L.st))+'</strong>':'<span>not on any crew yet</span>');}
+  return out+'</p>';}
 function techLink(u){var em=(u.email||'').toLowerCase(),hit=null;
   areaList().forEach(function(x){if(hit)return;var st=prepArea(x.r);st.techs.forEach(function(t){if(!hit&&t.email&&t.email.toLowerCase()===em)hit={id:x.id,r:x.r,st:st,t:t};});});
   return hit;}
@@ -2612,7 +2616,7 @@ function renderPeople(){
   $('pp-pending').innerHTML='<h2>Waiting for approval <span class="count">'+pend.length+'</span></h2>'+
     (pend.length?'<ul class="send-list">'+pend.map(function(u){
       return '<li><div class="send-who"><strong>'+esc(u.name)+'</strong><span class="addr">'+esc(u.email)+'</span>'+(u.verified?'':'<span class="pill">Email not confirmed yet</span>')+'</div>'+
-        '<p class="hint asked">Asked for: <strong>'+esc(ROLE[u.want]||'Supervisor')+'</strong></p>'+
+        '<p class="hint asked">Asked for: <strong>'+esc(ROLE[u.want]||'Supervisor')+'</strong></p>'+apInfo(u)+
         '<div class="acts">'+apButtons(u)+        '<button class="btn sm danger-btn" id="ap-d-'+u.id+'" data-act="decline" data-id="'+u.id+'">Decline</button></div></li>';
     }).join('')+'</ul>':'<p class="none">No one is waiting.</p>');
   $('pp-active').innerHTML='<h2>Everyone with access <span class="count">'+act.length+'</span></h2><ul class="send-list">'+act.map(function(u){
