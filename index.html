@@ -3313,7 +3313,13 @@ function sheetAskEdit(){var sh=ui.sheet,a=SB.areas[sh.aid],wk=alignStart(sh.date
 document.addEventListener('click',function(e){
   var u=me();if(!u||u.role!=='tech'||route.view==='techcal'||!techLink(u))return;
   if(e.target.closest('button,a,summary,input,select,textarea,.scrim'))return;
-  var d=e.target.closest('[data-iso]');if(!d)return;var iso=d.getAttribute('data-iso');if(!iso||iso<today)return;
+  var d=e.target.closest('[data-iso]');
+  /* A name bar: use the day column under the finger. */
+  if(!d){var bar=e.target.closest('.bar');if(!bar||bar.classList.contains('missing'))return;
+    var box=bar.parentNode,cells=[];for(var up=0;box&&up<6&&!cells.length;up++){cells=box.querySelectorAll?[].slice.call(box.querySelectorAll('[data-iso]')):[];if(!cells.length)box=box.parentNode;}
+    d=cells.filter(function(c){var r=c.getBoundingClientRect();return e.clientX>=r.left-6&&e.clientX<=r.right+6;})[0];
+    if(!d&&cells.length)d=cells.reduce(function(b,c){var r=c.getBoundingClientRect(),m=Math.abs((r.left+r.right)/2-e.clientX),rb=b.getBoundingClientRect();return m<Math.abs((rb.left+rb.right)/2-e.clientX)?c:b;});}
+  if(!d)return;var iso=d.getAttribute('data-iso');if(!iso||iso<today)return;
   e.preventDefault();e.stopPropagation();openSheet({type:'askreq',date:iso},null);
 },true);
 function sheetAskReq(){var sh=ui.sheet;
