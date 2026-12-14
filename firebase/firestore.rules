@@ -27,6 +27,12 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
+    // Area names and their supervisors, for the sign-up form. Written only by the server.
+    match /public/{doc} {
+      allow read: if true;
+      allow write: if false;
+    }
+
     match /users/{uid} {
       allow read: if approved() || (request.auth != null && request.auth.uid == uid);
       // Sign-up: your own account, your own email, waiting for approval.

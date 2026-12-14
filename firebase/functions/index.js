@@ -229,3 +229,23 @@ exports.respond = onRequest({secrets: [SMTP_PASSWORD], timeoutSeconds: 60}, asyn
   return res.send(page("Thanks", "<div class=card><h1>" + (ok ? "Accepted ✓" : "Declined") + "</h1><p>" +
     (ok ? "Thanks! Your supervisor approves it next." : "Thanks. " + who + " will be told.") + "</p></div>"));
 });
+
+/* ---------- Area list for the sign-up form ----------
+   Anyone opening the sign-up page can read public/areas: just each area's name and supervisor. */
+const {onDocumentWritten} = require("firebase-functions/v2/firestore");
+exports.publicAreas = onDocumentWritten({document: "areas/{id}", retry: false}, async () => {
+  const [areas, users] = await Promise.all([db.collection("areas").get(), db.collection("users").get()]);
+  const names = {}, sample = {};
+  users.forEach((u) => { names[u.id] = u.get("name") || ""; if (u.get("sample")) sample[u.id] = true; });
+  const list = [];
+  areas.forEach((a) => {
+    let rec = {};
+    try { rec = JSON.parse(a.get("data") || "{}"); } catch (e) { return; }
+    const st = rec.s || {};
+    const owner = a.get("owner") || rec.owner;
+    if (!st.area || !names[owner]) return;            // skip broken or orphaned areas
+    list.push({id: a.id, name: String(st.area).slice(0, 60) + (sample[owner] ? " (sample)" : ""), sup: String(names[owner]).slice(0, 60)});
+  });
+  list.sort((x, y) => x.name.localeCompare(y.name));
+  await db.doc("public/areas").set({list, at: admin.firestore.FieldValue.serverTimestamp()});
+});
