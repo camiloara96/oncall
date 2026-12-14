@@ -116,3 +116,116 @@ exports.sendMail = onDocumentCreated(
       return done("error", String(e && e.message || e).slice(0, 300));
     }
   });
+
+/* ---------- Techs without an account: Accept / Decline by email ---------- */
+const crypto = require("crypto");
+const RESPOND_URL = "https://us-central1-afm-oncall.cloudfunctions.net/respond";
+const APP_URL = "https://camiloara96.github.io/oncall/";
+const sha = (s) => crypto.createHash("sha256").update(String(s)).digest("hex");
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"}[c]));
+
+// The crew member's email exactly as the supervisor entered it in the area, so the app can't be used to email anyone else.
+async function crewEmail(areaId, techId) {
+  const a = await db.doc("areas/" + areaId).get();
+  if (!a.exists) return "";
+  let rec = {};
+  try { rec = JSON.parse(a.get("data") || "{}"); } catch (e) { return ""; }
+  const techs = ((rec.s || rec).techs) || [];
+  const t = techs.find((x) => x && x.id === techId);
+  return t && t.email ? addr(t.email) : "";
+}
+
+// A new request to a tech with no account: email them a private link.
+exports.peerEmail = onDocumentCreated(
+  {document: "requests/{id}", secrets: [SMTP_PASSWORD], retry: false, timeoutSeconds: 60},
+  async (event) => {
+    const snap = event.data;
+    if (!snap || snap.get("status") !== "peer") return;
+    let r = {};
+    try { r = JSON.parse(snap.get("data") || "{}"); } catch (e) { return; }
+    if (!r.peerByEmail || r.peerUser) return;
+    const peerTech = r.mode === "take" ? r.ownerTech : r.takerTech;
+    const to = await crewEmail(r.area, peerTech);
+    if (!to || /@(sample\.test|example\.com)$/.test(to)) return;
+    const token = crypto.randomBytes(24).toString("base64url");
+    await db.doc("peertokens/" + event.params.id).set({hash: sha(token), email: to, at: admin.firestore.FieldValue.serverTimestamp()});
+    const link = RESPOND_URL + "?r=" + encodeURIComponent(event.params.id) + "&t=" + token;
+    const what = String(r.desc || "a change to the on-call schedule").slice(0, 300);
+    try {
+      await mailer().sendMail({
+        from: {name: clean((r.areaName || "AFM") + " On-Call – " + (r.reqName || ""), 80), address: SENDER},
+        to, subject: clean("Request from " + (r.reqName || "a coworker") + ": " + what, 200),
+        text: (r.reqName || "A coworker") + " asks: " + what + "." + (r.reason ? "\nReason: " + r.reason : "") +
+          "\n\nAccept or decline here (no sign-in needed):\n" + link +
+          "\n\nIf you accept, " + "your supervisor approves it next.",
+      });
+    } catch (e) {
+      logger.error("peerEmail failed", {id: event.params.id, err: String(e && e.message || e)});
+    }
+  });
+
+function page(title, body) {
+  return "<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>" +
+    "<meta name=robots content=noindex><title>" + esc(title) + "</title><style>" +
+    "body{font:17px/1.5 -apple-system,system-ui,sans-serif;margin:0;background:#eef2f6;color:#15202b}" +
+    "main{max-width:440px;margin:0 auto;padding:28px 20px}h1{font-size:24px;margin:0 0 6px}.card{background:#fff;border-radius:16px;padding:20px;margin-top:16px}" +
+    ".hint{color:#5b6b7b;font-size:15px}button{display:block;width:100%;min-height:52px;border-radius:12px;font:700 18px system-ui;margin-top:12px;border:1px solid #c9d3dd;background:#fff;color:#15202b}" +
+    "button.ok{background:#1360b0;border-color:#1360b0;color:#fff}@media(prefers-color-scheme:dark){body{background:#0f1720;color:#e6edf3}.card{background:#18222d}button{background:#18222d;color:#e6edf3;border-color:#33414f}.hint{color:#9fb0c0}}" +
+    "</style></head><body><main><p class=hint>AFM On-Call</p>" + body + "</main></body></html>";
+}
+
+// The link in the email. GET shows the choice (email scanners only GET); POST records it.
+exports.respond = onRequest({secrets: [SMTP_PASSWORD], timeoutSeconds: 60}, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const id = String((req.query.r || req.body && req.body.r) || "");
+  const token = String((req.query.t || req.body && req.body.t) || "");
+  const ref = id ? db.doc("requests/" + id) : null;
+  const tok = id ? await db.doc("peertokens/" + id).get() : null;
+  const doc = ref ? await ref.get() : null;
+  if (!tok || !tok.exists || !doc || !doc.exists || !token || tok.get("hash") !== sha(token)) {
+    return res.status(404).send(page("Link not valid", "<div class=card><h1>This link isn’t valid anymore</h1><p>The request may have been answered or cancelled already.</p></div>"));
+  }
+  let r = {};
+  try { r = JSON.parse(doc.get("data") || "{}"); } catch (e) { r = {}; }
+  const who = esc(r.reqName || "A coworker"), what = esc(r.desc || "a change to the on-call schedule");
+  if (doc.get("status") !== "peer") {
+    await tok.ref.delete();
+    return res.send(page("Already answered", "<div class=card><h1>Already taken care of</h1><p>This request was already answered or cancelled.</p></div>"));
+  }
+  if (req.method !== "POST") {
+    return res.send(page("Request from " + (r.reqName || ""),
+      "<h1>" + who + " asks</h1><div class=card><p><strong>" + what + "</strong></p>" + (r.reason ? "<p class=hint>“" + esc(r.reason) + "”</p>" : "") +
+      "<form method=post><input type=hidden name=r value='" + esc(id) + "'><input type=hidden name=t value='" + esc(token) + "'>" +
+      "<button class=ok name=a value=ok>Accept</button><button name=a value=no>Decline</button></form>" +
+      "<p class=hint>If you accept, your supervisor approves it next.</p></div>"));
+  }
+  const ok = String(req.body && req.body.a) === "ok";
+  const name = r.peerName || "The other tech";
+  r.status = ok ? "sup" : "declined";
+  if (!ok) r.decidedBy = "";
+  r.log = (r.log || []).concat([{at: new Date().toISOString(), by: "", text: name + (ok ? " accepted by email." : " declined by email.")}]);
+  await db.runTransaction(async (t) => {
+    const cur = await t.get(ref);
+    if (!cur.exists || cur.get("status") !== "peer") throw new Error("changed");
+    t.update(ref, {status: r.status, by: "server", data: JSON.stringify(r)});
+    t.delete(tok.ref);
+  }).catch(() => null);
+  // Tell the next person.
+  try {
+    const target = ok ? r.sup : r.reqUser;
+    const u = target ? await db.doc("users/" + target).get() : null;
+    const to = u && u.exists ? addr(u.get("email")) : "";
+    if (to.endsWith("@" + DOMAIN)) {
+      await mailer().sendMail({
+        from: {name: clean((r.areaName || "AFM") + " On-Call", 80), address: SENDER}, to,
+        subject: clean((ok ? "Approve? " : "Declined: ") + (r.desc || "on-call change"), 200),
+        text: ok ? (r.desc || "A change") + ". " + name + " agreed by email. Please approve or decline in the app:\n" + APP_URL
+                 : name + " declined: " + (r.desc || "your request") + ".\n" + APP_URL,
+      });
+    }
+  } catch (e) {
+    logger.error("respond notify failed", {id, err: String(e && e.message || e)});
+  }
+  return res.send(page("Thanks", "<div class=card><h1>" + (ok ? "Accepted ✓" : "Declined") + "</h1><p>" +
+    (ok ? "Thanks! Your supervisor approves it next." : "Thanks. " + who + " will be told.") + "</p></div>"));
+});
