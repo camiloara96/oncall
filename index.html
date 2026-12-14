@@ -3652,9 +3652,9 @@ function createArea(owner,st,note){
 function clearSamples(){
   var sam={};Object.keys(SB.users).forEach(function(k){if(SB.users[k].sample)sam[k]=1;});
   /* Also leftovers from an earlier load: areas whose supervisor no longer exists and whose whole crew has sample (@sample.test) emails. */
-  function orphan(id){var r=SB.areas[id];if(SAMPLE_DOMAIN!=='sample.test'||!r||SB.users[r.owner])return false;
-    var st;try{st=prepArea(r);}catch(e){return false;}var ts=(st&&st.techs)||[];
-    return ts.length>0&&ts.every(function(t){return !t.email||/@sample\.test$/i.test(t.email);});}
+  function orphan(id){var r=SB.areas[id];if(!r||SB.users[r.owner])return false;
+    var j='';try{j=JSON.stringify(r);}catch(e){return false;}
+    return j.indexOf('(sample)')>=0;}
   var gone={};Object.keys(SB.areas).forEach(function(id){if(sam[SB.areas[id].owner]||orphan(id)){gone[id]=1;dropArea(id).catch(function(){});}});
   if(!Object.keys(sam).length&&!Object.keys(gone).length)return;
   Object.keys(SB.reqs).forEach(function(id){var r=SB.reqs[id];if(gone[r.area]||gone[r.toArea]||gone[r.fromArea]||sam[r.reqUser]||sam[r.fromUser]||sam[r.fromSup]||sam[r.toSup]){delete SB.reqs[id];put('req-'+id,null).catch(function(){});}});
