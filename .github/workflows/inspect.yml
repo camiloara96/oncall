@@ -9,21 +9,24 @@ jobs:
         with:
           workload_identity_provider: projects/531944281879/locations/global/workloadIdentityPools/github/providers/oncall
           service_account: github-deploy@afm-oncall.iam.gserviceaccount.com
-      - name: Email sender log (last 2 days)
-        run: gcloud logging read 'resource.labels.service_name="sendmail" OR resource.labels.function_name="sendMail"' --project afm-oncall --freshness=2d --limit 40 --format='value(timestamp,severity,textPayload,jsonPayload.message,jsonPayload.err)'
-      - name: Outbox results (state and reason only)
+      - name: Sample people and area owners
         run: |
           TOKEN=$(gcloud auth print-access-token)
-          curl -s -H "Authorization: Bearer $TOKEN" "https://firestore.googleapis.com/v1/projects/afm-oncall/databases/(default)/documents/outbox?pageSize=50" | python3 -c "
-          import json,sys
-          d=json.load(sys.stdin)
-          if 'error' in d: print(d['error'].get('message'))
-          for x in d.get('documents',[]):
-            f=x.get('fields',{})
-            g=lambda k:list(f.get(k,{}).values())[0] if k in f else '-'
-            print(x['name'].split('/')[-1], g('createdAt'), 'state=',g('state'), 'why=',g('why'))
-          "
-      - name: Old mail collection count
-        run: |
-          TOKEN=$(gcloud auth print-access-token)
-          curl -s -H "Authorization: Bearer $TOKEN" "https://firestore.googleapis.com/v1/projects/afm-oncall/databases/(default)/documents/mail?pageSize=5&mask.fieldPaths=createdAt" | python3 -c "import json,sys;d=json.load(sys.stdin);print(len(d.get('documents',[])),'old mail docs (first page)')"
+          B="https://firestore.googleapis.com/v1/projects/afm-oncall/databases/(default)/documents"
+          curl -s -H "Authorization: Bearer $TOKEN" "$B/users?pageSize=300" > users.json
+          curl -s -H "Authorization: Bearer $TOKEN" "$B/areas?pageSize=100" > areas.json
+          python3 - <<'PY'
+          import json
+          U=json.load(open('users.json')).get('documents',[]); A=json.load(open('areas.json')).get('documents',[])
+          sv=lambda f,k:list(f.get(k,{}).values())[0] if k in f else None
+          users={}
+          for d in U:
+            f=d['fields']; uid=d['name'].split('/')[-1]
+            users[uid]=(sv(f,'name') if sv(f,'sample') else '(real account)', sv(f,'role'), bool(sv(f,'sample')))
+          print('users:',len(users),'sample:',sum(1 for u in users.values() if u[2]))
+          for uid,u in users.items():
+            if u[1] in ('supervisor','manager','admin'): print('  ',uid[:8],u)
+          for d in A:
+            f=d['fields']; owner=sv(f,'owner'); data=json.loads(sv(f,'data') or '{}')
+            print('area',data.get('area'),'owner',(owner or '')[:8],'->',users.get(owner,'MISSING'))
+          PY
