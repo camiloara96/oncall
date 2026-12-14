@@ -2047,7 +2047,9 @@ function areaChanges(u,L,myRows){
   others.sort(function(a,b){return a.at<b.at?1:-1;});
   var pend=[];
   if(sup&&rec){Object.keys(SB.reqs).map(function(k){return SB.reqs[k];}).filter(function(r){return r.kind==='dbl'&&r.area===aid&&r.status==='mgr';}).forEach(function(r){pend.push('<li><span class="pill wait">Waiting for a manager</span> '+esc(r.byName)+' covering '+esc(r.forName)+' on '+esc(r.daysText)+' (already on call)</li>');});
-    swapReqs().filter(function(r){return r.area===aid&&['peer','sup','open','mgr'].indexOf(r.status)>=0;}).forEach(function(r){pend.push('<li><div><p>'+srStatus(r)+' '+esc(srDesc(r))+'</p>'+srPic(r)+'</div></li>');});
+    swapReqs().filter(function(r){return r.area===aid&&['peer','sup','open','mgr'].indexOf(r.status)>=0;}).forEach(function(r){pend.push('<li><div><p>'+srStatus(r)+' '+esc(srDesc(r))+'</p>'+
+      (r.status==='peer'&&r.peerByEmail?'<p class="hint">Emailed '+esc(r.peerName)+' an Accept / Decline link.</p>':'')+srPic(r)+'</div>'+
+      (r.status==='peer'&&r.peerByEmail?'<div class="acts"><button class="btn sm" id="srskip-'+r.id+'" data-act="srpeerskip" data-id="'+r.id+'">'+esc(r.peerName)+' agreed in person</button></div>':'')+'</li>');});
     acks.filter(function(x){return x.area===aid&&(x.status==='pending'||x.status==='problem');}).forEach(function(x){pend.push('<li>'+(x.status==='pending'?'<span class="pill wait">Waiting for '+esc(x.techName)+' to confirm</span>':'<span class="pill bad">'+esc(x.techName)+' has a problem</span>')+' '+esc(ackText(x))+'</li>');});}
   function sub(id,title,list,none){return '<div class="chg-sub" id="'+id+'"><h3>'+title+(list.length?' <span class="count">'+list.length+'</span>':'')+'</h3>'+(list.length?'<ul class="send-list reqs-mine">'+list.join('')+'</ul>':'<p class="none">'+none+'</p>')+'</div>';}
   return '<section class="card area-chg"><h2>'+esc(aname||'My')+' changes</h2>'+
@@ -2367,19 +2369,21 @@ function sheetSwapReq(){
     if(sh.mode==='give'&&!crew.some(function(t){return t.id===sh.to;}))sh.to=crew[0]&&crew[0].id;
     body='<div class="seg-btns sr-mode" role="group"><button id="srm-give" data-act="srmode" data-v="give" aria-pressed="'+(sh.mode==='give')+'">Trade with someone</button><button id="srm-open" data-act="srmode" data-v="open" aria-pressed="'+(sh.mode==='open')+'">Leave open</button></div>'+
       (sh.mode==='give'?'<label class="fld" for="sr-to">Who takes it<select id="sr-to">'+crew.map(function(t){return '<option value="'+t.id+'"'+(t.id===sh.to?' selected':'')+'>'+esc(dispName(t))+'</option>';}).join('')+'</select></label>':'')+(sh.mode==='give'?srBackHTML(c,sh.to):'');
-    if(sh.mode==='give'){var tt=techOf(st,sh.to);to=tt&&userByEmail(tt.email);send=to?'Send to '+to.name:'Send to '+userName(c.L.r.owner);}
+    if(sh.mode==='give'){var tt=techOf(st,sh.to);to=tt&&userByEmail(tt.email);send=to?'Send to '+to.name:emailPeer(tt)?'Email '+dispName(tt):'Send to '+userName(c.L.r.owner);}
     else send='Send to '+userName(c.L.r.owner);
   }else{
     if(c.owners.indexOf(sh.from)<0)sh.from=c.owners[0];
     var days=c.sel.filter(function(d){return c.own[d].some(function(o){return o.owner===sh.from;});});
     body=(c.owners.length>1?'<label class="fld" for="sr-from">Take from<select id="sr-from">'+c.owners.map(function(id){return '<option value="'+id+'"'+(id===sh.from?' selected':'')+'>'+esc(nameOf(st,id))+'</option>';}).join('')+'</select></label>':'')+
       '<p class="sr-sum">You take '+esc(nameOf(st,sh.from))+'’s '+esc(srOf(wk,days))+'.</p>'+srBackHTML(c,sh.from);
-    var ft=techOf(st,sh.from);to=ft&&userByEmail(ft.email);send='Send to '+(to?to.name:userName(c.L.r.owner));
+    var ft=techOf(st,sh.from);to=ft&&userByEmail(ft.email);send=to?'Send to '+to.name:emailPeer(ft)?'Email '+dispName(ft):'Send to '+userName(c.L.r.owner);
   }
   return '<h3 id="sheet-title">Request a change</h3><p class="hint">'+fRange(wk,addDays(wk,6))+'</p><div class="srdays">'+chips+'</div>'+body+
     '<label class="fld" for="sr-note">Reason<textarea id="sr-note" rows="2" maxlength="200" placeholder="Optional, brief">'+esc(sh.reason||'')+'</textarea></label>'+
     (send?'<button class="btn primary" id="sr-send" data-act="srsend">'+esc(send)+'</button>':'')+'<button class="btn" id="sheet-done" data-act="close">Cancel</button>';
 }
+/* A tech without an account who can still get an Accept / Decline email. */
+function emailPeer(t){var e=t&&String(t.email||'').trim().toLowerCase();return !!(e&&!isTestApp()&&!/@(sample\.test|example\.com)$/.test(e));}
 function srSend(){
   var sh=ui.sheet,c=srCtx(),u=me();if(!c||!c.sel.length||(c.mineD.length&&c.other.length))return;
   var st=c.L.st,now=new Date().toISOString(),x={id:newId('r'),kind:'swap',at:now,area:c.L.id,areaName:areaName(st),wk:sh.wk,reqUser:u.id,reqTech:c.L.t.id,reqName:u.name,sup:c.L.r.owner,reason:(sh.reason||'').trim().slice(0,200),log:[],seenBy:{}};
@@ -2395,13 +2399,19 @@ function srSend(){
     if(bt)x.back={wk:sh.backWk,days:sh.backSel.slice().sort(),ownerTech:bx,ownerName:dispName(bt),takerTech:c.L.t.id,takerName:u.name};}
   if(srActive(u).length>=srLimit(c.L)){toast('You have too many requests waiting.');return;}
   srLog(x,'Asked: '+srDesc(x));
+  /* The other tech has no account: the server emails them an Accept / Decline link (live app, real addresses only). */
+  var pt=x.mode==='give'?techOf(st,x.takerTech):x.mode==='take'?techOf(st,x.ownerTech):null,pe=pt&&String(pt.email||'').trim().toLowerCase();
+  if(!x.peerUser&&emailPeer(pt)){x.peerByEmail=true;x.peerEmail=pe;x.desc=srDesc(x);}
   if(x.peerUser){x.status='peer';srMail(x,[SB.users[x.peerUser]],'Request from '+u.name+': '+srDesc(x),u.name+' asks: '+srDesc(x)+'. Please accept or decline in the app.');}
+  else if(x.peerByEmail){x.status='peer';}
   else if(x.sup===u.id){if(!srSelfApprove(x))return;}
   else{x.status='sup';srMail(x,[SB.users[x.sup]],'Approve? '+srDesc(x),u.name+' asks: '+srDesc(x)+'. Please approve or decline in the app.');}
   putReq(x);ui.sheet=null;renderSheet();toast('Sent to '+(x.status==='peer'?x.peerName:userName(x.sup))+'.');go('home');
 }
 function srAct(act,id){
   var r=SB.reqs[id],u=me();if(!r||r.kind!=='swap')return;var x=clone(r);
+  if(act==='peerskip'){if(r.status!=='peer'||!r.peerByEmail||!(r.sup===u.id||(SB.areas[r.area]&&SB.areas[r.area].owner===u.id)||isBoss(u)))return;
+    x.status='sup';srLog(x,u.name+' marked that '+x.peerName+' agreed in person.');putReq(x);toast('Marked. It’s in your approvals now.');rerender();return;}
   if(act==='peerok'||act==='peerno'){if(r.status!=='peer'||r.peerUser!==u.id)return;
     if(act==='peerok'&&x.sup===x.reqUser){srLog(x,u.name+' accepted.');if(srSelfApprove(x))toast('Accepted. It’s on the schedule.');}
     else if(act==='peerok'){x.status='sup';srLog(x,u.name+' accepted.');srMail(x,[SB.users[x.sup]],'Approve? '+srDesc(x),srDesc(x)+'. '+u.name+' agreed. Please approve or decline in the app.');toast('Accepted. '+userName(x.sup)+' approves next.');}
@@ -3866,6 +3876,7 @@ document.addEventListener('click',function(e){
     case 'srbday':{var bd=+el.getAttribute('data-d'),shb=ui.sheet,kb=(shb.backSel=shb.backSel||[]).indexOf(bd);if(kb>=0)shb.backSel.splice(kb,1);else shb.backSel.push(bd);renderSheet();var fb=$('srb-'+bd);if(fb)fb.focus();return;}
     case 'peerok':case 'peerno':case 'supok':case 'supno':case 'take':case 'mgrok':case 'mgrno':case 'dblok':case 'dblno':(SB.reqs[id]&&SB.reqs[id].kind==='dbl'?dblAct(act,id):srAct(act,id));return;
     case 'srcancel':srAct('cancel',id);return;
+    case 'srpeerskip':srAct('peerskip',id);return;
     case 'reqok':answerReq(id,true);return;
     case 'reqno':answerReq(id,false);return;
     case 'markseen':lsSet(LSSEEN+SB.current,new Date().toISOString());renderFeed();renderTabs('changes');return;
