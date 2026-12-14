@@ -1799,7 +1799,7 @@ function signupAreas(){if(window.PUBLIC_AREAS)return window.PUBLIC_AREAS;
   return areaList().map(function(x){var st=prepArea(x.r);return {id:x.id,name:areaName(st),sup:userName(x.r.owner)};}).sort(function(a,b){return a.name.localeCompare(b.name);});}
 function suAreaOpts(){var l=signupAreas();return '<option value="">'+(l.length?'Choose your area':'No areas yet')+'</option>'+l.map(function(a){return '<option value="'+esc(a.id)+'">'+esc(a.name)+(a.sup?' — '+esc(a.sup):'')+'</option>';}).join('');}
 function suRoleSync(){var r=$('su-role'),f=$('su-area-f');if(r&&f)f.hidden=r.value!=='tech';}
-function suArea(want){var a=$('su-area');if(want!=='tech'||!a)return null;var v=a.value;if(!v)return false;var hit=signupAreas().filter(function(x){return x.id===v;})[0];return hit?{id:hit.id,name:hit.name,sup:hit.sup}:false;}
+function suArea(want){var a=$('su-area');if(want!=='tech'||!a||!signupAreas().length)return null;var v=a.value;if(!v)return false;var hit=signupAreas().filter(function(x){return x.id===v;})[0];return hit?{id:hit.id,name:hit.name,sup:hit.sup}:false;}
 function doSignUp(){
   var name=$('su-name').value.trim(),email=$('su-email').value.trim().toLowerCase(),pw=$('su-pw').value;
   if(!name)return authError('Enter your name.');
