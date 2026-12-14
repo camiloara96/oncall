@@ -3716,7 +3716,7 @@ function addSamples(){
   });
   /* More people to test with: office (view only), techs (matched to their crew by email), another admin, and people waiting for approval. */
   acct('Kelly Ortiz','kortiz','office',true);acct('Mary Bell','mbell','office',true);acct('Dana West','dwest','admin',true);
-  var carl=acct('Carl Wu','carl.wu','tech',true);acct('Dee Fox','dee.fox','tech',true);var ken=acct('Ken Diaz','ken.diaz','tech',true);acct('Zoe Hart','zhart','tech',true);
+  var carl=acct('Carl Wu','carl.wu','tech',true);acct('Dee Fox','dee.fox','tech',true);var ken=acct('Ken Diaz','ken.diaz','tech',true);acct('Mo Reyes','mo.reyes','tech',true);acct('Zoe Hart','zhart','tech',true);
   [['Ben Cole','bcole','tech'],['Ana Gil','agil','office'],['Pete Lane','plane','manager']].forEach(function(x){SB.users[acct(x[0],x[1],'pending',true)].want=x[2];});
   var wk=alignStart(today,1),nx=addDays(wk,7),t0=new Date().toISOString();
   var dee=null;Object.keys(SB.users).forEach(function(k){if(SB.users[k].name==='Dee Fox')dee=k;});
