@@ -712,6 +712,9 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 .woc-txt{display:inline-flex;align-items:center;min-height:48px;padding:0 14px;border-radius:12px;border:1.5px solid var(--accent);color:var(--accent);font-weight:800;font-size:16px;text-decoration:none;background:var(--card,transparent)}
 .woc-p{flex-wrap:wrap}
 @media (max-width:380px){.woc-num{padding:0 10px;font-size:16px}.woc-txt{padding:0 10px}}
+.sheet-x{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:var(--sunken);color:var(--ink,inherit);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin-top:2px}
+.sheet-x svg{width:18px;height:18px}
+.woc-top .woc-seg button{padding:0 10px}
 @media (prefers-reduced-motion:no-preference){.btn,.ib,.wk{transition:background-color .12s,border-color .12s}}
 </style></head>
 <body>
@@ -1942,12 +1945,12 @@ function onCallNow(u){
 function sheetWhoOC(){var sh=ui.sheet,list=areaList(),x=sh.aid&&SB.areas[sh.aid]?{id:sh.aid,r:SB.areas[sh.aid]}:null;
   function num(ph,nm){return ph?'<span class="woc-acts"><a class="woc-num" href="tel:+1'+ph+'" aria-label="Call '+esc(nm)+', '+fmtPhone(ph)+'">'+fmtPhone(ph)+'</a>'+
     '<a class="woc-txt" href="sms:+1'+ph+'" aria-label="Text '+esc(nm)+'">Text</a></span>':'<span class="woc-none">No phone on file</span>';}
-  if(!x)return '<h3 id="sheet-title">Who is on call</h3><p class="hint">Pick an area.</p>'+
+  if(!x)return '<div class="woc-top"><h3 id="sheet-title">Who is on call</h3>'+'<button class="sheet-x" id="woc-x" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>'+'</div><p class="hint">Pick an area.</p>'+
     (list.length?'<div class="woc-areas">'+list.map(function(a){return '<button class="btn wide" id="woc-'+a.id+'" data-act="wocarea" data-id="'+a.id+'">'+esc(areaName(prepArea(a.r)))+'</button>';}).join('')+'</div>':'<p class="none">No areas yet.</p>')+
     '<button class="btn" id="sheet-done" data-act="close">Close</button>';
   var tm=sh.day==='tomorrow',d=tm?addDays(today,1):today,o=ocToday(x,d),su=SB.users[x.r.owner],sp=userPhone(su);
   function seg(v,l){return '<button id="woc-'+v+'" data-act="wocday" data-id="'+v+'" aria-pressed="'+((v==='tomorrow')===tm)+'">'+l+'</button>';}
-  return '<div class="woc-top"><h3 id="sheet-title">'+esc(areaName(o.st))+'</h3><div class="woc-seg" role="group" aria-label="Which day">'+seg('today','Today')+seg('tomorrow','Tomorrow')+'</div></div><p class="hint">On call '+fDay(d)+'</p>'+
+  return '<div class="woc-top"><h3 id="sheet-title">'+esc(areaName(o.st))+'</h3><div class="woc-seg" role="group" aria-label="Which day">'+seg('today','Today')+seg('tomorrow','Tomorrow')+'</div>'+'<button class="sheet-x" id="woc-x" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>'+'</div><p class="hint">On call '+fDay(d)+'</p>'+
     '<h4 class="woc-h">Supervisor</h4><div class="woc-p"><span class="woc-nm">'+esc(su?su.name:'No supervisor')+'</span>'+(su?num(sp,su.name):'')+'</div>'+
     '<h4 class="woc-h">On call</h4>'+(o.who.length?o.who.map(function(p){return '<div class="woc-p"><span class="woc-nm">'+esc(p.name)+(p.role?' <i>'+esc(p.role)+'</i>':'')+'</span>'+num(p.phone,p.name)+'</div>';}).join(''):'<p class="none">No one on call '+(tm?'tomorrow':'today')+'.</p>')+
     (list.length>1?'<button class="btn" id="woc-back" data-act="wocarea" data-id="">Other area</button>':'')+'<button class="btn" id="sheet-done" data-act="close">Close</button>';}
