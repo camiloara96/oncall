@@ -2042,14 +2042,14 @@ function areaChanges(u,L,myRows){
   var mine=myRows.concat(acks.filter(function(x){return x.techUser===u.id&&(x.status==='ok'||x.status==='problem')&&x.at>=since;}).map(function(x){
     return '<li>'+(x.status==='ok'?'<span class="pill ok">Confirmed</span>':'<span class="pill bad">Problem sent</span>')+' '+esc(x.byName)+' changed your days. '+esc(ackText(x))+'</li>';}));
   var others=[];
-  if(rec){swapReqs().filter(function(r){return r.area===aid&&r.status==='approved'&&r.reqUser!==u.id&&(r.approvedAt||r.at)>=since;}).forEach(function(r){others.push({at:r.approvedAt||r.at,h:'<li><span class="pill ok">Approved</span> '+esc(srDesc(r))+'</li>'});});
+  if(rec){swapReqs().filter(function(r){return r.area===aid&&r.status==='approved'&&r.reqUser!==u.id&&(r.approvedAt||r.at)>=since;}).forEach(function(r){others.push({at:r.approvedAt||r.at,h:'<li><div><p><span class="pill ok">Approved</span> '+esc(srDesc(r))+'</p>'+srPic(r)+'</div></li>'});});
     acks.filter(function(x){return x.area===aid&&x.status==='ok'&&x.techUser!==u.id&&(x.decidedAt||x.at)>=since;}).forEach(function(x){others.push({at:x.decidedAt||x.at,h:'<li><span class="pill ok">Confirmed</span> '+esc(x.techName)+': '+esc(ackText(x))+'</li>'});});}
   others.sort(function(a,b){return a.at<b.at?1:-1;});
   var pend=[];
   if(sup&&rec){Object.keys(SB.reqs).map(function(k){return SB.reqs[k];}).filter(function(r){return r.kind==='dbl'&&r.area===aid&&r.status==='mgr';}).forEach(function(r){pend.push('<li><span class="pill wait">Waiting for a manager</span> '+esc(r.byName)+' covering '+esc(r.forName)+' on '+esc(r.daysText)+' (already on call)</li>');});
-    swapReqs().filter(function(r){return r.area===aid&&['peer','sup','open','mgr'].indexOf(r.status)>=0;}).forEach(function(r){pend.push('<li>'+srStatus(r)+' '+esc(srDesc(r))+'</li>');});
+    swapReqs().filter(function(r){return r.area===aid&&['peer','sup','open','mgr'].indexOf(r.status)>=0;}).forEach(function(r){pend.push('<li><div><p>'+srStatus(r)+' '+esc(srDesc(r))+'</p>'+srPic(r)+'</div></li>');});
     acks.filter(function(x){return x.area===aid&&(x.status==='pending'||x.status==='problem');}).forEach(function(x){pend.push('<li>'+(x.status==='pending'?'<span class="pill wait">Waiting for '+esc(x.techName)+' to confirm</span>':'<span class="pill bad">'+esc(x.techName)+' has a problem</span>')+' '+esc(ackText(x))+'</li>');});}
-  function sub(id,title,list,none){return '<div class="chg-sub" id="'+id+'"><h3>'+title+(list.length?' <span class="count">'+list.length+'</span>':'')+'</h3>'+(list.length?'<ul class="plain reqs-mine">'+list.join('')+'</ul>':'<p class="none">'+none+'</p>')+'</div>';}
+  function sub(id,title,list,none){return '<div class="chg-sub" id="'+id+'"><h3>'+title+(list.length?' <span class="count">'+list.length+'</span>':'')+'</h3>'+(list.length?'<ul class="send-list reqs-mine">'+list.join('')+'</ul>':'<p class="none">'+none+'</p>')+'</div>';}
   return '<section class="card area-chg"><h2>'+esc(aname||'My')+' changes</h2>'+
     sub('chg-mine','My changes',mine,'No changes for you yet.')+
     sub('chg-others','Others’ changes',others.slice(0,8).map(function(x){return x.h;}),'No confirmed changes in the last month.')+
@@ -2068,8 +2068,9 @@ function renderHomeSummary(u,L){
   var sec=$('h-reqsec'),nowEl=$('h-now');if(sec&&nowEl&&sec.parentNode){if(p.n)sec.parentNode.insertBefore(sec,nowEl);else sec.parentNode.appendChild(sec);}
   slot('h-pend').innerHTML=p.n?'<section class="card" id="pend"><h2>Pending approvals <span class="count">'+p.n+'</span></h2><ul class="send-list">'+p.html+'</ul></section>':'';
   // my requests
-  var rows=swapReqs().filter(function(r){return r.reqUser===u.id;}).slice(0,5).map(function(r){return '<li>'+srStatus(r)+' '+esc(srWhen(r.wk,r.days))+
-      (['peer','sup','open','mgr'].indexOf(r.status)>=0?' <button class="linkish" id="srx-'+r.id+'" data-act="srcancel" data-id="'+r.id+'">Cancel</button>':'')+'</li>';});
+  var rows=swapReqs().filter(function(r){return r.reqUser===u.id;}).slice(0,5).map(function(r){var live=['peer','sup','open','mgr'].indexOf(r.status)>=0;
+      return '<li><div><p>'+srStatus(r)+' '+esc(srWhen(r.wk,r.days))+'</p>'+(r.reason?'<p class="hint">“'+esc(r.reason)+'”</p>':'')+srPic(r)+'</div>'+
+      (live?'<div class="acts"><button class="btn sm" id="srx-'+r.id+'" data-act="srcancel" data-id="'+r.id+'">Cancel request</button></div>':'')+'</li>';});
   var cst=function(r){return r.status==='pending'?'<span class="pill wait">Waiting</span>':r.status==='ok'?'<span class="pill ok">OK’d</span>':'<span class="pill bad">Declined</span>';};
   Object.keys(SB.reqs).map(function(k){return SB.reqs[k];}).filter(function(r){return r.kind!=='change'&&r.kind!=='swap'&&r.fromSup===u.id&&r.status!=='cancelled';})
     .sort(function(a,b){return a.at<b.at?1:-1;}).slice(0,4).forEach(function(r){rows.push('<li>'+cst(r)+' '+esc(r.techName)+' ('+esc(r.toAreaName)+') for '+esc(r.forName)+', '+esc(r.daysText)+'</li>');});
