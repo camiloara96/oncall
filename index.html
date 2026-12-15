@@ -716,6 +716,8 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 .sheet-x svg{width:18px;height:18px}
 .woc-top .woc-seg button{padding:0 10px}
 .fld[hidden]{display:none!important}
+.prof-del{margin-top:22px;padding-top:14px;border-top:1px solid var(--line)}
+.help-links a{color:var(--accent);font-weight:700}
 @media (prefers-reduced-motion:no-preference){.btn,.ib,.wk{transition:background-color .12s,border-color .12s}}
 </style></head>
 <body>
@@ -1786,8 +1788,8 @@ function renderGate(g){
   mount(g+':'+u.id,'<header class="top"><h1>On-Call</h1></header><section class="card" id="g"></section><div id="dock"></div>');
   $('g').innerHTML=g==='pending'?
     '<h2>Waiting for approval</h2><p>Your '+esc((ROLE[u.want]||'Supervisor').toLowerCase())+' account is set up. An admin or manager has to approve it before you can see the schedules. You’ll get in as soon as they do.</p>'+
-      '<p class="testnote"><strong>Test mode:</strong> use Switch user to become the admin and approve this account.</p><button class="btn" id="signout" data-act="signout">Sign out</button>'
-    :'<h2>No access</h2><p>This account doesn’t have access to the on-call schedules. If that’s a mistake, talk to your service manager.</p><button class="btn" id="signout" data-act="signout">Sign out</button>';
+      (isTestApp()?'<p class="testnote"><strong>Test mode:</strong> use Switch user to become the admin and approve this account.</p>':'')+'<button class="btn" id="signout" data-act="signout">Sign out</button>'+GATE_DEL
+    :'<h2>No access</h2><p>This account doesn’t have access to the on-call schedules. If that’s a mistake, talk to your service manager.</p><button class="btn" id="signout" data-act="signout">Sign out</button>'+GATE_DEL;
 }
 /* The requested account type is only a request: an admin or manager still decides. Its button comes first. */
 function apButtons(u){var want=PICK.indexOf(u.want)>=0?u.want:'supervisor',k={supervisor:'s',manager:'m',admin:'a',office:'o',tech:'t'};
@@ -1888,7 +1890,24 @@ function sheetProfile(){var u=me(),own=ownLink(u),cl=crewLink(u);
     (own?'<dt>Area you run</dt><dd>'+esc(areaName(prepArea(own.r)))+'</dd>':'')+(cl?'<dt>On-call crew</dt><dd>'+esc(areaName(cl.st))+'</dd>':'')+'</dl>'+
     '<dl class="prof-dl"><dt>Cell phone</dt><dd id="prof-phone">'+(phoneDigits(u.phone).length===10?esc(fmtPhone(u.phone))+(u.phoneOk?' <span class="ph-ok">Confirmed</span>':''):'None yet')+'</dd></dl>'+
     '<p class="hint">Shown with a Call button when you’re on call, so the office and your crew can reach you.</p>'+
-    (u.sample?'':'<button class="btn primary" id="prof-chphone" data-act="chphone">'+(phoneDigits(u.phone)?'Change number':'Add your number')+'</button>')+'<button class="btn" id="sheet-done" data-act="close">Close</button>';}
+    (u.sample?'':'<button class="btn primary" id="prof-chphone" data-act="chphone">'+(phoneDigits(u.phone)?'Change number':'Add your number')+'</button>')+'<button class="btn" id="sheet-done" data-act="close">Close</button>'+
+    (u.sample?'':'<div class="prof-del"><button class="btn danger-btn" id="prof-del" data-act="delacct">Delete my account</button></div>');}
+/* ---------- deleting your own account (Apple requires this in the app) ---------- */
+var ACCT={del:function(pw){var u=me();if(!u||u.pw!==hashStr('pw:'+pw))return Promise.reject({code:'auth/wrong-password'});
+  delete SB.users[u.id];saveUsers();return Promise.resolve();}};
+function onlyAdmin(u){return u.role==='admin'&&!Object.keys(SB.users).some(function(k){var o=SB.users[k];return o.id!==u.id&&o.role==='admin'&&!o.sample;});}
+function sheetDelAcct(){var u=me(),err=ui.delErr||'';
+  if(onlyAdmin(u))return '<h3 id="sheet-title">Delete your account</h3><p>You’re the only admin. Make someone else an admin first (Me → People), so the app isn’t left without one.</p><button class="btn" id="sheet-done" data-act="close">Close</button>';
+  return '<h3 id="sheet-title">Delete your account?</h3><p>This removes your account, email and phone number from the app, and you won’t be able to sign in anymore. Your name stays on schedules your supervisor already made. <strong>This can’t be undone.</strong></p>'+
+    '<form id="f-delacct" class="auth-form" novalidate><input type="text" autocomplete="username" value="'+esc(u.email)+'" hidden>'+pwField('del-pw','Your password, to confirm','current-password','')+
+    '<p class="auth-err" id="del-err" role="alert">'+esc(err)+'</p><button class="btn danger-btn wide" type="submit" id="del-go">Delete my account</button></form>'+
+    '<button class="btn" id="sheet-done" data-act="close">Cancel</button>';}
+function delMsg(e){var c=(e&&e.code)||'';
+  if(c==='auth/wrong-password'||c==='auth/invalid-credential'||c==='auth/invalid-login-credentials')return 'That password isn’t right.';
+  if(c==='auth/too-many-requests')return 'Too many tries. Wait a few minutes and try again.';
+  if(c==='auth/network-request-failed')return 'No connection. Check your signal and try again.';
+  if(c==='viewas')return 'Switch back to yourself first.';
+  return 'Couldn’t delete the account ('+(c||'error')+'). Try again.';}
 /* ---------- phone check: everyone confirms their cell with a texted code ---------- */
 /* Sample people never sign in, so they skip it. The live app swaps in Firebase for send/confirm. */
 function phoneOk(u){return !!(u&&(u.sample||u.phoneOk));}
@@ -1973,11 +1992,14 @@ function sheetPrefs(){var t=lsGet('oc-theme')||'auto';
   return '<h3 id="sheet-title">Settings</h3><h4>Appearance</h4><div class="areachips" role="group" aria-label="Appearance">'+
     [['auto','Match phone'],['light','Light'],['dark','Dark']].map(function(o){return '<button id="th-'+o[0]+'" data-act="theme" data-v="'+o[0]+'" aria-pressed="'+(t===o[0])+'">'+o[1]+'</button>';}).join('')+'</div>'+
     '<p class="hint">More settings, like which emails you get, can go here later.</p><button class="btn" id="sheet-done" data-act="close">Close</button>';}
+var SITE_URL='https://camiloara96.github.io/oncall/';
+var GATE_DEL='<div class="prof-del"><button class="btn danger-btn" id="prof-del" data-act="delacct">Delete my account</button></div>';
 function sheetHelp(){return '<h3 id="sheet-title">How it works</h3><ul class="help-list">'+
   '<li><strong>Supervisors</strong> build their area’s rotation. Press and hold a week in any calendar to jump to editing it.</li>'+
   '<li><strong>Techs</strong> tap a day to request a change: trade, give away, or take days. The other tech agrees, then the supervisor approves.</li>'+
   '<li>When a supervisor changes your days, you get a notice on Home to confirm.</li>'+
   '<li><strong>Managers</strong> are told about every approved change and can deny it, which puts the schedule back.</li></ul>'+
+  '<p class="hint help-links"><a href="'+SITE_URL+'support.html" target="_blank" rel="noopener">Support</a> · <a href="'+SITE_URL+'privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>'+
   '<button class="btn" id="sheet-done" data-act="close">Close</button>';}
 function applyTheme(){var t=lsGet('oc-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);else document.documentElement.removeAttribute('data-theme');}
 applyTheme();
@@ -3420,7 +3442,7 @@ function sheetText(){
 }
 function renderSheet(){
   var inner='',t=ui.sheet&&ui.sheet.type;
-  var map={bar:sheetBar,week:sheetWeek,hol:sheetHol,req:sheetReq,confirm:sheetConfirm,update:sheetUpdate,newarea:sheetNewArea,'delete':sheetDelete,switchuser:sheetSwitch,reset:sheetReset,settings:sheetSettings,mail:sheetMail,text:sheetText,swapreq:sheetSwapReq,profile:sheetProfile,whooc:sheetWhoOC,phonev:sheetPhoneV,prefs:sheetPrefs,help:sheetHelp,askreq:sheetAskReq,askedit:sheetAskEdit,nextyear:sheetNextYear,slot:sheetSlot};
+  var map={bar:sheetBar,week:sheetWeek,hol:sheetHol,req:sheetReq,confirm:sheetConfirm,update:sheetUpdate,newarea:sheetNewArea,'delete':sheetDelete,switchuser:sheetSwitch,reset:sheetReset,settings:sheetSettings,mail:sheetMail,text:sheetText,swapreq:sheetSwapReq,profile:sheetProfile,whooc:sheetWhoOC,phonev:sheetPhoneV,delacct:sheetDelAcct,prefs:sheetPrefs,help:sheetHelp,askreq:sheetAskReq,askedit:sheetAskEdit,nextyear:sheetNextYear,slot:sheetSlot};
   if(t&&map[t]){
     var needsArea={bar:1,week:1,hol:1,req:1,confirm:1,update:1,'delete':1};
     if(needsArea[t]&&(route.view!=='area'||!state))ui.sheet=null;else inner=map[t]();
@@ -3811,6 +3833,10 @@ function boot(){
 document.addEventListener('submit',function(e){
   if(e.target.id==='f-signin'){e.preventDefault();doSignIn();}
   else if(e.target.id==='f-signup'){e.preventDefault();doSignUp();}
+  else if(e.target.id==='f-delacct'){e.preventDefault();var dpw=$('del-pw').value;if(!dpw){ui.delErr='Enter your password.';renderSheet();return;}
+    var db_=$('del-go');if(db_)db_.disabled=true;
+    ACCT.del(dpw).then(function(){ui.sheet=null;ui.delErr='';toast('Your account was deleted.');if(isTestApp()){setCurrent(null);ui.mounted=null;ui.authMode='signin';route={view:'home',id:null};setHash('');}renderSheet();rerender();},
+      function(err){ui.delErr=delMsg(err);renderSheet();var f=$('del-pw');if(f)f.focus();});}
   else if(e.target.id==='f-phnum'){e.preventDefault();var pd=phoneDigits($('ph-num').value);if(pd.length!==10){ui.ph.err='Enter your 10-digit cell number.';ui.ph.d='';phRedraw('ph-num');return;}phSend(pd);}
   else if(e.target.id==='f-phcode'){e.preventDefault();var pc=($('ph-code').value||'').replace(/\D/g,'');if(pc.length!==6){ui.ph.err='Enter the 6-digit code from the text.';phRedraw('ph-code');return;}phConfirm(pc);}
 });
@@ -3888,6 +3914,7 @@ document.addEventListener('click',function(e){
     case 'phresend':if(ui.ph&&ui.ph.d)phSend(ui.ph.d,true);return;
     case 'phchange':if(ui.ph){ui.ph.step='num';ui.ph.err='';phRedraw('ph-num');}return;
     case 'phskip':ui.phSkip=true;ui.ph=null;ui.mounted=null;rerender();return;
+    case 'delacct':ui.delErr='';openSheet({type:'delacct'},'profbtn');return;
     case 'pickarea':{var pu=me(),pv=$('pick-area')&&$('pick-area').value,ph=signupAreas().filter(function(x){return x.id===pv;})[0];
       if(!ph){var ae=$('area-err');if(ae)ae.textContent='Choose your area.';return;}
       pu.wantArea=ph.id;pu.wantAreaName=ph.name+(ph.sup?' — '+ph.sup:'');saveUsers();ui.mounted=null;rerender();return;}
@@ -4563,6 +4590,14 @@ document.addEventListener('click',function(e){
 /* Area names and supervisors for a new tech's area step (kept up to date by the server). Readable once email is confirmed. */
 function loadPublicAreas(){if(FB.pubAreas)return;FB.pubAreas=1;
   var cu=FB.auth.currentUser;(cu?cu.getIdToken(true):Promise.resolve()).then(function(){return FB.x.getDoc(FB.x.doc(FB.db,'public','areas'));}).then(function(d){var l=d.exists()&&d.data().list;if(Array.isArray(l)&&l.length){window.PUBLIC_AREAS=l;ui.mounted=null;rerender();}},function(){FB.pubAreas=0;});}
+/* ---------- delete my account: confirm the password, remove the user record, then the sign-in ---------- */
+ACCT.del=function(pw){var X=FB.x,cu=FB.auth.currentUser;
+  if(FB.viewAs)return Promise.reject({code:'viewas'});
+  if(!cu)return Promise.reject({code:'auth/no-current-user'});
+  return X.reauthenticateWithCredential(cu,X.EmailAuthProvider.credential(cu.email,pw))
+    .then(function(){return X.deleteDoc(X.doc(FB.db,'users',cu.uid));})
+    .then(function(){return X.deleteUser(cu);});
+};
 /* ---------- phone check: Firebase texts the code ---------- */
 PHONE.send=function(d){var X=FB.x;
   if(FB.viewAs)return Promise.reject({code:'viewas'});
@@ -4644,12 +4679,12 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventLi
 })();
 </script>
 <script type="module">import {initializeApp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut,RecaptchaVerifier,PhoneAuthProvider,linkWithCredential,updatePhoneNumber} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut,RecaptchaVerifier,PhoneAuthProvider,linkWithCredential,updatePhoneNumber,EmailAuthProvider,reauthenticateWithCredential,deleteUser} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,getDoc,setDoc,deleteDoc,onSnapshot,collection,writeBatch} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 const app=initializeApp({"apiKey": "AIzaSyC3hUaUWHRMVDafwwTqV84kror05SsGCWc", "authDomain": "afm-oncall.firebaseapp.com", "projectId": "afm-oncall", "storageBucket": "afm-oncall.firebasestorage.app", "messagingSenderId": "531944281879", "appId": "1:531944281879:web:4709a4cc0a1d89b0ea4952"});
 const auth=getAuth(app);
 let db;try{db=initializeFirestore(app,{ignoreUndefinedProperties:true,localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});}catch(e){db=initializeFirestore(app,{ignoreUndefinedProperties:true});}
-window.FBX={auth,db,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut,RecaptchaVerifier,PhoneAuthProvider,linkWithCredential,updatePhoneNumber,doc,getDoc,setDoc,deleteDoc,onSnapshot,collection,writeBatch};
+window.FBX={auth,db,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut,RecaptchaVerifier,PhoneAuthProvider,linkWithCredential,updatePhoneNumber,EmailAuthProvider,reauthenticateWithCredential,deleteUser,doc,getDoc,setDoc,deleteDoc,onSnapshot,collection,writeBatch};
 window.dispatchEvent(new Event("fbready"));</script>
 </body>
 </html>
