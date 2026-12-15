@@ -1737,7 +1737,7 @@ function renderMessage(title,body){
 }
 
 /* ---------- sign up, sign in, verify, approval ---------- */
-function gate(){var u=me();if(!u)return 'auth';if(!u.verified)return 'verify';if(!phoneOk(u)&&!ui.phSkip)return 'phone';if(u.role==='pending')return 'pending';if(u.role==='declined')return 'declined';return 'ok';}
+function gate(){var u=me();if(!u)return 'auth';if(!u.verified)return 'verify';if(!phoneOk(u)&&!ui.phSkip)return 'phone';if(needsArea(u))return 'area';if(u.role==='pending')return 'pending';if(u.role==='declined')return 'declined';return 'ok';}
 function renderGate(g){
   if(g==='auth'){
     var none=noAccountsYet(),mode=ui.authMode||(none?'signup':'signin');
@@ -1754,8 +1754,7 @@ function renderGate(g){
           '<label class="fld" for="su-name">Your name<input id="su-name" autocomplete="name" placeholder="First and last name"></label>'+
           '<label class="fld" for="su-email">Work email<input id="su-email" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="email@'+DOMAIN+'"></label>'+
           pwField('su-pw','Password','new-password','At least 8 characters')+pwField('su-pw2','Confirm password','new-password','Type it again')+
-          (none?'':'<label class="fld" for="su-role">Account type<select id="su-role">'+PICK.map(function(r){return '<option value="'+r+'">'+ROLE[r]+'</option>';}).join('')+'</select></label>'+
-            '<label class="fld" for="su-area" id="su-area-f" hidden>Your area<select id="su-area">'+suAreaOpts()+'</select></label>')+
+          (none?'':'<label class="fld" for="su-role">Account type<select id="su-role">'+PICK.map(function(r){return '<option value="'+r+'">'+ROLE[r]+'</option>';}).join('')+'</select></label>')+
           '<p class="auth-err" id="auth-err" role="alert"></p><button class="btn primary wide" type="submit" id="su-go">Create account</button></form>'+
           (none?'':'<p class="hint">Already have an account? <button class="linkish" id="to-signin" data-act="authmode" data-v="signin">Sign in</button></p>');
     }
@@ -1768,6 +1767,14 @@ function renderGate(g){
     $('g').innerHTML='<h2>Check your email</h2><p>We sent a link to <strong>'+esc(u.email)+'</strong>. Tap it to confirm the address, then come back here.</p>'+
       '<div class="testnote"><p><strong>Test mode:</strong> no email is sent. Tap below to act as if you tapped the link.</p><button class="btn primary wide" id="verifynow" data-act="verifynow">I tapped the link</button></div>'+
       '<div class="acts"><button class="btn" id="resendlink" data-act="resendlink">Send the link again</button><button class="btn" id="signout" data-act="signout">Sign out</button></div>';
+    return;
+  }
+  if(g==='area'){
+    mount('area:'+u.id,'<header class="top"><h1>On-Call</h1></header><section class="card" id="g"></section><div id="dock"></div>');
+    $('g').innerHTML='<h2>Which area are you in?</h2><p>Pick the area you work in. Your supervisor will add you to the crew.</p>'+
+      '<label class="fld" for="pick-area">Your area<select id="pick-area">'+suAreaOpts()+'</select></label><p class="auth-err" id="area-err" role="alert"></p>'+
+      '<button class="btn primary wide" id="area-go" data-act="pickarea">Continue</button>'+
+      '<div class="acts"><button class="btn" id="area-skip" data-act="areaskip">I’m not sure — skip</button><button class="btn" id="signout" data-act="signout">Sign out</button></div>';
     return;
   }
   if(g==='phone'){
@@ -1798,8 +1805,8 @@ function authError(msg){ui.authErr=msg;var e=$('auth-err');if(e)e.textContent=ms
 function signupAreas(){if(window.PUBLIC_AREAS)return window.PUBLIC_AREAS;
   return areaList().map(function(x){var st=prepArea(x.r);return {id:x.id,name:areaName(st),sup:userName(x.r.owner)};}).sort(function(a,b){return a.name.localeCompare(b.name);});}
 function suAreaOpts(){var l=signupAreas();return '<option value="">'+(l.length?'Choose your area':'No areas yet')+'</option>'+l.map(function(a){return '<option value="'+esc(a.id)+'">'+esc(a.name)+(a.sup?' — '+esc(a.sup):'')+'</option>';}).join('');}
-function suRoleSync(){var r=$('su-role'),f=$('su-area-f');if(r&&f)f.hidden=r.value!=='tech';}
-function suArea(want){var a=$('su-area');if(want!=='tech'||!a||!signupAreas().length)return null;var v=a.value;if(!v)return false;var hit=signupAreas().filter(function(x){return x.id===v;})[0];return hit?{id:hit.id,name:hit.name,sup:hit.sup}:false;}
+/* Techs pick their area after confirming email and phone, before waiting for approval. */
+function needsArea(u){return !!(u&&u.role==='pending'&&u.want==='tech'&&!u.wantArea&&!ui.areaSkip&&signupAreas().length);}
 function doSignUp(){
   var name=$('su-name').value.trim(),email=$('su-email').value.trim().toLowerCase(),pw=$('su-pw').value;
   if(!name)return authError('Enter your name.');
@@ -1808,11 +1815,10 @@ function doSignUp(){
   if(pw.length<8)return authError('Use a password with at least 8 characters.');
   if(($('su-pw2')&&$('su-pw2').value)!==pw)return authError('The passwords don’t match.');
   var rs=$('su-role'),want=rs&&PICK.indexOf(rs.value)>=0?rs.value:'supervisor';
-  var wa=suArea(want);if(wa===false)return authError('Choose your area.');
   var taken=Object.keys(SB.users).some(function(k){return SB.users[k].email===email;});
   if(taken)return authError('An account with that email already exists. Sign in instead.');
   var first=!Object.keys(SB.users).length,uid=newId('u');
-  SB.users[uid]={id:uid,name:name,email:email,pw:hashStr('pw:'+pw),role:first?'admin':'pending',want:first?'admin':want,verified:false,createdAt:new Date().toISOString()};if(wa){SB.users[uid].wantArea=wa.id;SB.users[uid].wantAreaName=wa.name+(wa.sup?' — '+wa.sup:'');}
+  SB.users[uid]={id:uid,name:name,email:email,pw:hashStr('pw:'+pw),role:first?'admin':'pending',want:first?'admin':want,verified:false,createdAt:new Date().toISOString()}
   saveUsers();setCurrent(uid);ui.authErr='';ui.authMode=null;rerender();
 }
 function doSignIn(){
@@ -3882,6 +3888,10 @@ document.addEventListener('click',function(e){
     case 'phresend':if(ui.ph&&ui.ph.d)phSend(ui.ph.d,true);return;
     case 'phchange':if(ui.ph){ui.ph.step='num';ui.ph.err='';phRedraw('ph-num');}return;
     case 'phskip':ui.phSkip=true;ui.ph=null;ui.mounted=null;rerender();return;
+    case 'pickarea':{var pu=me(),pv=$('pick-area')&&$('pick-area').value,ph=signupAreas().filter(function(x){return x.id===pv;})[0];
+      if(!ph){var ae=$('area-err');if(ae)ae.textContent='Choose your area.';return;}
+      pu.wantArea=ph.id;pu.wantAreaName=ph.name+(ph.sup?' — '+ph.sup:'');saveUsers();ui.mounted=null;rerender();return;}
+    case 'areaskip':ui.areaSkip=true;ui.mounted=null;rerender();return;
     case 'wocday':ui.sheet.day=id;renderSheet();var wd=$('woc-'+id);if(wd){try{wd.focus({preventScroll:true});}catch(e){}}return;
     case 'wocarea':ui.sheet.aid=id||null;renderSheet();var wf=$(id?'sheet-done':'sheet-title');if(wf){try{wf.focus({preventScroll:true});}catch(e){}}return;
     case 'savephone':{var pv=$('prof-phone')&&$('prof-phone').value,pd=phoneDigits(pv),mu=SB.users[SB.current];if(!mu)return;
@@ -4330,7 +4340,6 @@ document.addEventListener('keydown',function(e){
   else return;
   var nh=document.querySelector('#trimlayer .th-'+w);if(nh)nh.focus();
 });
-document.addEventListener('change',function(e){if(e.target.id==='su-role')suRoleSync();});
 document.addEventListener('change',function(e){if(e.target.id==='trim-by'&&ui.trim){ui.trim.by=e.target.value;renderTrim(false);var f=$('trim-done');if(f&&!f.disabled)f.focus();}});
 document.addEventListener('click',function(e){
   var el=e.target.closest&&e.target.closest('#trimlayer [data-act]');if(!el||!ui.trim)return;
@@ -4490,12 +4499,10 @@ function doSignUp(){
   if(pw.length<8)return authError('Use a password with at least 8 characters.');
   if(($('su-pw2')&&$('su-pw2').value)!==pw)return authError('The passwords don’t match.');
   var rs=$('su-role'),want=rs&&PICK.indexOf(rs.value)>=0?rs.value:'supervisor',first=FB.setup===false;
-  var wa=suArea(want);if(wa===false)return authError('Choose your area.');
   busy('su-go',true);authError('');
   X.createUserWithEmailAndPassword(FB.auth,email,pw).then(function(cred){
     var uid=cred.user.uid,now=new Date().toISOString(),b=X.writeBatch(FB.db);
     var d={name:name,email:email,role:first?'admin':'pending',want:first?'admin':want,createdAt:now};
-    if(wa){d.wantArea=wa.id;d.wantAreaName=wa.name+(wa.sup?' — '+wa.sup:'');}
     b.set(X.doc(FB.db,'users',uid),d);
     if(first)b.set(X.doc(FB.db,'meta','setup'),{done:true,at:now});
     return b.commit().then(function(){FB.known[uid]=JSON.stringify(userDoc(d));FB.setup=true;
@@ -4553,6 +4560,9 @@ document.addEventListener('click',function(e){
     else if(act==='beuser'){var tid=el.getAttribute('data-id');if(tid!==rm.id&&!(SB.users[tid]&&SB.users[tid].sample))stop();}}
 },true);
 
+/* Area names and supervisors for a new tech's area step (kept up to date by the server). Readable once email is confirmed. */
+function loadPublicAreas(){if(FB.pubAreas)return;FB.pubAreas=1;
+  var cu=FB.auth.currentUser;(cu?cu.getIdToken(true):Promise.resolve()).then(function(){return FB.x.getDoc(FB.x.doc(FB.db,'public','areas'));}).then(function(d){var l=d.exists()&&d.data().list;if(Array.isArray(l)&&l.length){window.PUBLIC_AREAS=l;ui.mounted=null;rerender();}},function(){FB.pubAreas=0;});}
 /* ---------- phone check: Firebase texts the code ---------- */
 PHONE.send=function(d){var X=FB.x;
   if(FB.viewAs)return Promise.reject({code:'viewas'});
@@ -4594,6 +4604,7 @@ function listenAll(user){
     onData();
   }
   function setUser(id,v){if(v.sample)FB.sampleIds[id]=1;v.id=id;v.verified=id===uid?verified:true;SB.users[id]=v;FB.known[id]=JSON.stringify(userDoc(v));
+    if(id===uid&&verified&&v.role==='pending'&&v.want==='tech'&&!v.wantArea)setTimeout(loadPublicAreas,0);
     if(id===uid){var cu=FB.auth.currentUser,ap=cu&&cu.phoneNumber?phoneDigits(cu.phoneNumber):'';v.phoneOk=ap.length===10;
       if(v.phoneOk&&phoneDigits(v.phone)!==ap){v.phone=ap;setTimeout(function(){if(!FB.viewAs)saveUsers();},0);}}}
   listen('me',X.doc(FB.db,'users',uid),function(d){
@@ -4615,8 +4626,6 @@ function boot(){
   var go_=function(){
     var X=window.FBX;FB.x=X;FB.auth=X.auth;FB.db=X.db;
     X.getDoc(X.doc(FB.db,'meta','setup')).then(function(d){FB.setup=d.exists();if(!FB.user)rerenderAuth();},function(){FB.setup=true;if(!FB.user)rerenderAuth();});
-    /* Area names and supervisors for the sign-up form (kept up to date by the server). */
-    X.getDoc(X.doc(FB.db,'public','areas')).then(function(d){var l=d.exists()&&d.data().list;if(Array.isArray(l)){window.PUBLIC_AREAS=l;var sel=$('su-area');if(sel){var v=sel.value;sel.innerHTML=suAreaOpts();sel.value=v;}}},function(){});
     X.onAuthStateChanged(FB.auth,function(user){
       FB.user=user;
       if(!user){stopData();FB.viewAs=null;FB.sampleIds={};SB.current=null;SB.users={};SB.areas={};SB.reqs={};SB.seen={};state=null;SB.ready=true;rerenderAuth();return;}

@@ -27,9 +27,11 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
-    // Area names and their supervisors, for the sign-up form. Written only by the server.
+    // Area names and their supervisors, for a new tech's area step. Only for signed-in people with a
+    // confirmed company email. Written only by the server.
     match /public/{doc} {
-      allow read: if true;
+      allow read: if request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.email.lower().matches('.*@allfloridamechanical[.]com');
       allow write: if false;
     }
 
@@ -52,7 +54,7 @@ service cloud.firestore {
       // and the phone only to the number they confirmed with a texted code.
       allow update: if boss()
         || (request.auth != null && request.auth.uid == uid
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','phone'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','phone','wantArea','wantAreaName'])
             && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['phone'])
                 || request.auth.token.phone_number == '+1' + request.resource.data.phone));
       allow delete: if boss();
