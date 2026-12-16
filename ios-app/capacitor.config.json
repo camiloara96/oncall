@@ -1,0 +1,14 @@
+{
+  "appId": "com.camiloara96.oncall",
+  "appName": "AFM On-Call",
+  "webDir": "www",
+  "server": {
+    "url": "https://camiloara96.github.io/oncall/",
+    "cleartext": false
+  },
+  "ios": {
+    "contentInset": "never",
+    "scheme": "AFM On-Call",
+    "limitsNavigationsToAppBoundDomains": false
+  }
+}
