@@ -23,6 +23,7 @@ jobs:
     defaults:
       run:
         working-directory: ios-app
+        shell: bash -eo pipefail {0}
     steps:
       - uses: actions/checkout@v4
 
