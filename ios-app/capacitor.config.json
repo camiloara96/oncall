@@ -10,5 +10,14 @@
     "contentInset": "never",
     "scheme": "AFM On-Call",
     "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    }
   }
 }

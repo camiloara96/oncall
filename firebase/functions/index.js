@@ -249,3 +249,204 @@ exports.publicAreas = onDocumentWritten({document: "areas/{id}", retry: false}, 
   list.sort((x, y) => x.name.localeCompare(y.name));
   await db.doc("public/areas").set({list, at: admin.firestore.FieldValue.serverTimestamp()});
 });
+
+/* ---------- Push notifications (iPhone, iPad and Mac app) ----------
+   Sent straight to Apple (APNs) with the push key in APNS_KEY_P8 / APNS_KEY_ID.
+   The app saves each device's token in devices/{uid}.tokens. Kept to a minimum:
+   - the other tech when asked to trade or cover; the area's crew when days are opened up
+   - the supervisor once it's their turn to approve
+   - managers only for double coverage
+   - the techs involved when a request is approved, declined or denied
+   - a tech when their supervisor changes their days
+   - admins and managers when a new person is ready to be approved
+   - on-call reminders: Friday 3 PM for the weekend, and 6 PM the evening before a turn starts */
+const http2 = require("http2");
+const {onSchedule} = require("firebase-functions/v2/scheduler");
+const APNS_KEY_P8 = defineSecret("APNS_KEY_P8");
+const APNS_KEY_ID = defineSecret("APNS_KEY_ID");
+const TEAM_ID = "7B2MT8FFTG";
+const BUNDLE_ID = "com.camiloara96.oncall";
+const TZ = "America/New_York";
+const PUSH_SECRETS = [APNS_KEY_P8, APNS_KEY_ID];
+
+let jwtCache = {at: 0, token: ""};
+function apnsJwt() {
+  const now = Math.floor(Date.now() / 1000);
+  if (jwtCache.token && now - jwtCache.at < 45 * 60) return jwtCache.token;
+  const b64u = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const kid = APNS_KEY_ID.value().trim();
+  const head = b64u({alg: "ES256", kid}) + "." + b64u({iss: TEAM_ID, iat: now});
+  const key = crypto.createPrivateKey(APNS_KEY_P8.value().replace(/\\n/g, "\n").trim() + "\n");
+  const sig = crypto.sign("sha256", Buffer.from(head), {key, dsaEncoding: "ieee-p1363"}).toString("base64url");
+  jwtCache = {at: now, token: head + "." + sig};
+  return jwtCache.token;
+}
+
+// One HTTP/2 connection per batch. Returns the tokens Apple says are dead.
+function apnsSend(tokens, payload) {
+  return new Promise((resolve) => {
+    if (!tokens.length) return resolve([]);
+    const dead = [];
+    let left = tokens.length, auth;
+    try { auth = "bearer " + apnsJwt(); } catch (e) { logger.error("push key problem", {err: String(e && e.message || e)}); return resolve([]); }
+    const client = http2.connect("https://api.push.apple.com");
+    const finish = () => { if (--left === 0) { client.close(); resolve(dead); } };
+    client.on("error", (e) => { logger.error("APNs connection", {err: String(e && e.message || e)}); try { client.close(); } catch (x) {} resolve(dead); });
+    const body = JSON.stringify(payload);
+    tokens.forEach((tok) => {
+      const req = client.request({
+        ":method": "POST", ":path": "/3/device/" + tok,
+        "authorization": auth, "apns-topic": BUNDLE_ID, "apns-push-type": "alert", "apns-priority": "10",
+        "content-type": "application/json",
+      });
+      let status = 0, data = "";
+      req.on("response", (h) => { status = h[":status"]; });
+      req.setEncoding("utf8");
+      req.on("data", (c) => { data += c; });
+      req.on("end", () => {
+        if (status !== 200) {
+          let reason = "";
+          try { reason = JSON.parse(data).reason || ""; } catch (e) { /* empty */ }
+          if (status === 410 || reason === "BadDeviceToken" || reason === "Unregistered" || reason === "DeviceTokenNotForTopic") dead.push(tok);
+          else logger.warn("APNs refused", {status, reason});
+        }
+        finish();
+      });
+      req.on("error", () => finish());
+      req.end(body);
+    });
+  });
+}
+
+// Push to these people (user ids). Skips sample people and anyone without the app.
+async function pushTo(uids, title, body, tag) {
+  uids = [...new Set((uids || []).filter(Boolean))];
+  if (!uids.length) return;
+  const snaps = await Promise.all(uids.map((u) => db.doc("devices/" + u).get()));
+  const owner = {}, toks = [];
+  snaps.forEach((s, i) => { if (!s.exists) return; Object.keys(s.get("tokens") || {}).forEach((t) => { if (/^[0-9a-f]{40,200}$/i.test(t)) { toks.push(t); owner[t] = uids[i]; } }); });
+  if (!toks.length) return;
+  const dead = await apnsSend(toks, {aps: {alert: {title: clean(title, 120), body: clean(body, 300)}, sound: "default", "thread-id": tag || "oncall"}});
+  await Promise.all(dead.map((t) => db.doc("devices/" + owner[t]).update({["tokens." + t]: admin.firestore.FieldValue.delete()}).catch(() => null)));
+  logger.info("push", {tag, people: uids.length, devices: toks.length, dead: dead.length});
+}
+
+async function roleUids(roles) {
+  const snap = await db.collection("users").where("role", "in", roles).get();
+  return snap.docs.filter((d) => !d.get("sample")).map((d) => d.id);
+}
+async function uidByEmail(email) {
+  email = addr(email);
+  if (!email) return null;
+  const s = await db.collection("users").where("email", "==", email).limit(1).get();
+  return s.empty ? null : s.docs[0].id;
+}
+async function crewUids(areaId, exceptTech) {
+  const a = await db.doc("areas/" + areaId).get();
+  if (!a.exists) return [];
+  let rec = {};
+  try { rec = JSON.parse(a.get("data") || "{}"); } catch (e) { return []; }
+  const techs = ((rec.s || rec).techs || []).filter((t) => t && t.id !== exceptTech && t.email);
+  return (await Promise.all(techs.map((t) => uidByEmail(t.email)))).filter(Boolean);
+}
+const parse = (snap) => { try { return JSON.parse(snap.get("data") || "{}"); } catch (e) { return {}; } };
+
+exports.pushRequests = onDocumentWritten({document: "requests/{id}", secrets: PUSH_SECRETS, retry: false, timeoutSeconds: 60}, async (event) => {
+  const before = event.data && event.data.before, after = event.data && event.data.after;
+  if (!after || !after.exists) return;
+  const s1 = before && before.exists ? before.get("status") : "", s2 = after.get("status");
+  if (s1 === s2) return;
+  const r = parse(after), actor = after.get("by"), not = (list) => list.filter((u) => u && u !== actor);
+  const area = r.areaName ? r.areaName + " · " : "";
+
+  if (r.kind === "swap") {
+    const what = r.desc || describeSwap(r);
+    const involved = [r.reqUser, r.takerUser, r.ownerUser];
+    if (s2 === "peer" && r.peerUser) return pushTo(not([r.peerUser]), "Request from " + (r.reqName || "a coworker"), what + ". Accept or decline in the app.", "req-" + event.params.id);
+    if (s2 === "sup") return pushTo(not([r.sup]), area + "Approve?", what + ".", "req-" + event.params.id);
+    if (s2 === "open") {
+      await pushTo(not([r.reqUser]), area + "Approved", "Your days are open for the crew to take: " + swapWhen(r) + ".", "req-" + event.params.id);
+      return pushTo(not(await crewUids(r.area, r.reqTech)).filter((u) => u !== r.reqUser), area + "Open on-call days", (r.reqName || "A coworker") + "’s on-call days are open: " + swapWhen(r) + ". Take them in the app.", "req-" + event.params.id);
+    }
+    if (s2 === "mgr") return pushTo(not(await roleUids(["manager", "admin"])), area + "Manager OK needed", what + " (double coverage).", "req-" + event.params.id);
+    if (s2 === "approved") return pushTo(not(involved), area + "Approved", what + ".", "req-" + event.params.id);
+    if (s2 === "declined" || s2 === "denied") return pushTo(not(s1 === "approved" ? involved : [r.reqUser]), area + (s2 === "denied" ? "Denied" : "Declined"), what + ".", "req-" + event.params.id);
+    return;
+  }
+  if (r.kind === "dbl") {
+    const what = (r.byName || "Someone") + " covering " + (r.forName || "") + " on " + (r.daysText || "");
+    if (s2 === "mgr" && !s1) return pushTo(not(await roleUids(["manager", "admin"])), area + "Manager OK needed", what + ", but already on call then (double coverage).", "req-" + event.params.id);
+    if (s2 === "approved" || s2 === "denied") return pushTo(not([r.by]), area + (s2 === "approved" ? "Approved" : "Denied"), what + ".", "req-" + event.params.id);
+    return;
+  }
+  if (r.kind === "ack") {
+    if (s2 === "pending" && !s1) return pushTo(not([r.techUser]), area + "Your on-call days changed", (r.byName || "Your supervisor") + " changed your on-call schedule. Open the app to see it.", "ack");
+    return;
+  }
+  // Supervisor asking another area's supervisor to borrow a tech.
+  if (r.toSup && r.fromSup) {
+    if (s2 === "pending" && !s1) return pushTo(not([r.toSup]), "Cover request from " + (r.fromAreaName || "another area"), (r.techName || "Your tech") + " to cover " + (r.forName || "") + " on " + (r.daysText || "") + ". OK or decline in the app.", "req-" + event.params.id);
+    if (s2 === "ok" || s2 === "no") return pushTo(not([r.fromSup]), (s2 === "ok" ? "OK’d: " : "Declined: ") + (r.techName || "cover"), (r.techName || "") + " covering " + (r.forName || "") + " on " + (r.daysText || "") + ".", "req-" + event.params.id);
+  }
+});
+
+// "Sat, Dec 19 – Sun, Dec 20", from the week start and day numbers in a request.
+function swapWhen(r) {
+  if (!r.wk || !Array.isArray(r.days) || !r.days.length) return "";
+  const ds = r.days.slice().sort((a, b) => a - b).map((n) => plusDays(r.wk, n));
+  const run = ds.every((d, i) => !i || d === plusDays(ds[i - 1], 1));
+  return ds.length === 1 ? nice(ds[0]) : run ? nice(ds[0]) + " – " + nice(ds[ds.length - 1]) : ds.map(nice).join(", ");
+}
+function describeSwap(r) {
+  const w = swapWhen(r), on = w ? " (" + w + ")" : "";
+  if (r.mode === "take") return (r.takerName || "Someone") + " wants to take " + (r.ownerName || "someone") + "’s on-call days" + on;
+  if (r.mode === "open") return (r.ownerName || "Someone") + " wants to give away on-call days" + on;
+  return (r.ownerName || "Someone") + " gives on-call days to " + (r.takerName || "someone") + on;
+}
+
+// A new person finished signing up (email and phone confirmed, area picked for techs): tell admins and managers.
+const readyForApproval = (d) => !!d && d.role === "pending" && !!d.phone && (d.want !== "tech" || !!d.wantArea);
+exports.pushSignups = onDocumentWritten({document: "users/{uid}", secrets: PUSH_SECRETS, retry: false, timeoutSeconds: 60}, async (event) => {
+  const b = event.data && event.data.before && event.data.before.exists ? event.data.before.data() : null;
+  const a = event.data && event.data.after && event.data.after.exists ? event.data.after.data() : null;
+  if (!readyForApproval(a) || readyForApproval(b) || a.sample) return;
+  const role = {tech: "tech", supervisor: "supervisor", manager: "manager", office: "office user", admin: "admin"}[a.want] || "account";
+  return pushTo(await roleUids(["manager", "admin"]), "New " + role + " to approve", (a.name || a.email) + (a.wantAreaName ? " · " + a.wantAreaName : "") + ". Approve or decline in the app.", "signup");
+});
+
+/* ---------- On-call reminders ----------
+   The app keeps oncall/{areaId} = {name, days: {"YYYY-MM-DD": [uid, ...]}} up to date for the next 6 weeks. */
+function nyToday() {
+  return new Intl.DateTimeFormat("en-CA", {timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date());
+}
+const plusDays = (iso, n) => new Date(Date.parse(iso + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+const nice = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", {timeZone: "UTC", weekday: "short", month: "short", day: "numeric"});
+const onDay = (doc, iso) => (doc.days && doc.days[iso]) || [];
+
+async function remind(kind) {
+  const today = nyToday(), snap = await db.collection("oncall").get(), sends = [];
+  snap.forEach((s) => {
+    const d = s.data() || {}, name = d.name || "your area";
+    if (kind === "weekend") {
+      const sat = plusDays(today, 1), sun = plusDays(today, 2), a = onDay(d, sat), b = onDay(d, sun);
+      [...new Set(a.concat(b))].forEach((u) => {
+        const when = a.includes(u) && b.includes(u) ? "Saturday and Sunday" : a.includes(u) ? "Saturday" : "Sunday";
+        sends.push([u, "On call this weekend", "You’re on call for " + name + " " + when + "."]);
+      });
+    } else {
+      const tom = plusDays(today, 1);
+      onDay(d, tom).filter((u) => !onDay(d, today).includes(u)).forEach((u) => {
+        let end = tom;
+        while (onDay(d, plusDays(end, 1)).includes(u) && end < plusDays(tom, 30)) end = plusDays(end, 1);
+        sends.push([u, "On call tomorrow", "You’re on call for " + name + " " + (end === tom ? "tomorrow, " + nice(tom) : "from tomorrow, " + nice(tom) + ", through " + nice(end)) + "."]);
+      });
+    }
+  });
+  for (const [u, t, b] of sends) await pushTo([u], t, b, "reminder");
+  logger.info("reminders", {kind, today, sent: sends.length});
+}
+
+// Fridays 3 PM: everyone on call Saturday or Sunday.
+exports.remindWeekend = onSchedule({schedule: "0 15 * * 5", timeZone: TZ, secrets: PUSH_SECRETS, retryCount: 0}, () => remind("weekend"));
+// Every evening 6 PM: anyone whose turn starts tomorrow. Not Fridays: the 3 PM reminder already covered Saturday.
+exports.remindTomorrow = onSchedule({schedule: "0 18 * * 0-4,6", timeZone: TZ, secrets: PUSH_SECRETS, retryCount: 0}, () => remind("tomorrow"));

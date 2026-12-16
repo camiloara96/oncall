@@ -104,6 +104,21 @@ service cloud.firestore {
       allow create: if approved() && request.resource.data.uid == request.auth.uid;
       allow read, update, delete: if false;
     }
+    // This person's phones, iPads and Macs for push notifications. Only they can see or change it;
+    // the server reads it to send notifications.
+    match /devices/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Who is on call each day for the next few weeks, per area, for the server's reminders.
+    // Kept up to date by the app of supervisors, managers, admins and office.
+    match /oncall/{areaId} {
+      function publisher() { return approved() && userDoc().role in ['admin', 'manager', 'supervisor', 'office']; }
+      allow read: if publisher();
+      allow create, update: if publisher() && request.resource.data.by == request.auth.uid;
+      allow delete: if publisher();
+    }
+
     // Old email-extension collection: closed.
     match /mail/{id} {
       allow read, write: if false;

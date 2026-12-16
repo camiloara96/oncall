@@ -43,6 +43,26 @@ jobs:
             echo "Copied the Gmail app password from the old email extension."
           fi
 
+      - name: Keep the Apple push key in Google's secret storage (from the repo secrets)
+        shell: bash
+        env:
+          APNS_KEY_P8: ${{ secrets.APNS_KEY_P8 }}
+          APNS_KEY_ID: ${{ secrets.APNS_KEY_ID }}
+        run: |
+          for NAME in APNS_KEY_P8 APNS_KEY_ID; do
+            VAL="${!NAME}"
+            if [ -z "$VAL" ]; then echo "::error::Repo secret $NAME is missing"; exit 1; fi
+            if ! gcloud secrets describe $NAME --project afm-oncall >/dev/null 2>&1; then
+              printf '%s' "$VAL" | gcloud secrets create $NAME --project afm-oncall --replication-policy=automatic --data-file=- >/dev/null
+              echo "Stored $NAME."
+            elif [ "$(gcloud secrets versions access latest --secret=$NAME --project afm-oncall)" != "$(printf '%s' "$VAL")" ]; then
+              printf '%s' "$VAL" | gcloud secrets versions add $NAME --project afm-oncall --data-file=- >/dev/null
+              echo "Updated $NAME."
+            else
+              echo "$NAME is up to date."
+            fi
+          done
+
       - name: Install server code packages
         run: npm install --prefix functions --no-audit --no-fund
 
