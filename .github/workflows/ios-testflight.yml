@@ -50,6 +50,8 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" $P || true
           # iPhone + iPad (so it opens in a resizable window on Macs)
           sed -i '' 's/TARGETED_DEVICE_FAMILY = 1;/TARGETED_DEVICE_FAMILY = "1,2";/g' ios/App/App.xcodeproj/project.pbxproj
+          # Apple requires iOS 15 or newer from April 2027
+          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 1[0-4]\.[0-9]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' ios/App/App.xcodeproj/project.pbxproj
           # Icon: one 1024px image, Xcode makes the rest
           ICON=ios/App/App/Assets.xcassets/AppIcon.appiconset
           rm -f $ICON/*.png
