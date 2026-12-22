@@ -15,6 +15,9 @@ service cloud.firestore {
     function approved() {
       return signedIn() && hasUser() && userDoc().role in ['admin', 'manager', 'supervisor', 'office', 'tech'];
     }
+    // Apple's App Store reviewer: a supervisor who only sees their own demo area, never company data.
+    function reviewer() { return userDoc().get('review', false) == true; }
+    function full() { return approved() && !reviewer(); }
     // Admins and managers can do everything.
     function boss() { return approved() && userDoc().role in ['admin', 'manager']; }
     function setupDone() { return exists(/databases/$(database)/documents/meta/setup); }
@@ -36,7 +39,7 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read: if approved() || (request.auth != null && request.auth.uid == uid);
+      allow read: if full() || (request.auth != null && request.auth.uid == uid);
       // Sign-up: your own account, your own email, waiting for approval.
       // The very first account becomes the admin (together with meta/setup).
       allow create: if request.auth != null
@@ -62,7 +65,7 @@ service cloud.firestore {
     }
 
     match /areas/{id} {
-      allow read: if approved();
+      allow read: if full() || (approved() && resource.data.owner == request.auth.uid);
       allow create: if boss();
       // Only an admin can delete an area.
       allow delete: if approved() && userDoc().role == 'admin';
@@ -83,7 +86,7 @@ service cloud.firestore {
           && request.resource.data.data is string
           && request.resource.data.by == request.auth.uid;
       }
-      allow read: if approved();
+      allow read: if full() || (approved() && resource.data.by == request.auth.uid);
       allow create: if approved() && wellFormed()
         && (decider() || !(request.resource.data.status in ['approved', 'denied']));
       allow update: if approved() && wellFormed()
@@ -113,7 +116,7 @@ service cloud.firestore {
     // Who is on call each day for the next few weeks, per area, for the server's reminders.
     // Kept up to date by the app of supervisors, managers, admins and office.
     match /oncall/{areaId} {
-      function publisher() { return approved() && userDoc().role in ['admin', 'manager', 'supervisor', 'office']; }
+      function publisher() { return full() && userDoc().role in ['admin', 'manager', 'supervisor', 'office']; }
       allow read: if publisher();
       allow create, update: if publisher() && request.resource.data.by == request.auth.uid;
       allow delete: if publisher();

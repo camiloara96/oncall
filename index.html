@@ -1876,7 +1876,7 @@ function openMenu(){closeMenu(true);var u=me();if(!u)return;
   var items=[['menu-profile','profile','Profile'],['menu-settings','prefs','Settings']];
   if(isBoss(u))items.push(['menu-people','people','Manage people']);
   items.push(['menu-help','help','How it works']);
-  var rm=realMe();if(isTestApp()||(rm&&rm.role==='admin'))items.push(['menu-data','settings','Data (test)']);
+  if(isTestApp())items.push(['menu-data','settings','Data (test)']);
   var dim=document.createElement('div');dim.id='menudim';dim.className='menu-dim';
   var p=document.createElement('nav');p.id='sidemenu';p.className='side-menu';p.setAttribute('role','dialog');p.setAttribute('aria-modal','true');p.setAttribute('aria-label','Menu');
   p.innerHTML='<div class="sm-head"><span class="sm-av">'+esc(initials(u.name))+'</span><div><strong>'+esc(u.name)+'</strong><span>'+esc(ROLE[u.role]||u.role)+(area?' · '+esc(area):'')+'</span></div>'+
@@ -4442,7 +4442,7 @@ function realMe(){return FB.user?SB.users[FB.user.uid]:null;}
 function put(key,body){
   var X=FB.x;if(!X||!FB.db)return Promise.resolve();
   var col,id,doc;
-  if(key.indexOf('area-')===0){col='areas';id=key.slice(5);doc=body&&{owner:body.owner,data:JSON.stringify(body)};}
+  if(key.indexOf('area-')===0){col='areas';id=key.slice(5);doc=body&&{owner:body.owner,data:JSON.stringify(body)};var mr=FB.user&&SB.users[FB.user.uid];if(doc&&mr&&mr.review)doc.review=true;}
   else if(key.indexOf('req-')===0){col='requests';id=key.slice(4);
     /* status sits outside the JSON so the database can check who sets it (only supervisors and managers can approve or deny) */
     doc=body&&{status:String(body.status||''),by:FB.user?FB.user.uid:'',area:String(body.area||''),data:JSON.stringify(body)};}
@@ -4475,7 +4475,7 @@ function mailDoc(x){
     message:{subject:x.subject,text:x.text,attachments:att},kind:x.kind||'',area:x.area||'',createdAt:x.createdAt||new Date().toISOString(),createdBy:x.createdBy||SB.current||''};
 }
 /* Users: write only the accounts that changed. */
-var USER_FIELDS=['name','email','role','want','createdAt','approvedBy','approvedAt','sample','phone','wantArea','wantAreaName'];
+var USER_FIELDS=['name','email','role','want','createdAt','approvedBy','approvedAt','sample','review','phone','wantArea','wantAreaName'];
 function userDoc(u){var o={};USER_FIELDS.forEach(function(k){if(u[k]!==undefined&&u[k]!==null)o[k]=u[k];});return o;}
 function saveUsers(){
   var X=FB.x;if(!X)return Promise.resolve();
@@ -4640,7 +4640,7 @@ function pushForget(){if(!PUSH.tok||!PUSH.uid||!FB.x)return Promise.resolve();va
 /* ---------- on-call days for the server's reminders ----------
    Supervisors, managers, admins and office keep oncall/{areaId} = {name, days:{date:[user ids]}} current for the next 6 weeks. */
 var OC_AHEAD=42;
-function ocRole(u){return !!u&&['admin','manager','supervisor','office'].indexOf(u.role)>=0&&!u.sample;}
+function ocRole(u){return !!u&&['admin','manager','supervisor','office'].indexOf(u.role)>=0&&!u.sample&&!u.review;}
 function ocDays(x,a,b){var st=prepArea(x.r),mm=compute(eff(st)),out={};
   mm.weeks.forEach(function(w,k){if(addDays(w,6)<a||w>b)return;var dd=dayOwners(mm,k);
     for(var i=0;i<7;i++){var d=addDays(w,i);if(d<a||d>b)continue;var ids=out[d]||[];
@@ -4684,6 +4684,7 @@ function listenAll(user){
     if(Object.keys(FB.ready).some(function(k){return !FB.ready[k];}))return;
     if(FB.viewAs&&!SB.users[FB.viewAs])FB.viewAs=null;SB.current=FB.viewAs||uid;renderTestBar();
     if(!SB.users[uid]){renderMessage('Setting up your account','One moment… If this stays here, reload the page.');ui.mounted=null;return;}
+    var hid=FB.hiddenAreas||{};Object.keys(SB.reqs).forEach(function(id){var r=SB.reqs[id];if(hid[r.area]||hid[r.toArea]||hid[r.fromArea])delete SB.reqs[id];});
     onData();
     try{pushStart();}catch(e){}clearTimeout(FB.ocT);FB.ocT=setTimeout(function(){try{ocPublish();}catch(e){}},4000);
   }
@@ -4699,9 +4700,11 @@ function listenAll(user){
     if(!ok&&full){full=false;stopData();startData(FB.auth.currentUser);}
   });
   function openAll(){
-    listen('users',X.collection(FB.db,'users'),function(snap){var keep=SB.users[uid];SB.users={};snap.forEach(function(d){setUser(d.id,d.data());});if(!SB.users[uid]&&keep)SB.users[uid]=keep;});
-    listen('areas',X.collection(FB.db,'areas'),function(snap){var a={};snap.forEach(function(d){var v=parsed(d);if(v)a[d.id]=v;});SB.areas=a;});
-    listen('reqs',X.collection(FB.db,'requests'),function(snap){var a={};snap.forEach(function(d){var v=parsed(d);if(v){var s=d.data().status;if(typeof s==='string'&&s)v.status=s;a[d.id]=v;}});SB.reqs=a;});
+    /* Apple's App Store reviewer (users/{uid}.review) only loads their own demo area and requests. */
+    var rv=!!(SB.users[uid]&&SB.users[uid].review);
+    if(!rv)listen('users',X.collection(FB.db,'users'),function(snap){var keep=SB.users[uid];SB.users={};snap.forEach(function(d){var v=d.data();if(v.review&&d.id!==uid)return;setUser(d.id,v);});if(!SB.users[uid]&&keep)SB.users[uid]=keep;});
+    listen('areas',rv?X.query(X.collection(FB.db,'areas'),X.where('owner','==',uid)):X.collection(FB.db,'areas'),function(snap){var a={};FB.hiddenAreas={};snap.forEach(function(d){if(d.data().review&&d.data().owner!==uid){FB.hiddenAreas[d.id]=1;return;}var v=parsed(d);if(v)a[d.id]=v;});SB.areas=a;});
+    listen('reqs',rv?X.query(X.collection(FB.db,'requests'),X.where('by','==',uid)):X.collection(FB.db,'requests'),function(snap){var a={};snap.forEach(function(d){var v=parsed(d);if(v){var s=d.data().status;if(typeof s==='string'&&s)v.status=s;a[d.id]=v;}});SB.reqs=a;});
     listen('seen',X.doc(FB.db,'seen',uid),function(d){SB.seen={};if(d.exists()){var v=parsed(d);if(v)SB.seen[uid]=v;}});
     FB.oc={};FB.ocReady=false;if(ocRole(SB.users[uid]))listen('oc',X.collection(FB.db,'oncall'),function(snap){var o={};snap.forEach(function(d){o[d.id]=d.data();});FB.oc=o;FB.ocReady=true;});
   }
@@ -4730,11 +4733,11 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventLi
 </script>
 <script type="module">import {initializeApp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut,RecaptchaVerifier,PhoneAuthProvider,linkWithCredential,updatePhoneNumber,EmailAuthProvider,reauthenticateWithCredential,deleteUser} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,getDoc,setDoc,updateDoc,deleteField,deleteDoc,onSnapshot,collection,writeBatch} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,getDoc,setDoc,updateDoc,deleteField,deleteDoc,onSnapshot,collection,query,where,writeBatch} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 const app=initializeApp({"apiKey": "AIzaSyC3hUaUWHRMVDafwwTqV84kror05SsGCWc", "authDomain": "afm-oncall.firebaseapp.com", "projectId": "afm-oncall", "storageBucket": "afm-oncall.firebasestorage.app", "messagingSenderId": "531944281879", "appId": "1:531944281879:web:4709a4cc0a1d89b0ea4952"});
 const auth=getAuth(app);
 let db;try{db=initializeFirestore(app,{ignoreUndefinedProperties:true,localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});}catch(e){db=initializeFirestore(app,{ignoreUndefinedProperties:true});}
-window.FBX={auth,db,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut,RecaptchaVerifier,PhoneAuthProvider,linkWithCredential,updatePhoneNumber,EmailAuthProvider,reauthenticateWithCredential,deleteUser,doc,getDoc,setDoc,updateDoc,deleteField,deleteDoc,onSnapshot,collection,writeBatch};
+window.FBX={auth,db,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut,RecaptchaVerifier,PhoneAuthProvider,linkWithCredential,updatePhoneNumber,EmailAuthProvider,reauthenticateWithCredential,deleteUser,doc,getDoc,setDoc,updateDoc,deleteField,deleteDoc,onSnapshot,collection,query,where,writeBatch};
 window.dispatchEvent(new Event("fbready"));</script>
 </body>
 </html>

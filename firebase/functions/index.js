@@ -79,6 +79,7 @@ exports.sendMail = onDocumentCreated(
       const uid = String(m.uid || "");
       const sender = uid ? await db.doc("users/" + uid).get() : null;
       if (!sender || !sender.exists || !APPROVED.includes(sender.get("role"))) return done("refused", "sender not approved");
+      if (sender.get("review")) return done("refused", "App Store reviewer demo: no real emails");
 
       let to = [...new Set([].concat(m.to || []).map(addr).filter(Boolean))];
       if (!to.length) return done("refused", "no recipients");
@@ -243,7 +244,7 @@ exports.publicAreas = onDocumentWritten({document: "areas/{id}", retry: false}, 
     try { rec = JSON.parse(a.get("data") || "{}"); } catch (e) { return; }
     const st = rec.s || {};
     const owner = a.get("owner") || rec.owner;
-    if (!st.area || !names[owner]) return;            // skip broken or orphaned areas
+    if (!st.area || !names[owner] || a.get("review")) return;  // skip broken, orphaned and the App Store demo area
     list.push({id: a.id, name: String(st.area).slice(0, 60) + (sample[owner] ? " (sample)" : ""), sup: String(names[owner]).slice(0, 60)});
   });
   list.sort((x, y) => x.name.localeCompare(y.name));
@@ -357,6 +358,7 @@ exports.pushRequests = onDocumentWritten({document: "requests/{id}", secrets: PU
   const s1 = before && before.exists ? before.get("status") : "", s2 = after.get("status");
   if (s1 === s2) return;
   const r = parse(after), actor = after.get("by"), not = (list) => list.filter((u) => u && u !== actor);
+  if (actor) { const a = await db.doc("users/" + actor).get(); if (a.exists && a.get("review")) return; }  // App Store reviewer demo
   const area = r.areaName ? r.areaName + " · " : "";
 
   if (r.kind === "swap") {
