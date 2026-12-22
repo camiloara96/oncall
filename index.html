@@ -719,6 +719,8 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 .prof-del{margin-top:22px;padding-top:14px;border-top:1px solid var(--line)}
 .help-links a{color:var(--accent);font-weight:700}
 @media (prefers-reduced-motion:no-preference){.btn,.ib,.wk{transition:background-color .12s,border-color .12s}}
+/* Hide Safari's Caps Lock arrow inside password boxes */
+input::-webkit-caps-lock-indicator{display:none!important;visibility:hidden;width:0}
 </style></head>
 <body>
 <div id="root"></div>
