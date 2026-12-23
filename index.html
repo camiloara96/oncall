@@ -3491,7 +3491,7 @@ function renderAll(){
   if(id){var el=$(id);if(el&&el!==document.activeElement){try{el.focus({preventScroll:true});}catch(e){}}}
 }
 function routeFromHash(){
-  var h=(location.hash||'').replace(/^#/,''),x=/^area-([A-Za-z0-9]+)$/.exec(h);
+  var h=(location.hash||'').replace(/^#/,''),x=/^area-([A-Za-z0-9_-]+)$/.exec(h);
   if(x)return {view:'area',id:x[1]};
   if(h==='people'||h==='outbox'||h==='cal'||h==='techcal'||h==='mine'||h==='myarea'||h==='company'||h==='areas'||h==='changes'||h==='requests')return {view:h,id:null};
   return {view:'home',id:null};
