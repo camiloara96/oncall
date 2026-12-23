@@ -4,6 +4,9 @@ name: iPhone app → TestFlight
 # Uses the App Store Connect API key in the repo secrets (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8).
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['ios-app/**', '.github/workflows/ios-testflight.yml']
 
 permissions:
   contents: read
@@ -18,7 +21,8 @@ env:
 
 jobs:
   build:
-    runs-on: macos-15
+    # Intel Macs: GitHub's Apple-chip Macs keep running out of capacity.
+    runs-on: macos-15-intel
     timeout-minutes: 45
     defaults:
       run:
