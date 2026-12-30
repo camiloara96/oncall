@@ -173,6 +173,11 @@ details[open] summary{margin-bottom:10px}
 .divide{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px}
 .back{appearance:none;font:600 15px/1 var(--font-body);color:var(--accent);background:none;border:0;padding:8px 0;min-height:40px;cursor:pointer;margin-bottom:4px}
 .area-list,.feed-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.area-list li.has-fav{display:flex;align-items:stretch;gap:8px}.area-list li.has-fav .area-card{flex:1;min-width:0}
+.fav{flex:none;align-self:flex-start;width:44px;height:44px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;color:var(--muted);cursor:pointer;padding:0}
+.fav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.fav.on{color:#e0a100}.fav.on svg{fill:currentColor}
+.fav-mark{color:#e0a100}
 .area-card{appearance:none;font:inherit;color:inherit;text-align:left;width:100%;display:flex;flex-direction:column;gap:5px;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:12px;padding:12px 14px;cursor:pointer}
 .ac-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .ac-name{font:600 22px/1.1 var(--font-display);text-transform:uppercase;letter-spacing:.03em;overflow-wrap:anywhere}
@@ -1973,6 +1978,18 @@ function areaList(){
   return Object.keys(SB.areas).map(function(id){return {id:id,r:SB.areas[id]};}).filter(function(x){return x.r&&x.r.s;})
     .sort(function(a,b){var x=areaName(a.r.s).toLowerCase(),y=areaName(b.r.s).toLowerCase();return x<y?-1:x>y?1:0;});
 }
+/* Favorite areas (office, managers, admins): stored with the person's calendar snapshot (seen/{uid}),
+   so phone and computer match. Favorites list first everywhere areas are listed. */
+function canFav(u){u=u||me();return !!u&&['office','manager','admin'].indexOf(u.role)>=0;}
+function favIds(){var s=SB.seen[SB.current];return canFav()&&s&&Array.isArray(s.fav)?s.fav:[];}
+function isFav(id){return favIds().indexOf(id)>=0;}
+function favFirst(list){var f=favIds();if(!f.length)return list;return list.map(function(x,i){return [x,i];}).sort(function(a,b){var fa=f.indexOf(a[0].id)>=0?0:1,fb=f.indexOf(b[0].id)>=0?0:1;return fa-fb||a[1]-b[1];}).map(function(p){return p[0];});}
+function toggleFav(id){
+  var cur=SB.seen[SB.current]||{at:null,areas:{}},f=Array.isArray(cur.fav)?cur.fav.slice():[],k=f.indexOf(id);
+  if(k>=0)f.splice(k,1);else f.push(id);
+  var x=Object.assign({},cur,{fav:f.filter(function(a){return SB.areas[a];})});SB.seen[SB.current]=x;put('seen-'+SB.current,x).catch(storeErr);
+}
+function favStar(id,nm){var on=isFav(id);return '<button class="fav'+(on?' on':'')+'" id="fav-'+id+'" data-act="fav" data-id="'+id+'" aria-pressed="'+on+'" aria-label="'+(on?'Remove '+esc(nm)+' from favorites':'Add '+esc(nm)+' to favorites')+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg></button>';}
 function statusPill(av){
   if(av.status==='draft')return '<span class="pill">Draft</span>';
   if(av.status==='proposed')return av.all?'<span class="pill ok">All approved</span>':'<span class="pill wait">Waiting on approvals</span>';
@@ -2191,8 +2208,8 @@ function renderSide(){
   var html='<div class="sd-brand"><img src="icon-192.png" alt="" width="34" height="34"><div><strong>On-Call</strong><span>All Florida Mechanical</span></div></div>'+
     '<nav class="sd-nav" aria-label="Pages">'+nav.map(function(t){var dd=t[0]==='areas',on=dd?inAreas&&!open:t[0]===cur;
       return '<button class="sd-i'+(on?' on':'')+'" id="sd-'+t[0]+'" '+(dd?'aria-expanded="'+open+'" ':'')+'data-act="'+(dd?'sideareas':'tab')+'" data-v="'+t[0]+'"'+(on?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+SIDE_IC[t[0]]+'</svg><span>'+t[1]+'</span>'+(t[0]==='requests'&&n?'<b aria-label="'+n+' waiting">'+n+'</b>':'')+(dd?'<svg class="sd-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>':'')+'</button>';}).join('')+'</nav>'+
-    (open&&nav.some(function(t){return t[0]==='areas';})?'<div class="sd-areas" id="sd-areas"><button class="sd-i'+(cur==='areas'?' on':'')+'" id="sda-all" data-act="tab" data-v="areas"'+(cur==='areas'?' aria-current="page"':'')+'><span>Overview</span></button>'+areaList().map(function(x){var on=cur==='area:'+x.id;
-      return '<button class="sd-i'+(on?' on':'')+'" id="sda-'+x.id+'" data-act="openarea" data-id="'+x.id+'"'+(on?' aria-current="page"':'')+'><span>'+esc(areaName(x.r.s))+'</span></button>';}).join('')+'</div>':'<div class="sd-fill"></div>')+
+    (open&&nav.some(function(t){return t[0]==='areas';})?'<div class="sd-areas" id="sd-areas"><button class="sd-i'+(cur==='areas'?' on':'')+'" id="sda-all" data-act="tab" data-v="areas"'+(cur==='areas'?' aria-current="page"':'')+'><span>Overview</span></button>'+favFirst(areaList()).map(function(x){var on=cur==='area:'+x.id;
+      return '<button class="sd-i'+(on?' on':'')+'" id="sda-'+x.id+'" data-act="openarea" data-id="'+x.id+'"'+(on?' aria-current="page"':'')+'><span>'+(isFav(x.id)?'★ ':'')+esc(areaName(x.r.s))+'</span></button>';}).join('')+'</div>':'<div class="sd-fill"></div>')+
     '<button class="sd-me" id="side-me" data-act="profmenu" aria-haspopup="dialog"><span class="sd-av" aria-hidden="true">'+esc(initials(u.name))+'</span><div><strong>'+esc(u.name)+'</strong><span>'+esc(ROLE[u.role]||u.role)+(L?' · '+esc(areaName(L.st)):'')+'</span></div></button>';
   document.documentElement.classList.add('side');
   if(s._h!==html||!s.innerHTML){var box=$('sd-areas'),y=box?box.scrollTop:0,f=document.activeElement&&s.contains(document.activeElement)?document.activeElement.id:null;
@@ -2201,7 +2218,7 @@ function renderSide(){
 }
 /* On-call board (Home): every area's on-call people with their numbers, today or tomorrow, with a filter box. */
 function onCallBoard(u){
-  var mine=(ownLink(u)||crewLink(u)||{}).id,list=areaList().sort(function(a,b){return (b.id===mine?1:0)-(a.id===mine?1:0);});
+  var mine=(ownLink(u)||crewLink(u)||{}).id,list=favFirst(areaList()).sort(function(a,b){return (b.id===mine?1:0)-(a.id===mine?1:0);});
   if(!list.length)return '';
   var tm=ui.bdDay==='tomorrow',d=tm?addDays(today,1):today;
   function num(ph,nm){return ph?'<a class="bd-num" href="tel:+1'+ph+'" aria-label="Call '+esc(nm)+', '+fmtPhone(ph)+'">'+fmtPhone(ph)+'</a>':'';}
@@ -2361,11 +2378,11 @@ function onCallNow(u){
     (rest?(all?rest:'<details class="ocn-more"><summary>All areas ('+(list.length-1)+')</summary>'+rest+'</details>'):'')+'</section>';
 }
 /* Office pop-up: pick an area, then its supervisor and today's on-call, each number tap-to-call. */
-function sheetWhoOC(){var sh=ui.sheet,list=areaList(),x=sh.aid&&SB.areas[sh.aid]?{id:sh.aid,r:SB.areas[sh.aid]}:null;
+function sheetWhoOC(){var sh=ui.sheet,list=favFirst(areaList()),x=sh.aid&&SB.areas[sh.aid]?{id:sh.aid,r:SB.areas[sh.aid]}:null;
   function num(ph,nm){return ph?'<span class="woc-acts"><a class="woc-num" href="tel:+1'+ph+'" aria-label="Call '+esc(nm)+', '+fmtPhone(ph)+'">'+fmtPhone(ph)+'</a>'+
     '<a class="woc-txt" href="sms:+1'+ph+'" aria-label="Text '+esc(nm)+'">Text</a></span>':'<span class="woc-none">No phone on file</span>';}
   if(!x)return '<div class="woc-top"><h3 id="sheet-title">Who is on call</h3>'+'<button class="sheet-x" id="woc-x" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>'+'</div><p class="hint">Pick an area.</p>'+
-    (list.length?'<div class="woc-areas">'+list.map(function(a){return '<button class="btn wide" id="woc-'+a.id+'" data-act="wocarea" data-id="'+a.id+'">'+esc(areaName(prepArea(a.r)))+'</button>';}).join('')+'</div>':'<p class="none">No areas yet.</p>')+
+    (list.length?'<div class="woc-areas">'+list.map(function(a){return '<button class="btn wide" id="woc-'+a.id+'" data-act="wocarea" data-id="'+a.id+'">'+(isFav(a.id)?'<span class="fav-mark" aria-label="Favorite">★</span> ':'')+esc(areaName(prepArea(a.r)))+'</button>';}).join('')+'</div>':'<p class="none">No areas yet.</p>')+
     '<button class="btn" id="sheet-done" data-act="close">Close</button>';
   var tm=sh.day==='tomorrow',d=tm?addDays(today,1):today,o=ocToday(x,d),su=SB.users[x.r.owner],sp=userPhone(su);
   function seg(v,l){return '<button id="woc-'+v+'" data-act="wocday" data-id="'+v+'" aria-pressed="'+((v==='tomorrow')===tm)+'">'+l+'</button>';}
@@ -2983,7 +3000,7 @@ function answerReq(id,ok){
   toast(ok?'OK’d. '+r.techName+' was emailed the days, and '+userName(r.fromSup)+' was told.':'Declined. '+userName(r.fromSup)+' was told.');
 }
 function renderThisWeek(){
-  var base=addDays(alignStart(today,1),7*ui.weekOff),end=addDays(base,6),list=areaList();
+  var base=addDays(alignStart(today,1),7*ui.weekOff),end=addDays(base,6),list=favFirst(areaList());
   var rows=list.map(function(x){
     var st=prepArea(x.r),mm=compute(st),j=weekAt(mm,base),body;
     if(j<0)body='<span class="none">Not scheduled this week</span>';
@@ -2997,19 +3014,19 @@ function renderThisWeek(){
     '<button class="btn primary wide" id="allcal" data-act="allcal">All-areas'+(calChangeCount()?' · '+calChangeCount()+' change'+(calChangeCount()===1?'':'s'):'')+'</button>';
 }
 function renderAreasCard(){
-  var u=me(),sup=false,list=areaList();
+  var u=me(),sup=false,list=favFirst(areaList()),fv=canFav(u);
   var cards=list.map(function(x){
     var st=prepArea(x.r),mm=compute(st),av=approvalView(st,mm),next=null,ups=pendingUpdates(st,mm,today);
     mm.hols.forEach(function(h){if(!next&&h.date>=today)next=h;});
     var meta=[esc(userName(x.r.owner)),st.techs.length+' tech'+(st.techs.length===1?'':'s'),'through '+fFull(mm.lastDay)];
-    return '<li><button class="area-card" id="ac-'+x.id+'" data-act="openarea" data-id="'+x.id+'">'+
+    return '<li'+(fv?' class="has-fav"':'')+'><button class="area-card" id="ac-'+x.id+'" data-act="openarea" data-id="'+x.id+'">'+
       '<span class="ac-top"><span class="ac-name">'+esc(areaName(st))+'</span>'+statusPill(av)+'</span>'+
       '<span class="ac-meta">'+meta.join(' · ')+'</span>'+
       (next?'<span class="ac-meta">Next holiday: '+esc(next.name)+', '+esc(mm.assign[next.week].length?namesOf(st,mm.assign[next.week]):'no one')+'</span>':'')+
       (ups.length?'<span class="ac-draft">'+ups.length+' tech'+(ups.length===1?' hasn’t':'s haven’t')+' been sent their latest weeks</span>':'')+
       (x.r.owner===u.id?'<span class="ac-mine">Your area</span>':'')+
       (hasDraft(x.id)?'<span class="ac-draft">Unsaved changes on this device</span>':'')+
-      '</button></li>';
+      '</button>'+(fv?favStar(x.id,areaName(st)):'')+'</li>';
   }).join('');
   $('areas').innerHTML='<h2>'+(sup?'Other areas':'Areas')+' <span class="count">'+list.length+'</span></h2>'+
     (list.length?'<ul class="area-list">'+cards+'</ul>':'<p class="hint">'+(canCreate()?'No areas yet. Each service supervisor creates their own area. Only they (and admins) can change it.':'No supervisor has shared a schedule yet.')+'</p>')+
@@ -3078,17 +3095,17 @@ function mailList(){return Object.keys(SB.mail).map(function(k){return SB.mail[k
 /* What "changed" means: each person keeps a snapshot of every area's weeks from their last "Mark all seen".
    Real app: users/{uid}/seen. A week whose names or covers differ from that snapshot is highlighted, with the old names shown. */
 function calAreas(){
-  return areaList().map(function(x){var st=prepArea(x.r),mm=compute(eff(st));return {id:x.id,st:st,m:mm};});
+  return favFirst(areaList()).map(function(x){var st=prepArea(x.r),mm=compute(eff(st));return {id:x.id,st:st,m:mm};});
 }
 function wkSig(st,mm,j){return who(st,mm.assign[j])+(mm.covers[j].length?'. '+coverNotes(st,mm,j).join('. '):'');}
 function snapNow(list){var o={};list.forEach(function(a){var w={};a.m.weeks.forEach(function(wk,j){w[wk]=wkSig(a.st,a.m,j);});o[a.id]=w;});return o;}
 function seenOf(){return SB.seen[SB.current]||null;}
 function markCalSeen(list){
   list=list||calAreas();
-  var x={at:new Date().toISOString(),areas:snapNow(list)};SB.seen[SB.current]=x;put('seen-'+SB.current,x).catch(storeErr);
+  var old=SB.seen[SB.current],x={at:new Date().toISOString(),areas:snapNow(list)};if(old&&Array.isArray(old.fav))x.fav=old.fav;SB.seen[SB.current]=x;put('seen-'+SB.current,x).catch(storeErr);
   lsSet(LSSEEN+SB.current,x.at);
 }
-function calWas(a,wk,cur){var s=seenOf();if(!s||!s.areas[a.id]||!(wk in s.areas[a.id]))return null;var old=s.areas[a.id][wk];return old!==cur?old:null;}
+function calWas(a,wk,cur){var s=seenOf();if(!s||!s.areas||!s.areas[a.id]||!(wk in s.areas[a.id]))return null;var old=s.areas[a.id][wk];return old!==cur?old:null;}
 function calChangeCount(){
   var s=seenOf();if(!s)return 0;var n=0;
   calAreas().forEach(function(a){a.m.weeks.forEach(function(wk,j){if(addDays(wk,6)>=today&&calWas(a,wk,wkSig(a.st,a.m,j))!==null)n++;});});
@@ -3158,13 +3175,14 @@ function renderAllCal(force){
   var groups=[];
   weeks.forEach(function(wk,i){var lab=monthStartIn(wk)||(i===0?wk:null);if(lab)groups.push({key:lab.slice(0,7),label:MONTHS[+lab.slice(5,7)-1]+' '+lab.slice(0,4),w:[]});groups[groups.length-1].w.push(wk);});
   if(!ui.calMonths){ui.calMonths={};var def=null;groups.forEach(function(g){if(!def&&g.w.some(function(wk){return addDays(wk,6)>=today;}))def=g.key;});ui.calMonths[(def||groups[0].key)]=true;}
-  var shown=ui.calArea&&!DESK?list.filter(function(a){return a.id===ui.calArea;}):list;
+  if(ui.calArea==='fav'&&!favIds().length)ui.calArea=null;
+  var shown=ui.calArea&&!DESK?list.filter(function(a){return ui.calArea==='fav'?isFav(a.id):a.id===ui.calArea;}):list;
   var html='',keep=null;
   if(DESK){if(ui.calJump){var jw0=alignStart(ui.calJump,1);groups.forEach(function(g){if(g.w.indexOf(jw0)>=0)ui.calKey=g.key;});}
     var dk=deskMonth(groups),gw=document.querySelector('#allcal-body .gridwrap');keep=gw&&ui.calNow===dk?[gw.scrollTop,gw.scrollLeft]:null;
     deskPager(groups,dk);groups=groups.filter(function(g){return g.key===dk;});}
   if(!wide){
-    html+='<div class="cw-sticky"><div class="areachips" role="group" aria-label="Show areas"><button id="ca-all" data-act="calarea" data-id="" aria-pressed="'+(!ui.calArea)+'">All areas</button>'+list.map(function(a){return '<button id="ca-'+a.id+'" data-act="calarea" data-id="'+a.id+'" aria-pressed="'+(ui.calArea===a.id)+'">'+esc(areaName(a.st))+'</button>';}).join('')+'</div>';
+    html+='<div class="cw-sticky"><div class="areachips" role="group" aria-label="Show areas"><button id="ca-all" data-act="calarea" data-id="" aria-pressed="'+(!ui.calArea)+'">All areas</button>'+(favIds().length?'<button id="ca-fav" data-act="calarea" data-id="fav" aria-pressed="'+(ui.calArea==='fav')+'">★ Favorites</button>':'')+list.map(function(a){return '<button id="ca-'+a.id+'" data-act="calarea" data-id="'+a.id+'" aria-pressed="'+(ui.calArea===a.id)+'">'+esc(areaName(a.st))+'</button>';}).join('')+'</div>';
     html+='<div class="cal-head cw-head" id="cw-head" aria-hidden="true">'+[0,1,2,3,4,5,6].map(function(d){return '<span><i>'+DOWS[(1+d)%7]+'</i><b></b></span>';}).join('')+'</div></div>';
   }
   html+=groups.map(function(g){
@@ -4323,6 +4341,7 @@ document.addEventListener('click',function(e){
       /* Real app: a webcal:// subscription link to this tech's feed, which opens Calendar and asks to subscribe. The test app can only hand over a file. */
       saveICS(icsName(me().name),icx);return;}
     case 'calseen':markCalSeen();renderAllCal(true);toast('Marked as seen. New changes will be highlighted from now on.');return;
+    case 'fav':toggleFav(id);rerender();return;
     case 'calarea':{var sy=window.scrollY,ac=document.querySelector('.areachips'),sl=ac?ac.scrollLeft:0;ui.calArea=id||null;renderAllCal();
       var ac2=document.querySelector('.areachips');if(ac2)ac2.scrollLeft=sl;window.scrollTo(0,sy);ui.keepY=sy;requestAnimationFrame(function(){if(ui.keepY!=null){window.scrollTo(0,ui.keepY);ui.keepY=null;}});var fb=$('ca-'+(id||'all'));if(fb)try{fb.focus({preventScroll:true});}catch(e){}return;}
     case 'openarea':go('area',id);return;
