@@ -136,6 +136,7 @@ details[open] summary{margin-bottom:10px}
 
 #dock{position:sticky;bottom:12px;display:flex;flex-direction:column;gap:8px;z-index:5}
 #dock:empty{display:none}
+.add-row{display:flex;gap:8px;flex-wrap:wrap}.add-row .btn{flex:1 1 150px}.acts.col{flex-direction:column;align-items:stretch}
 .saverow{margin:-6px 0 14px}.saverow .acts{display:flex;gap:8px;flex-wrap:wrap}.saverow .btn.primary{flex:1 1 160px}.saverow[hidden]{display:none}
 .toast{align-self:center;background:var(--ink);color:var(--surface);border-radius:10px;padding:10px 14px;font-size:14.5px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:100%}
 .savebar{background:var(--bar-bg);color:var(--bar-ink);border:1px solid var(--bar-line);border-radius:14px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;box-shadow:0 8px 24px rgba(0,0,0,.25)}
@@ -3373,7 +3374,7 @@ function renderCrew(){
       (per===2?'<span class="seg-btns compact" role="group" aria-label="How the two split the week"><button id="rm-pb" data-act="rolemode" data-v="pb" aria-pressed="'+(state.roleMode==='pb')+'">Primary / Backup</button><button id="rm-area" data-act="rolemode" data-v="area" aria-pressed="'+(state.roleMode==='area')+'">2 areas</button></span>':'')+
     '</div>'+
     roles+(n?'<ol class="rot">'+rows+'</ol>':'<p class="none">No technicians yet.</p>')+
-    '<button class="btn" id="addtech" data-act="addtech">+ Add technician</button>'+
+    '<div class="add-row"><button class="btn" id="addtech" data-act="addtech">+ Add technician</button>'+(contactsReady()?'<button class="btn" id="addcontact" data-act="addcontact">+ From Contacts</button>':'')+'</div>'+
     '<div class="grid2 dates"><label class="fld" for="f-start">First week<input type="date" id="f-start" value="'+state.start+'"></label>'+
       '<label class="fld" for="f-end">Last day<input type="date" id="f-end" value="'+state.end+'"></label></div>';
   foldCrew();renderCadence();
@@ -3391,6 +3392,35 @@ function foldCrew(){
 /* With 2 on call: keep a tech in one role/area, or let them alternate. */
 /* Rotation number: with fixed roles/areas each group counts from 1 (West 1,2,3 · East 1,2). */
 function rotNo(st,i){if(!fixedMode(st))return i+1;var g=function(t){return t.slot===0||t.slot===1?t.slot:'a';},k=g(st.techs[i]),n=0;for(var j=0;j<=i;j++)if(g(st.techs[j])===k)n++;return n;}
+/* ---------- Add a tech from the phone's Contacts (native app only) ---------- */
+var APP_STORE_URL='https://apps.apple.com/app/afm-on-call/id6848072293';
+function contactsReady(){var C=window.Capacitor;return !!(C&&C.isNativePlatform&&C.isNativePlatform()&&C.isPluginAvailable&&C.isPluginAvailable('Contacts'));}
+function contactsPlugin(){var C=window.Capacitor;return (C.Plugins&&C.Plugins.Contacts)||C.registerPlugin('Contacts');}
+/* Company emails are first initial + last name: Mario Orellana -> morellana@... */
+function suggestEmail(name){var w=String(name||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z\s'-]/g,' ').split(/\s+/).filter(Boolean);
+  if(w.length<2)return '';var last=w[w.length-1].replace(/[^a-z]/g,'');return last?w[0][0]+last+'@'+DOMAIN:'';}
+function phoneDigits(p){var d=String(p||'').replace(/\D/g,'');if(d.length===11&&d[0]==='1')d=d.slice(1);return d.length===10?d:'';}
+function pickContact(){
+  contactsPlugin().pickContact({projection:{name:true,phones:true,emails:true}}).then(function(res){
+    var c=res&&res.contact;if(!c)return;
+    var nm=c.name||{},name=(nm.display||[nm.given,nm.family].filter(Boolean).join(' ')).trim();
+    var emails=(c.emails||[]).map(function(e){return String(e.address||'').trim().toLowerCase();}).filter(Boolean);
+    var email=emails.filter(function(e){return e.slice(-DOMAIN.length-1)==='@'+DOMAIN;})[0]||'';
+    var phone='';(c.phones||[]).some(function(ph){phone=phoneDigits(ph.number);return !!phone;});
+    if(!name&&!email){toast('That contact has no name or email.');return;}
+    var dup=state.techs.filter(function(t){return (email&&t.email.toLowerCase()===email)||(name&&t.name.trim().toLowerCase()===name.toLowerCase());})[0];
+    if(dup){toast(dispName(dup)+' is already in the crew.');return;}
+    var nid=null;mutate(function(st){st.example=false;nid=newTech(st);st.techs.forEach(function(t){if(t.id===nid){t.name=name;t.email=email;t.phone=phone;}});});
+    renderAll();
+    var sug=email?'':suggestEmail(name);
+    if(sug&&!state.techs.some(function(t){return t.email.toLowerCase()===sug;}))openSheet({type:'cemail',tid:nid,sug:sug},'addcontact');
+    else if(!email)toast('Added '+(name||'the tech')+'. Add their company email when you have it.');
+    else toast('Added '+name+'. Save to keep it.');
+  },function(e){var m=String(e&&(e.message||e)||'');if(!/cancel/i.test(m))toast('Couldn’t open Contacts. Check Settings > AFM On-Call > Contacts.');});
+}
+function sheetContactEmail(){var sh=ui.sheet,t=state.techs.filter(function(x){return x.id===sh.tid;})[0];if(!t){ui.sheet=null;return '';}
+  return '<h3 id="sheet-title">'+esc(dispName(t)||'New tech')+'</h3><p>No company email on that contact. Add it as <b>'+esc(sh.sug)+'</b>?</p>'+
+    '<div class="acts col"><button class="btn primary" id="ce-ok" data-act="ceok">Accept</button><button class="btn" id="ce-man" data-act="ceman">Add manually</button><button class="btn" id="ce-later" data-act="close">Add later</button></div>';}
 function roleSel(t){var v=t.slot===0||t.slot===1?String(t.slot):'alt',nm=esc(t.name.trim()||'technician');
   return '<select class="rtag rsel" id="rsel-'+t.id+'" data-f="tslot" data-id="'+t.id+'" style="--h:'+t.h+tv(t)+'" aria-label="Role for '+nm+'">'+
     [['alt','Alternates'],['0',roleLabel(state,0)],['1',roleLabel(state,1)]].map(function(o){return '<option value="'+o[0]+'"'+(v===o[0]?' selected':'')+'>'+esc(o[1])+'</option>';}).join('')+'</select>';}
@@ -3889,7 +3919,7 @@ function sheetText(){
 }
 function renderSheet(){
   var inner='',t=ui.sheet&&ui.sheet.type;
-  var map={bar:sheetBar,week:sheetWeek,hol:sheetHol,req:sheetReq,confirm:sheetConfirm,update:sheetUpdate,newarea:sheetNewArea,'delete':sheetDelete,switchuser:sheetSwitch,reset:sheetReset,settings:sheetSettings,mail:sheetMail,text:sheetText,swapreq:sheetSwapReq,profile:sheetProfile,whooc:sheetWhoOC,phonev:sheetPhoneV,delacct:sheetDelAcct,prefs:sheetPrefs,help:sheetHelp,askreq:sheetAskReq,askedit:sheetAskEdit,nextyear:sheetNextYear,slot:sheetSlot};
+  var map={cemail:sheetContactEmail,bar:sheetBar,week:sheetWeek,hol:sheetHol,req:sheetReq,confirm:sheetConfirm,update:sheetUpdate,newarea:sheetNewArea,'delete':sheetDelete,switchuser:sheetSwitch,reset:sheetReset,settings:sheetSettings,mail:sheetMail,text:sheetText,swapreq:sheetSwapReq,profile:sheetProfile,whooc:sheetWhoOC,phonev:sheetPhoneV,delacct:sheetDelAcct,prefs:sheetPrefs,help:sheetHelp,askreq:sheetAskReq,askedit:sheetAskEdit,nextyear:sheetNextYear,slot:sheetSlot};
   if(t&&map[t]){
     var needsArea={bar:1,week:1,hol:1,req:1,confirm:1,update:1,'delete':1};
     if(needsArea[t]&&(route.view!=='area'||!state))ui.sheet=null;else inner=map[t]();
@@ -4044,15 +4074,28 @@ function save(o){
   var body={owner:r.owner||SB.current,s:clone(state),rev:rev,createdAt:r.createdAt||now,updatedAt:now,updatedBy:SB.current,
     changes:(Array.isArray(r.changes)?r.changes:[]).concat([{at:now,by:SB.current,text:parts.join(' ')}]).slice(-40)};
   var nAck=dirty&&r.s?makeAcks(id,prepArea(r),state):0;
+  var invBefore=dirty?(r.s?prepArea(r):null):undefined,invAfter=clone(state),invFrom=fromLine(),invReply=ownerEmail();
   ui.saving=true;ui.savingRev=rev;ui.conflict=null;
   baseRev=rev;savedJSON=JSON.stringify(state);lsSet(draftKey(id),null);
-  putArea(id,body).then(function(){ui.saving=false;ui.savingRev=null;renderDock();},function(e){ui.saving=false;ui.savingRev=null;savedJSON='';persist();renderAll();storeErr(e);});
+  putArea(id,body).then(function(){ui.saving=false;ui.savingRev=null;renderDock();if(invBefore!==undefined)try{inviteNewTechs(invBefore,invAfter,id,invFrom,invReply);}catch(e){}},function(e){ui.saving=false;ui.savingRev=null;savedJSON='';persist();renderAll();storeErr(e);});
   renderAll();
   if(held.length)toast('Saved. '+held.length+' cover'+(held.length===1?'':'s')+' with someone already on call went to a manager to OK first.');else
   toast(o.msg||('Saved. Everyone signed in sees it now.'+(nAck?' '+nAck+' tech'+(nAck===1?'':'s')+' will be asked to confirm.':'')));
   if(o.prompt&&unevenWeeks(state,m,today).length)toast('Saved. Some weeks still have the wrong number of techs; fix those before sending an update.');
   else if(o.prompt&&pendingUpdates(state,m,today).length)openSheet({type:'update'},'save');
   return true;
+}
+/* New crew members with a company email and no account get one email with the App Store link. Using the app stays optional. */
+function inviteNewTechs(before,after,areaId,fromName,replyTo){
+  var had={};(before?before.techs:[]).forEach(function(t){if(t.email)had[t.email.toLowerCase()]=1;});
+  after.techs.forEach(function(t){var em=(t.email||'').trim().toLowerCase();
+    if(!em||had[em]||em.slice(-DOMAIN.length-1)!=='@'+DOMAIN||Object.keys(SB.users).some(function(k){return (SB.users[k].email||'').toLowerCase()===em;}))return;
+    var first=(t.name||'').trim().split(/\s+/)[0]||'there',area=areaName(after),sup=userName(SB.current);
+    putMail({id:newId('m'),kind:'invite',area:areaId,areaName:area,to:[em],toName:t.name,from:OUTBOX_ADDR,fromName:fromName,replyTo:replyTo,att:[],createdAt:new Date().toISOString(),createdBy:SB.current,subject:'You’re in the '+area+' on-call rotation',text:
+      'Hi '+first+',\n\n'+sup+' added you to the '+area+' on-call rotation in AFM On-Call.\n\n'+
+      'Get the app to see your on-call weeks, trade days with coworkers and get reminders:\n'+APP_STORE_URL+'\n\n'+
+      'Sign up with this email ('+em+') and you’ll be linked to your spot in the rotation automatically. Using the app is optional: you’ll still get your schedule by email.\n\n'+sup});
+  });
 }
 function queueMail(kind,to,toName,subject,text,att){
   putMail({id:newId('m'),kind:kind,area:route.id,areaName:areaName(state),to:to,toName:toName,from:OUTBOX_ADDR,fromName:fromLine(),replyTo:ownerEmail(),
@@ -4347,6 +4390,9 @@ document.addEventListener('click',function(e){
       saveICS(icsName(me().name),icx);return;}
     case 'calseen':markCalSeen();renderAllCal(true);toast('Marked as seen. New changes will be highlighted from now on.');return;
     case 'fav':toggleFav(id);rerender();return;
+    case 'addcontact':pickContact();return;
+    case 'ceok':{var sh0=ui.sheet;closeSheet();if(sh0&&state){mutate(function(st){st.techs.forEach(function(t){if(t.id===sh0.tid)t.email=sh0.sug;});});renderAll();toast('Email added. Save to keep it.');}return;}
+    case 'ceman':{var sh1=ui.sheet;ui.sheet=null;renderSheet();var ef=sh1&&$('email-'+sh1.tid);if(ef){ef.focus();try{ef.scrollIntoView({block:'center'});}catch(e){}}return;}
     case 'calarea':{var sy=window.scrollY,ac=document.querySelector('.areachips'),sl=ac?ac.scrollLeft:0;ui.calArea=id||null;renderAllCal();
       var ac2=document.querySelector('.areachips');if(ac2)ac2.scrollLeft=sl;window.scrollTo(0,sy);ui.keepY=sy;requestAnimationFrame(function(){if(ui.keepY!=null){window.scrollTo(0,ui.keepY);ui.keepY=null;}});var fb=$('ca-'+(id||'all'));if(fb)try{fb.focus({preventScroll:true});}catch(e){}return;}
     case 'openarea':go('area',id);return;

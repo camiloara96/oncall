@@ -54,19 +54,31 @@ async function underLimit(uid) {
   });
 }
 
-// Which of these addresses belong to people with accounts.
+// Which of these addresses belong to people with accounts, or are listed in an area's crew
+// (techs without an account still get their schedule emails and their invite).
 async function knownAddresses(list) {
   const found = new Set();
   for (let i = 0; i < list.length; i += 30) {
     const snap = await db.collection("users").where("email", "in", list.slice(i, i + 30)).get();
     snap.forEach((d) => found.add(addr(d.get("email"))));
   }
+  if (list.some((a) => !found.has(a))) {
+    const areas = await db.collection("areas").get();
+    areas.forEach((a) => {
+      if (a.get("review")) return;
+      let rec = {};
+      try { rec = JSON.parse(a.get("data") || "{}"); } catch (e) { return; }
+      const st = rec.s || rec;
+      (st.techs || []).forEach((t) => { if (t && t.email) found.add(addr(t.email)); });
+      Object.values(st.guests || {}).forEach((g) => { if (g && g.email) found.add(addr(g.email)); });
+    });
+  }
   return found;
 }
 
 /* Sends one email the app queued in outbox/{id}, after checking:
    - the person who queued it is approved,
-   - every recipient is an @allfloridamechanical.com address that has an account,
+   - every recipient is an @allfloridamechanical.com address that has an account or is in a crew,
    - they haven't sent more than MAX_PER_HOUR this hour. */
 exports.sendMail = onDocumentCreated(
   {document: "outbox/{id}", secrets: [SMTP_PASSWORD], retry: false, timeoutSeconds: 60},
@@ -87,7 +99,7 @@ exports.sendMail = onDocumentCreated(
       if (to.some((a) => !a.endsWith("@" + DOMAIN))) return done("refused", "outside address");
       const known = await knownAddresses(to);
       to = to.filter((a) => known.has(a));
-      if (!to.length) return done("refused", "no recipient has an account");
+      if (!to.length) return done("refused", "no recipient has an account or is in a crew");
 
       if (!(await underLimit(uid))) return done("refused", "hourly limit");
 
