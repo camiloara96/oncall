@@ -531,3 +531,45 @@ exports.authMail = onRequest({secrets: [SMTP_PASSWORD], timeoutSeconds: 30, cors
     return res.status(500).json({ok: false, error: "server"});
   }
 });
+
+/* ---------- Personal calendar feed (webcal subscription) ----------
+   GET /ics?t=<token> -> this person's on-call days as an iCalendar feed. The token is the
+   private link stored in calfeed/{uid}. Days come from oncall/{areaId}, which the apps keep
+   current for the whole schedule. Apple Calendar re-checks it every few hours. */
+exports.ics = onRequest({timeoutSeconds: 30}, async (req, res) => {
+  const t = String(req.query.t || "");
+  if (!/^[a-f0-9]{32,64}$/.test(t)) return res.status(404).send("Not found");
+  const q = await db.collection("calfeed").where("token", "==", t).limit(1).get();
+  if (q.empty) return res.status(404).send("Not found");
+  const uid = q.docs[0].id;
+  const me = await db.doc("users/" + uid).get();
+  if (!me.exists || !APPROVED.includes(me.get("role"))) return res.status(404).send("Not found");
+  const [areas, users] = await Promise.all([db.collection("oncall").get(), db.collection("users").get()]);
+  const name = {};
+  users.forEach((u) => { name[u.id] = u.get("name") || ""; });
+  const esc = (x) => String(x).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+  const ymd = (iso) => iso.replace(/-/g, "");
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//AFM On-Call//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "X-WR-CALNAME:On-Call", "X-WR-TIMEZONE:America/New_York", "REFRESH-INTERVAL;VALUE=DURATION:PT4H", "X-PUBLISHED-TTL:PT4H"];
+  areas.forEach((a) => {
+    const d = a.data() || {}, days = d.days || {}, area = d.name || "On call";
+    const mine = Object.keys(days).filter((k) => (days[k] || []).includes(uid)).sort();
+    let i = 0;
+    while (i < mine.length) {
+      let j = i;
+      while (j + 1 < mine.length && mine[j + 1] === plusDays(mine[j], 1)) j++;
+      const from = mine[i], to = mine[j], run = mine.slice(i, j + 1);
+      const others = [...new Set(run.flatMap((k) => days[k] || []).filter((x) => x !== uid))].map((x) => name[x]).filter(Boolean);
+      const desc = "On call for " + area + ", " + nice(from) + (from === to ? "" : " to " + nice(to)) + "." + (others.length ? " With " + others.join(" and ") + "." : "");
+      L.push("BEGIN:VEVENT", "UID:oncall-" + a.id + "-" + from + "-" + uid + "@afm-oncall", "DTSTAMP:" + stamp,
+        "DTSTART;VALUE=DATE:" + ymd(from), "DTEND;VALUE=DATE:" + ymd(plusDays(to, 1)),
+        "SUMMARY:" + esc("ON CALL · " + area), "DESCRIPTION:" + esc(desc), "TRANSP:TRANSPARENT", "END:VEVENT");
+      i = j + 1;
+    }
+  });
+  L.push("END:VCALENDAR");
+  res.set("Content-Type", "text/calendar; charset=utf-8");
+  res.set("Cache-Control", "no-cache, max-age=0");
+  return res.send(L.join("\r\n") + "\r\n");
+});

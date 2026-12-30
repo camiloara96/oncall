@@ -113,6 +113,11 @@ service cloud.firestore {
       allow read, write: if signedIn() && request.auth.uid == uid;
     }
 
+    // This person's private calendar-feed link (the server reads it to serve their on-call days).
+    match /calfeed/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
     // Who is on call each day for the next few weeks, per area, for the server's reminders.
     // Kept up to date by the app of supervisors, managers, admins and office.
     match /oncall/{areaId} {

@@ -4435,7 +4435,8 @@ document.addEventListener('click',function(e){
     case 'allcal':go('company');return;
     case 'myics':{var LI=techLink(me());if(!LI)return;var sti=eff(LI.st),mmi=compute(sti),icx=buildICS(sti,mmi,LI.t.id,today,new Date());
       if(icx.indexOf('BEGIN:VEVENT')<0){toast('You have no upcoming on-call weeks.');return;}
-      /* Real app: a webcal:// subscription link to this tech's feed, which opens Calendar and asks to subscribe. The test app can only hand over a file. */
+      /* Real app: a webcal:// subscription to this person's feed, which opens Calendar, asks to subscribe and keeps itself updated. */
+      if(typeof calSubscribe==='function'){calSubscribe();return;}
       saveICS(icsName(me().name),icx);return;}
     case 'calseen':markCalSeen();renderAllCal(true);toast('Marked as seen. New changes will be highlighted from now on.');return;
     case 'fav':toggleFav(id);rerender();return;
@@ -5049,8 +5050,26 @@ function saveFile(filename,data,okMsg){
   var type=/\.pdf$/i.test(filename)?'application/pdf':/\.zip$/i.test(filename)?'application/zip':'application/octet-stream';
   dl(new Blob([data],{type:type}),filename);if(okMsg)toast(okMsg.replace('Open the zip, then tap the calendar file.','Downloaded.'));
 }
-function saveICS(name,ics){dl(new Blob([ics],{type:'text/calendar'}),name);toast('Calendar file ready. Open it to add the weeks.');}
+function saveICS(name,ics){dl(new Blob([ics],{type:'text/calendar'}),name);if(!nativeApp())toast('Calendar file ready. Open it to add the weeks.');}
+/* Personal calendar feed: a private link (calfeed/{uid}.token) the server turns into this person's on-call days. */
+var ICS_FEED='us-central1-afm-oncall.cloudfunctions.net/ics?t=';
+function calSubscribe(){
+  var X=FB.x,uid=FB.user&&FB.user.uid;if(!X||!uid)return;
+  if(FB.viewAs){toast('Sign in as that person to subscribe to their calendar.');return;}
+  var ref=X.doc(FB.db,'calfeed',uid);
+  X.getDoc(ref).then(function(d){
+    var t=d.exists()&&d.data().token;if(t)return t;
+    var b=new Uint8Array(20);crypto.getRandomValues(b);t=Array.prototype.map.call(b,function(x){return ('0'+x.toString(16)).slice(-2);}).join('');
+    return X.setDoc(ref,{token:t,at:new Date().toISOString()}).then(function(){return t;});
+  }).then(function(t){
+    toast('Opening Calendar… Tap Subscribe. Your weeks update on their own.');
+    window.location.href='webcal://'+ICS_FEED+t;
+  }).catch(function(){toast('Couldn’t make your calendar link. Check your connection and try again.');});
+}
 function dl(blob,name){
+  /* Inside the iPhone/iPad app a download link does nothing, so hand the file to the share sheet (Save to Files, AirDrop, Mail…). */
+  if(nativeApp()&&navigator.share&&window.File){try{var f=new File([blob],name,{type:blob.type||'application/octet-stream'});
+    if(!navigator.canShare||navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(function(){});return;}}catch(e){}}
   var url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(url);a.remove();},4000);
@@ -5207,11 +5226,12 @@ function ocPublish(){
   var X=FB.x,u=FB.user&&SB.users[FB.user.uid];if(!X||FB.viewAs||!ocRole(u)||!FB.ocReady)return;
   var t0=todayISO(),a=addDays(t0,-1),b=addDays(t0,OC_AHEAD);FB.ocSent=FB.ocSent||{};
   areaList().forEach(function(x){var ow=SB.users[x.r.owner];if(ow&&ow.sample)return;
-    var days;try{days=ocDays(x,a,b);}catch(e){return;}
-    var nm=areaName(prepArea(x.r)),cur=FB.oc[x.id];
-    if(cur&&cur.name===nm&&cur.to>=addDays(t0,OC_AHEAD-7)&&ocSlice(cur.days,a,cur.to)===ocSlice(days,a,cur.to))return;
-    var sig=nm+ocSlice(days,a,b)+b;if(FB.ocSent[x.id]===sig)return;FB.ocSent[x.id]=sig;
-    X.setDoc(X.doc(FB.db,'oncall',x.id),{name:nm,days:days,from:a,to:b,at:new Date().toISOString(),by:FB.user.uid}).catch(function(){delete FB.ocSent[x.id];});});
+    var stp=prepArea(x.r),wl=compute(stp).weeks,end=wl.length?addDays(wl[wl.length-1],6):b,bA=end>b?end:b,need=end>addDays(t0,OC_AHEAD-7)?end:addDays(t0,OC_AHEAD-7);
+    var days;try{days=ocDays(x,a,bA);}catch(e){return;}
+    var nm=areaName(stp),cur=FB.oc[x.id];
+    if(cur&&cur.name===nm&&cur.to>=need&&ocSlice(cur.days,a,cur.to)===ocSlice(days,a,cur.to))return;
+    var sig=nm+ocSlice(days,a,bA)+bA;if(FB.ocSent[x.id]===sig)return;FB.ocSent[x.id]=sig;
+    X.setDoc(X.doc(FB.db,'oncall',x.id),{name:nm,days:days,from:a,to:bA,at:new Date().toISOString(),by:FB.user.uid}).catch(function(){delete FB.ocSent[x.id];});});
   /* Areas that were deleted */
   Object.keys(FB.oc).forEach(function(id){if(!SB.areas[id]&&!FB.ocSent['x'+id]){FB.ocSent['x'+id]=1;X.deleteDoc(X.doc(FB.db,'oncall',id)).catch(function(){});}});
 }
