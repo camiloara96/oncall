@@ -2941,7 +2941,7 @@ function renderCrew(){
     if(n%2===0&&n>0)roles+='<label class="check" for="altroles"><input type="checkbox" id="altroles" data-f="altroles"'+(state.altRoles?' checked':'')+'>Trade roles every time around the rotation</label>';
   }
   $('crew').innerHTML='<h2>Crew and rotation</h2>'+
-    '<p class="setup-h" id="setup-h">Set up</p><div class="setup-row">'+
+    '<p class="setup-h" id="setup-h">Techs on call each week</p><div class="setup-row">'+
       '<span class="seg-btns compact" role="group" aria-label="Techs on call each week"><button id="pw-1" data-act="perweek" data-v="1" aria-pressed="'+(per===1)+'">1 tech</button><button id="pw-2" data-act="perweek" data-v="2" aria-pressed="'+(per===2)+'">2 techs</button></span>'+
       (per===2?'<span class="seg-btns compact" role="group" aria-label="How the two split the week"><button id="rm-pb" data-act="rolemode" data-v="pb" aria-pressed="'+(state.roleMode==='pb')+'">Primary / Backup</button><button id="rm-area" data-act="rolemode" data-v="area" aria-pressed="'+(state.roleMode==='area')+'">2 areas</button></span>':'')+
     '</div>'+
