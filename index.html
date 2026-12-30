@@ -2166,7 +2166,7 @@ function deskSave(){
       (dirty?'<button class="btn" id="discard" data-act="discard">Discard</button>':'<button class="btn" id="doneedit" data-act="doneedit">Done</button>')+
       '<button class="btn primary" id="save" data-act="save"'+(dirty&&!ui.saving?'':' disabled')+'>'+(ui.saving?'Saving…':'Save')+'</button>';
   }
-  [[sb,h],[cf,c]].forEach(function(x){var el=x[0];if(el._h===x[1])return;var a=document.activeElement,f=a&&el.contains(a)?a.id:null;el.innerHTML=x[1];el._h=x[1];if(f&&$(f))try{$(f).focus({preventScroll:true});}catch(e){}});
+  [[sb,h],[cf,c]].forEach(function(x){var el=x[0];if(el._h===x[1])return;var a=document.activeElement,f=a&&el.contains(a)?a.id:null;el.innerHTML=x[1];el._h=x[1];if(f&&$(f)&&$(f).tagName!=='SELECT')try{$(f).focus({preventScroll:true});}catch(e){}});
 }
 var DESK_TITLE={home:'Home',mine:'My on-call',myarea:'My area',areas:'Areas',changes:'Recent changes',requests:'Requests'};
 var DESK_BODY={
@@ -2249,7 +2249,7 @@ function typing(){var a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SE
 document.addEventListener('keydown',function(e){
   if(!DESK||!SB.ready||route.view==='gate')return;
   var cmd=(e.metaKey||e.ctrlKey)&&!e.altKey,k=(e.key||'').toLowerCase(),free=!ui.sheet&&!ui.trim&&!$('sidemenu');
-  if(cmd&&k==='s'&&!e.shiftKey){e.preventDefault();if(free&&document.activeElement&&typing())document.activeElement.blur();var sv=$('save');if(free&&sv&&!sv.disabled)sv.click();return;}
+  if(cmd&&k==='s'&&!e.shiftKey){e.preventDefault();if(free&&document.activeElement&&typing())document.activeElement.blur();var sv=document.querySelector('[data-act=save]:not([disabled])');if(free&&sv)sv.click();return;}
   if(cmd&&k==='z'&&!e.shiftKey&&free&&!typing()&&$('undo')){e.preventDefault();$('undo').click();return;}
   if(cmd&&/^[1-9]$/.test(k)&&free&&nativeApp()){var u=me(),t=u&&deskNav(u)[+k-1];if(t){e.preventDefault();go(t[0]);}return;}
   if(!cmd&&!e.altKey&&!e.shiftKey&&free&&!typing()&&(route.view==='company'||route.view==='cal')&&(k==='arrowleft'||k==='arrowright')){
@@ -3896,12 +3896,14 @@ function renderSheet(){
 }
 function openSheet(s,returnId){
   ui.sheet=s;ui.returnId=returnId||null;renderSheet();
-  var el=document.querySelector('.sheet select, .sheet input:not([disabled]), .sheet button');
+  /* On touch screens don't start on a dropdown: focusing it would pop its list open. */
+  var touch=window.matchMedia&&matchMedia('(pointer:coarse)').matches;
+  var el=document.querySelector(touch?'.sheet input:not([disabled]):not([type=checkbox]), .sheet button':'.sheet select, .sheet input:not([disabled]), .sheet button');
   if(el){try{el.focus({preventScroll:true});}catch(e){}}
 }
 function closeSheet(){
   var r=ui.returnId;ui.sheet=null;renderSheet();
-  if(r&&$(r)){try{$(r).focus({preventScroll:true});}catch(e){}}
+  if(r&&$(r)&&$(r).tagName!=='SELECT'){try{$(r).focus({preventScroll:true});}catch(e){}}
 }
 
 /* ---------- rendering ---------- */
@@ -3931,7 +3933,8 @@ function renderAll(){
   mountArea();m=compute(eff(state));today=todayISO();
   renderHeader();if(ro()){renderSummary();}else{renderDetails();renderCrew();}renderHol();renderCal();renderFlow();renderDanger();renderDock();renderSheet();
   if(ui.jump){var jd=ui.jump;ui.jump=null;jumpTo(jd);}
-  if(id){var el=$(id);if(el&&el!==document.activeElement){try{el.focus({preventScroll:true});}catch(e){}}}
+  /* Put focus back after redrawing, except on dropdowns: on iPhone, focusing a dropdown opens it again. */
+  if(id){var el=$(id);if(el&&el!==document.activeElement&&el.tagName!=='SELECT'){try{el.focus({preventScroll:true});}catch(e){}}}
 }
 function routeFromHash(){
   var h=(location.hash||'').replace(/^#/,''),x=/^area-([A-Za-z0-9_-]+)$/.exec(h);
