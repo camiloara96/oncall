@@ -4535,7 +4535,7 @@ function doSignUp(){
     b.set(X.doc(FB.db,'users',uid),d);
     if(first)b.set(X.doc(FB.db,'meta','setup'),{done:true,at:now});
     return b.commit().then(function(){FB.known[uid]=JSON.stringify(userDoc(d));FB.setup=true;
-      return X.sendEmailVerification(cred.user).catch(function(){});});
+      return authMail('verify',cred.user).catch(function(){});});
   }).then(function(){ui.authErr='';ui.authMode=null;},function(e){busy('su-go',false);authError(authMsg(e));});
 }
 function doSignIn(){
@@ -4548,7 +4548,7 @@ function doSignIn(){
 function doReset(){
   var X=FB.x,email=(($('si-email')&&$('si-email').value)||'').trim().toLowerCase();
   if(!validEmail(email))return authError('Type your work email above first, then tap “Forgot password?”.');
-  X.sendPasswordResetEmail(FB.auth,email).then(function(){toast('If that email has an account, a reset link is on its way.');},function(e){authError(authMsg(e));});
+  authMail('reset',null,email).then(function(){toast('If that email has an account, a reset link is on its way from afm.oncall@gmail.com.');},function(e){authError(e&&e.code?authMsg(e):'Please wait a few minutes before asking again.');});
 }
 
 /* Screens that read differently in the real app */
@@ -4582,7 +4582,7 @@ document.addEventListener('click',function(e){
     cu.reload().then(function(){return cu.getIdToken(true);}).then(function(){
       if(FB.auth.currentUser.emailVerified){ui.mounted=null;startData(FB.auth.currentUser);}
       else toast('Not confirmed yet. Tap the link in the email first.');});}
-  else if(act==='resendlink'){stop();var c2=FB.auth.currentUser;if(c2)X.sendEmailVerification(c2).then(function(){toast('Sent. Check your email (and Spam).');},function(err){toast(authMsg(err));});}
+  else if(act==='resendlink'){stop();var c2=FB.auth.currentUser;if(c2)authMail('verify',c2).then(function(){toast('Sent from afm.oncall@gmail.com. Check your inbox, and Junk too.');},function(err){toast(err&&err.code?authMsg(err):'Please wait a few minutes before asking again.');});}
   else if(act==='forgotpw'){stop();doReset();}
   else if(act==='outbox'||act==='resetask'||act==='doreset'){stop();}
   else if(act==='switchuser'||act==='settings'||act==='samples'||act==='beuser'||act==='delsamples'||act==='viewback'||act==='testmail'){var rm=realMe();if(!rm||rm.role!=='admin')stop();
@@ -4660,6 +4660,17 @@ function ocPublish(){
     X.setDoc(X.doc(FB.db,'oncall',x.id),{name:nm,days:days,from:a,to:b,at:new Date().toISOString(),by:FB.user.uid}).catch(function(){delete FB.ocSent[x.id];});});
   /* Areas that were deleted */
   Object.keys(FB.oc).forEach(function(id){if(!SB.areas[id]&&!FB.ocSent['x'+id]){FB.ocSent['x'+id]=1;X.deleteDoc(X.doc(FB.db,'oncall',id)).catch(function(){});}});
+}
+
+/* Sign-up confirmation and password-reset emails go through our own server (sent from afm.oncall@gmail.com),
+   because company mail filters tend to quarantine Firebase's noreply address. Falls back to Firebase if the server can't be reached. */
+var AUTHMAIL_URL='https://us-central1-afm-oncall.cloudfunctions.net/authMail';
+function authMail(kind,user,email){
+  var X=FB.x;
+  var fallback=function(){return kind==='verify'?X.sendEmailVerification(user):X.sendPasswordResetEmail(FB.auth,email);};
+  var send=function(token){return fetch(AUTHMAIL_URL,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},token?{Authorization:'Bearer '+token}:{}),body:JSON.stringify({kind:kind,email:email||''})})
+    .then(function(r){return r.json().catch(function(){return {};}).then(function(j){if(r.status===429)throw {wait:true};if(!r.ok||!j.ok)throw {server:true};return j;});});};
+  return (kind==='verify'?user.getIdToken():Promise.resolve(null)).then(send).catch(function(e){if(e&&e.wait)throw e;return fallback();});
 }
 
 /* ---------- live data ---------- */

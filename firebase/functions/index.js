@@ -452,3 +452,70 @@ async function remind(kind) {
 exports.remindWeekend = onSchedule({schedule: "0 15 * * 5", timeZone: TZ, secrets: PUSH_SECRETS, retryCount: 0}, () => remind("weekend"));
 // Every evening 6 PM: anyone whose turn starts tomorrow. Not Fridays: the 3 PM reminder already covered Saturday.
 exports.remindTomorrow = onSchedule({schedule: "0 18 * * 0-4,6", timeZone: TZ, secrets: PUSH_SECRETS, retryCount: 0}, () => remind("tomorrow"));
+
+/* ---------- Sign-up confirmation and password-reset emails ----------
+   Firebase's own emails come from noreply@afm-oncall.firebaseapp.com, which company mail filters
+   often quarantine. These go out through the same Gmail sender as the rest of the app's emails.
+   POST {kind:"verify"} with "Authorization: Bearer <ID token>", or {kind:"reset", email}. */
+const SITE = "https://camiloara96.github.io/oncall/";
+const AUTH_MAX_PER_HOUR = 4;
+async function authMailAllowed(key) {
+  const ref = db.doc("authmail/" + key.replace(/[^a-z0-9@._-]/gi, "_"));
+  return db.runTransaction(async (t) => {
+    const s = await t.get(ref), now = Date.now();
+    const recent = ((s.exists && s.get("at")) || []).filter((x) => now - x < 3600e3);
+    if (recent.length >= AUTH_MAX_PER_HOUR) return false;
+    recent.push(now);
+    t.set(ref, {at: recent});
+    return true;
+  });
+}
+function authMailHtml(title, intro, button, link, outro) {
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;"}[c]));
+  return `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#14213d">
+<h2 style="margin:0 0 12px">${esc(title)}</h2><p style="font-size:16px;line-height:1.45">${esc(intro)}</p>
+<p style="margin:24px 0"><a href="${esc(link)}" style="background:#1d5fbf;color:#fff;text-decoration:none;padding:14px 22px;border-radius:10px;font-weight:600;display:inline-block">${esc(button)}</a></p>
+<p style="font-size:13px;color:#667">${esc(outro)}</p>
+<p style="font-size:12px;color:#889;word-break:break-all">If the button doesn't work, copy this link into your browser:<br>${esc(link)}</p></div>`;
+}
+exports.authMail = onRequest({secrets: [SMTP_PASSWORD], timeoutSeconds: 30, cors: ["https://camiloara96.github.io", /^capacitor:\/\//, /^http:\/\/localhost/]}, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (req.method !== "POST") return res.status(405).json({ok: false});
+  const kind = req.body && req.body.kind;
+  try {
+    if (kind === "verify") {
+      const m = /^Bearer (.+)$/.exec(req.get("Authorization") || "");
+      if (!m) return res.status(401).json({ok: false, error: "signin"});
+      const tok = await admin.auth().verifyIdToken(m[1]);
+      const user = await admin.auth().getUser(tok.uid);
+      const email = addr(user.email);
+      if (!email || !email.endsWith("@" + DOMAIN)) return res.status(400).json({ok: false, error: "domain"});
+      if (user.emailVerified) return res.json({ok: true, already: true});
+      if (!(await authMailAllowed("v_" + tok.uid))) return res.status(429).json({ok: false, error: "wait"});
+      const link = await admin.auth().generateEmailVerificationLink(email, {url: SITE});
+      await mailer().sendMail({from: {name: "AFM On-Call", address: SENDER}, to: email, subject: "Confirm your email for AFM On-Call",
+        text: "Hi" + (user.displayName ? " " + user.displayName : "") + ",\n\nTap this link to confirm your email for AFM On-Call:\n" + link + "\n\nThen go back to the app. If you didn't sign up, you can ignore this email.",
+        html: authMailHtml("Confirm your email", "Tap the button to confirm your email for AFM On-Call, then go back to the app.", "Confirm my email", link, "If you didn't sign up, you can ignore this email.")});
+      logger.info("verify email sent", {uid: tok.uid});
+      return res.json({ok: true});
+    }
+    if (kind === "reset") {
+      const email = addr(req.body.email);
+      if (!email || !email.endsWith("@" + DOMAIN)) return res.status(400).json({ok: false, error: "domain"});
+      if (!(await authMailAllowed("r_" + email))) return res.status(429).json({ok: false, error: "wait"});
+      let link = null;
+      try { link = await admin.auth().generatePasswordResetLink(email, {url: SITE}); } catch (e) { if (e.code !== "auth/user-not-found" && e.code !== "auth/email-not-found") throw e; }
+      if (link) {
+        await mailer().sendMail({from: {name: "AFM On-Call", address: SENDER}, to: email, subject: "Reset your AFM On-Call password",
+          text: "Tap this link to choose a new password for AFM On-Call:\n" + link + "\n\nIf you didn't ask for this, you can ignore this email.",
+          html: authMailHtml("Reset your password", "Tap the button to choose a new password for AFM On-Call.", "Choose a new password", link, "If you didn't ask for this, you can ignore this email.")});
+      }
+      logger.info("reset email", {sent: !!link});
+      return res.json({ok: true});   // same answer either way, so nobody can probe which emails have accounts
+    }
+    return res.status(400).json({ok: false});
+  } catch (e) {
+    logger.error("authMail failed", {kind, err: String(e && e.message || e)});
+    return res.status(500).json({ok: false, error: "server"});
+  }
+});
