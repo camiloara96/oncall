@@ -243,6 +243,7 @@ details[open]>summary::after{transform:rotate(180deg)}
 .nm-row .rtag{position:absolute;right:6px;top:50%;transform:translateY(-50%);pointer-events:none;max-width:88px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nm-row .rsel{pointer-events:auto;max-width:120px;border:0;-webkit-appearance:none;appearance:none;cursor:pointer;padding-right:18px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 10px) 50%,calc(100% - 6px) 50%;background-size:4px 4px,4px 4px;background-repeat:no-repeat;background-color:hsl(var(--h) var(--chip-s) calc(var(--chip-l) + var(--t,1) * var(--tone-step)))}
 .nm-row.has-sel input{padding-right:132px}
+html:not(.desk) .nm-row .rsel{right:0;top:0;bottom:0;transform:none;height:auto;min-height:0;border-radius:0 9px 9px 0;max-width:128px}
 .rtag{flex:none;font:600 11.5px/1.15 var(--font-body);text-transform:uppercase;letter-spacing:.05em;padding:5px 8px;border-radius:7px;background:hsl(var(--h) var(--chip-s) calc(var(--chip-l) + var(--t,1) * var(--tone-step)));color:hsl(var(--h) var(--chip-ts) var(--chip-tl));max-width:44%;text-align:center}
 .rtag[hidden]{display:none}
 /* calendar months */
