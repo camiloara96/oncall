@@ -136,6 +136,7 @@ details[open] summary{margin-bottom:10px}
 
 #dock{position:sticky;bottom:12px;display:flex;flex-direction:column;gap:8px;z-index:5}
 #dock:empty{display:none}
+.saverow{margin:-6px 0 14px}.saverow .acts{display:flex;gap:8px;flex-wrap:wrap}.saverow .btn.primary{flex:1 1 160px}.saverow[hidden]{display:none}
 .toast{align-self:center;background:var(--ink);color:var(--surface);border-radius:10px;padding:10px 14px;font-size:14.5px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:100%}
 .savebar{background:var(--bar-bg);color:var(--bar-ink);border:1px solid var(--bar-line);border-radius:14px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .savebar .msg{font-weight:600;flex:1 1 140px}
@@ -234,6 +235,8 @@ details[open]>summary::after{transform:rotate(180deg)}
 .nm-row input{width:100%}
 .nm-row.has-tag input{padding-right:96px}
 .nm-row .rtag{position:absolute;right:6px;top:50%;transform:translateY(-50%);pointer-events:none;max-width:88px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm-row .rsel{pointer-events:auto;max-width:120px;border:0;-webkit-appearance:none;appearance:none;cursor:pointer;padding-right:18px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 10px) 50%,calc(100% - 6px) 50%;background-size:4px 4px,4px 4px;background-repeat:no-repeat;background-color:hsl(var(--h) var(--chip-s) calc(var(--chip-l) + var(--t,1) * var(--tone-step)))}
+.nm-row.has-sel input{padding-right:132px}
 .rtag{flex:none;font:600 11.5px/1.15 var(--font-body);text-transform:uppercase;letter-spacing:.05em;padding:5px 8px;border-radius:7px;background:hsl(var(--h) var(--chip-s) calc(var(--chip-l) + var(--t,1) * var(--tone-step)));color:hsl(var(--h) var(--chip-ts) var(--chip-tl));max-width:44%;text-align:center}
 .rtag[hidden]{display:none}
 /* calendar months */
@@ -742,7 +745,7 @@ var HUES=[210,28,150,285,350,185,95,320];
 var PAIR_HUES=[0,28,48,90,140,168,190,212,236,262,290,330];
 function palOf(name){var h=0;String(name||'').split('').forEach(function(c){h=(h*31+c.charCodeAt(0))>>>0;});return h%PAIR_HUES.length;}
 function colorize(st){var per=st.perWeek===2?2:1,n=PAIR_HUES.length;if(typeof st.pal!=='number'||st.pal<0||st.pal>=n||st.pal%1)st.pal=palOf(st.area);
-  st.techs.forEach(function(t,i){t.h=PAIR_HUES[(st.pal+Math.floor(i/per)*5)%n];t.tone=per===2?i%2:1;});}
+  var fx=fixedMode(st);st.techs.forEach(function(t,i){t.h=PAIR_HUES[(st.pal+(fx?i*5:Math.floor(i/per)*5))%n];t.tone=per===2&&!fx?i%2:1;});}
 function pad(n){return String(n).padStart(2,'0');}
 function D(iso){var p=iso.split('-');return new Date(Date.UTC(+p[0],+p[1]-1,+p[2]));}
 function ISO(d){return d.toISOString().slice(0,10);}
@@ -793,7 +796,7 @@ function migrate(st){
   st.weekStart=1; /* All Florida Mechanical: weeks always run Monday to Sunday */
   st.perWeek=st.perWeek===2?2:1;
   if(!Array.isArray(st.techs))st.techs=[];
-  st.techs.forEach(function(t,i){if(typeof t.name!=='string')t.name='';if(typeof t.email!=='string')t.email='';if(typeof t.h!=='number')t.h=HUES[i%HUES.length];if(!t.id)t.id='t'+i;});
+  st.techs.forEach(function(t,i){if(typeof t.name!=='string')t.name='';if(typeof t.email!=='string')t.email='';if(typeof t.h!=='number')t.h=HUES[i%HUES.length];if(!t.id)t.id='t'+i;if(t.slot!==0&&t.slot!==1)delete t.slot;});
   colorize(st);
   ['area','supervisor'].forEach(function(k){if(typeof st[k]!=='string')st[k]='';});
   /* Two on call: either Primary/Backup or two areas ('none' from older drafts becomes Primary/Backup). */
@@ -820,6 +823,31 @@ function migrate(st){
   return st;
 }
 function rolesOn(st){return st.perWeek===2&&st.roleMode!=='none';}
+/* With 2 on call, a tech can be kept in one role/area (t.slot 0 or 1) instead of alternating. */
+function fixedMode(st){return st.perWeek===2&&st.techs.some(function(t){return t.slot===0||t.slot===1;});}
+/* Fixed-role rotation: each week, each role goes to whoever allowed in it has waited longest
+   (list order breaks ties). Fixed techs rotate inside their own role, so uneven groups work;
+   alternates fill either role. Returns base picks for nWeeks weeks after rotOffset. */
+function fixedBase(st,ids,nWeeks){
+  var off=st.rotOffset||0,last={},cnt={},slotOf={},out=[];
+  st.techs.forEach(function(t){slotOf[t.id]=(t.slot===0||t.slot===1)?t.slot:-1;});
+  ids.forEach(function(id,i){last[id]=i-1e6;cnt[id]=[0,0];});
+  for(var w=0;w<off+nWeeks;w++){
+    var b=[null,null],order=w%2?[1,0]:[0,1];
+    order.forEach(function(s){
+      var best=null;
+      ids.forEach(function(id){
+        if(b.indexOf(id)>=0)return;var sl=slotOf[id];if(sl!==-1&&sl!==s)return;
+        if(best===null||last[id]<last[best]||(last[id]===last[best]&&cnt[id][s]<cnt[best][s]))best=id;
+      });
+      if(best!==null){b[s]=best;last[best]=w;cnt[best][s]++;}
+    });
+    if(w>=off)out.push(b.filter(function(x){return x!==null;}));
+  }
+  return out;
+}
+/* Roles nobody can fill (every tech fixed to the other one). */
+function emptyRoles(st){if(!fixedMode(st))return [];var c=[0,0,0];st.techs.forEach(function(t){c[t.slot===0?0:t.slot===1?1:2]++;});return [0,1].filter(function(s){return !c[s]&&!c[2];});}
 function roleLabel(st,s){
   if(!rolesOn(st)||s<0)return '';
   if(s>=2)return 'Extra';
@@ -832,9 +860,10 @@ function compute(st){
   if(!weeks.length)weeks.push(first);
   var lastDay=addDays(weeks[weeks.length-1],6);
   var ids=st.techs.map(function(t){return t.id;}),n=ids.length,per=st.perWeek;
-  var base=[],assign=[];
+  var base=[],assign=[],fb=fixedMode(st)?fixedBase(st,ids,weeks.length):null;
   weeks.forEach(function(wk,i){
     var b=[];
+    if(fb){b=fb[i];base.push(b);var ov0=st.overrides[wk];assign.push(ov0?ov0.filter(function(id){return ids.indexOf(id)>=0;}):b);return;}
     var oi=i+(st.rotOffset||0);/* rotOffset: a new year's schedule picks up the rotation where the last one ended */
     for(var s=0;s<per&&n;s++){var id=ids[(oi*per+s)%n];if(b.indexOf(id)<0)b.push(id);}
     /* Trade roles each time around: the second pass through the list flips who is first. */
@@ -1039,7 +1068,8 @@ function diffSummary(a,b){
     if(x!==y)cv.push(y?y+' ('+fRange(wk,addDays(wk,6))+')':'Removed the partial cover for '+fRange(wk,addDays(wk,6)));
   });
   if(cv.length)out.push(cv.length>3?cv.length+' partial covers changed':cv.join('; '));
-  var structural=added.length||removed.length||reorder||a.perWeek!==b.perWeek||a.weekStart!==b.weekStart||a.altRoles!==b.altRoles;
+  var slots=function(x){return x.techs.map(function(t){return t.id+':'+(t.slot===0||t.slot===1?t.slot:'a');}).join(',');};
+  var structural=added.length||removed.length||reorder||a.perWeek!==b.perWeek||a.weekStart!==b.weekStart||a.altRoles!==b.altRoles||slots(a)!==slots(b);
   if(diffs.length&&a.techs.length)out.push(structural||diffs.length>3?diffs.length+' week'+(diffs.length===1?'':'s')+' changed':diffs.join('; '));
   var pa=a.approval,pb=b.approval;
   if(pa.status!==pb.status)out.push(pb.status==='proposed'?'Sent the proposal to the technicians':pb.status==='confirmed'?'Confirmed the schedule':'Moved back to draft');
@@ -2851,7 +2881,7 @@ function openArea(id){
 function adopt(r){state=prepArea(r);savedJSON=JSON.stringify(state);baseRev=r.rev||0;ui.conflict=null;hist=[];lastKey=null;lsSet(draftKey(route.id),null);}
 function mountArea(){
   mount('area:'+route.id+':'+SB.current+':'+(ro()?'r':'w'),'<header class="top"><button class="back" id="back" data-act="home">‹ Home</button><h1 id="area-title"></h1><p class="sub" id="rangeLine"></p></header><div id="tabbar"></div><div id="notice"></div>'+
-    '<section class="card" id="details" aria-label="Area"></section><section class="card" id="crew" aria-label="Crew and rotation"></section><section class="card" id="cal" aria-label="Calendar"></section><section class="card" id="hol" aria-label="Holidays"></section>'+
+    '<section class="card" id="details" aria-label="Area"></section><section class="card" id="crew" aria-label="Crew and rotation"></section><div class="saverow" id="sv-crew" hidden></div><section class="card" id="cal" aria-label="Calendar"></section><div class="saverow" id="sv-cal" hidden></div><section class="card" id="hol" aria-label="Holidays"></section><div class="saverow" id="sv-hol" hidden></div>'+
     (ro()?'':'<section class="card" id="send" aria-label="Emails to the techs"><h2>Emails to the techs</h2><div id="send-flow"></div></section>')+'<div id="danger"></div><div id="dock"></div>');
   tbHeight();var LO=ownLink(),LC=crewLink();renderTabs(LO&&LO.id===route.id?'myarea':LC&&LC.id===route.id?'myarea':'otherarea');
 }
@@ -2891,7 +2921,7 @@ function renderSummary(){
     if(bad)todo.push({t:bad+' week'+(bad===1?' has':'s have')+' the wrong number of techs',warn:1});
     if(av.status!=='confirmed')todo.push({t:'Schedule not confirmed yet: '+statusWords(av,state.techs.length)});
     if(ups.length)todo.push({t:ups.length+' tech'+(ups.length===1?' hasn’t':'s haven’t')+' been sent their latest weeks'});}
-  var n=state.techs.length,per=state.perWeek,grouped=n>0&&n%per===0,rows=[];
+  var n=state.techs.length,per=state.perWeek,grouped=n>0&&n%per===0&&!fixedMode(state),rows=[];
   if(grouped){for(var i=0;i<n;i+=per){var g=state.techs.slice(i,i+per);
     rows.push('<li><span class="pos" style="--h:'+g[0].h+tv(g[0])+'">Wk '+(i/per+1)+'</span><span class="cs-names">'+g.map(function(t,k){var r=rolesOn(state)?roleLabel(state,k):'';return '<span class="cs-n">'+esc(dispName(t)||'Unnamed')+(r?' <i>'+esc(r)+'</i>':'')+'</span>';}).join('')+'</span></li>');}}
   else rows=state.techs.map(function(t,i){return '<li><span class="pos" style="--h:'+t.h+tv(t)+'">#'+(i+1)+'</span><span class="cs-names"><span class="cs-n">'+esc(dispName(t)||'Unnamed')+'</span></span></li>';});
@@ -2907,7 +2937,7 @@ function renderDetailsMeta(){
   el.textContent='Last saved by '+userName(r.updatedBy)+' · '+fWhen(r.updatedAt);
 }
 /* Spots in the rotation: "Wk 2 · Backup" (or the area name). */
-function slotName(st,i){var per=st.perWeek,n=st.techs.length,grouped=n>0&&n%per===0;
+function slotName(st,i){var per=st.perWeek,n=st.techs.length,grouped=n>0&&n%per===0&&!fixedMode(st);
   if(!grouped)return '#'+(i+1);var w='Wk '+(Math.floor(i/per)+1);return per===2?w+' · '+roleLabel(st,i%per):w;}
 function sheetSlot(){
   var sh=ui.sheet,i=state.techs.findIndex(function(t){return t.id===sh.id;});if(i<0)return '';var t=state.techs[i];
@@ -2917,7 +2947,7 @@ function sheetSlot(){
     '</ul><button class="btn" id="sheet-done" data-act="close">Cancel</button>';
 }
 function renderCrew(){
-  var n=state.techs.length,per=state.perWeek,grouped=n>0&&n%per===0;
+  var n=state.techs.length,per=state.perWeek,grouped=n>0&&n%per===0&&!fixedMode(state);
   if(ro()){
     $('crew').innerHTML='<h2>Crew and rotation</h2><ol class="rot rot2">'+state.techs.map(function(t,i){
       return '<li class="tech-ro"><span class="pos" style="--h:'+t.h+tv(t)+'">'+(grouped?'Wk '+(Math.floor(i/per)+1):'#'+(i+1))+'</span>'+chip(t.id)+'<span class="rtag" id="rtag-'+t.id+'" style="--h:'+t.h+tv(t)+'"></span></li>';
@@ -2927,7 +2957,7 @@ function renderCrew(){
   var rows=state.techs.map(function(t,i){
     var pos=grouped?'Wk '+(Math.floor(i/per)+1):'#'+(i+1),nm=esc(t.name.trim()||'technician');
     return '<li class="tech"><button class="pos pos-btn" id="slot-'+t.id+'" data-act="slotpick" data-id="'+t.id+'" style="--h:'+t.h+tv(t)+'" aria-label="'+nm+' is '+esc(slotName(state,i))+'. Move to another spot">'+pos+'<span aria-hidden="true">▾</span></button>'+
-      '<div class="fields"><div class="nm-row"><input id="name-'+t.id+'" data-f="name" data-id="'+t.id+'" value="'+esc(t.name)+'" placeholder="Technician name" aria-label="Technician name" autocomplete="off"><span class="rtag" id="rtag-'+t.id+'" style="--h:'+t.h+tv(t)+'"></span></div>'+
+      '<div class="fields"><div class="nm-row'+(per===2?' has-sel':'')+'"><input id="name-'+t.id+'" data-f="name" data-id="'+t.id+'" value="'+esc(t.name)+'" placeholder="Technician name" aria-label="Technician name" autocomplete="off">'+(per===2?roleSel(t):'<span class="rtag" id="rtag-'+t.id+'" style="--h:'+t.h+tv(t)+'"></span>')+'</div>'+
       '<div class="ep"><input id="email-'+t.id+'" type="email" inputmode="email" data-f="email" data-id="'+t.id+'" value="'+esc(t.email)+'" placeholder="Email" aria-label="Email for '+nm+'" autocomplete="off" autocapitalize="off" spellcheck="false">'+
       '<input id="phone-'+t.id+'" type="tel" inputmode="tel" data-f="phone" data-id="'+t.id+'" value="'+esc(t.phone||'')+'" placeholder="Phone" aria-label="Phone for '+nm+'" autocomplete="off"></div></div>'+
       '<div class="rowbtns"><button class="ib del" id="del-'+t.id+'" data-act="del" data-id="'+t.id+'" aria-label="Remove '+nm+'">✕</button></div></li>';
@@ -2938,7 +2968,9 @@ function renderCrew(){
     roles='';
     if(rm==='area')roles+='<div class="grid2"><label class="fld" for="rn-0">First area<input id="rn-0" data-f="rolename" data-s="0" value="'+esc(state.roleNames[0])+'" placeholder="e.g. North" autocomplete="off"></label>'+
       '<label class="fld" for="rn-1">Second area<input id="rn-1" data-f="rolename" data-s="1" value="'+esc(state.roleNames[1])+'" placeholder="e.g. South" autocomplete="off"></label></div>';
-    if(n%2===0&&n>0)roles+='<label class="check" for="altroles"><input type="checkbox" id="altroles" data-f="altroles"'+(state.altRoles?' checked':'')+'>Trade roles every time around the rotation</label>';
+    var er=emptyRoles(state);
+    if(er.length)roles+='<p class="imbalance">No one can be '+esc(roleLabel(state,er[0]))+'. Set someone to '+esc(roleLabel(state,er[0]))+' or Alternates.</p>';
+    if(n%2===0&&n>0&&!fixedMode(state))roles+='<label class="check" for="altroles"><input type="checkbox" id="altroles" data-f="altroles"'+(state.altRoles?' checked':'')+'>Trade roles every time around the rotation</label>';
   }
   $('crew').innerHTML='<h2>Crew and rotation</h2>'+
     '<p class="setup-h" id="setup-h">Techs on call each week</p><div class="setup-row">'+
@@ -2961,9 +2993,13 @@ function foldCrew(){
   el.innerHTML='<details class="fold" id="crewfold"'+(ui.crewOpen?' open':'')+'><summary><span class="fold-t"><span class="fold-h">Crew and rotation</span><span class="fold-s">'+esc(sum)+(av.status==='confirmed'?' · Schedule confirmed':'')+'</span></span></summary><div class="fold-body">'+
     (av.status==='confirmed'&&!ro()?'<p class="notice">The schedule is confirmed. Changing the crew or rotation changes the weeks, and the techs will need an update.</p>':'')+inner+'</div></details>';
 }
+/* With 2 on call: keep a tech in one role/area, or let them alternate. */
+function roleSel(t){var v=t.slot===0||t.slot===1?String(t.slot):'alt',nm=esc(t.name.trim()||'technician');
+  return '<select class="rtag rsel" id="rsel-'+t.id+'" data-f="tslot" data-id="'+t.id+'" style="--h:'+t.h+tv(t)+'" aria-label="Role for '+nm+'">'+
+    [['alt','Alternates'],['0',roleLabel(state,0)],['1',roleLabel(state,1)]].map(function(o){return '<option value="'+o[0]+'"'+(v===o[0]?' selected':'')+'>'+esc(o[1])+'</option>';}).join('')+'</select>';}
 function renderCadence(){
   var el=$('cadence');if(el)el.textContent=cadence(state.techs.length,state.perWeek);
-  state.techs.forEach(function(t){var el=$('rtag-'+t.id);if(!el)return;var r=baseRole(t.id);el.textContent=r;el.title=r;el.hidden=!r;if(el.parentNode.classList.contains('nm-row'))el.parentNode.classList.toggle('has-tag',!!r);});
+  state.techs.forEach(function(t){var el=$('rtag-'+t.id);if(!el||el.tagName==='SELECT')return;var r=baseRole(t.id);el.textContent=r;el.title=r;el.hidden=!r;if(el.parentNode.classList.contains('nm-row'))el.parentNode.classList.toggle('has-tag',!!r);});
 }
 /* The role a tech has in the rotation (before hand changes): Primary, Backup, an area name, or Alternates. */
 function baseRole(id){
@@ -3119,19 +3155,19 @@ function renderDock(){
   var d=$('dock');if(!d)return;
   var html='';
   if(ui.toast)html+='<div class="toast" role="status">'+esc(ui.toast)+'</div>';
-  if(route.view==='area'&&state&&!ro()){
-    var dirty=isDirty();
-    if(ui.conflict){
-      html+='<div class="savebar conflict"><span class="msg">'+(ui.conflict.draft?'This area changed since your unsaved edits on this device. ':esc(userName(ui.conflict.by))+' saved this area '+esc(fWhen(ui.conflict.at))+'. ')+'Load theirs drops your edits. Keep mine, then Save, replaces theirs.</span>'+
-        '<button class="btn sm" id="loadtheirs" data-act="loadtheirs">Load theirs</button><button class="btn sm primary" id="keepmine" data-act="keepmine">Keep mine</button></div>';
-    }else if(dirty||hist.length){
-      html+='<div class="savebar"><span class="msg">'+(dirty?'Unsaved changes':'Saved')+'</span>'+
-        (hist.length?'<button class="btn sm" id="undo" data-act="undo">Undo</button>':'')+
-        (dirty?'<button class="btn sm" id="discard" data-act="discard">Discard</button>':'')+
-        '<button class="btn sm primary" id="save" data-act="save"'+(dirty&&!ui.saving?'':' disabled')+'>'+(ui.saving?'Saving…':'Save')+'</button></div>';
-    }
-  }
   d.innerHTML=html;
+  /* No sticky save bar: when there are edits, a Save button sits at the end of the sections. */
+  ['crew','cal','hol'].forEach(function(k){
+    var el=$('sv-'+k);if(!el)return;var h='';
+    if(route.view==='area'&&state&&!ro()){
+      if(ui.conflict)h='<p class="notice">'+(ui.conflict.draft?'This area changed since your unsaved edits on this device. ':esc(userName(ui.conflict.by))+' saved this area '+esc(fWhen(ui.conflict.at))+'. ')+'Load theirs drops your edits. Keep mine, then Save, replaces theirs.</p>'+
+        '<div class="acts"><button class="btn" id="loadtheirs-'+k+'" data-act="loadtheirs">Load theirs</button><button class="btn primary" id="keepmine-'+k+'" data-act="keepmine">Keep mine</button></div>';
+      else if(isDirty())h='<div class="acts"><button class="btn primary" id="save-'+k+'" data-act="save"'+(ui.saving?' disabled':'')+'>'+(ui.saving?'Saving…':'Save changes')+'</button>'+
+        (hist.length?'<button class="btn" id="undo-'+k+'" data-act="undo">Undo</button>':'')+
+        '<button class="btn" id="discard-'+k+'" data-act="discard">Discard</button></div>';
+    }
+    el.innerHTML=h;el.hidden=!h;
+  });
 }
 
 /* ---------- sheets ---------- */
@@ -3680,7 +3716,10 @@ function newTech(st){
   var h=HUES[st.techs.length%HUES.length];
   for(var i=0;i<HUES.length;i++)if(!used[HUES[i]]){h=HUES[i];break;}
   var id='t'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
-  st.techs.push({id:id,name:'',email:'',h:h});
+  var nt={id:id,name:'',email:'',h:h};
+  if(st.perWeek===2&&(fixedMode(st)||(st.roleMode==='area'&&!st.techs.length))){
+    var c=[0,0];st.techs.forEach(function(t){if(t.slot===0||t.slot===1)c[t.slot]++;});nt.slot=c[1]<c[0]?1:0;}
+  st.techs.push(nt);
   return id;
 }
 function newAreaState(){
@@ -4139,6 +4178,7 @@ document.addEventListener('change',function(e){
     renderAll();if(had)toast('Week start changed. Hand-made swaps were cleared because the weeks moved.');return;
   }
   if(f==='altroles'){mutate(function(st){st.altRoles=el.checked;});renderAll();return;}
+  if(f==='tslot'){var tid=el.getAttribute('data-id'),v=el.value;mutate(function(st){st.techs.forEach(function(t){if(t.id!==tid)return;if(v==='alt')delete t.slot;else t.slot=+v;});colorize(st);});renderAll();return;}
   if(f==='hol'){var k=el.getAttribute('data-k');mutate(function(st){st.hol[k]=el.checked;});ui.holOpen=true;renderAll();return;}
   if(f==='slot'&&ui.sheet&&ui.sheet.type==='week'){
     var s=+el.getAttribute('data-s'),i=ui.sheet.i,wk=m.weeks[i],val=el.value;
