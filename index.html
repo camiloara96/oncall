@@ -3319,7 +3319,7 @@ function renderSummary(){
   var n=state.techs.length,per=state.perWeek,grouped=n>0&&n%per===0&&!fixedMode(state),rows=[];
   if(grouped){for(var i=0;i<n;i+=per){var g=state.techs.slice(i,i+per);
     rows.push('<li><span class="pos" style="--h:'+g[0].h+tv(g[0])+'">Wk '+(i/per+1)+'</span><span class="cs-names">'+g.map(function(t,k){var r=rolesOn(state)?roleLabel(state,k):'';return '<span class="cs-n">'+esc(dispName(t)||'Unnamed')+(r?' <i>'+esc(r)+'</i>':'')+'</span>';}).join('')+'</span></li>');}}
-  else rows=state.techs.map(function(t,i){return '<li><span class="pos" style="--h:'+t.h+tv(t)+'">#'+(i+1)+'</span><span class="cs-names"><span class="cs-n">'+esc(dispName(t)||'Unnamed')+'</span></span></li>';});
+  else rows=state.techs.map(function(t,i){var rl=fixedMode(state)?(t.slot===0||t.slot===1?roleLabel(state,t.slot):'Alternates'):'';return '<li><span class="pos" style="--h:'+t.h+tv(t)+'">#'+rotNo(state,i)+'</span><span class="cs-names"><span class="cs-n">'+esc(dispName(t)||'Unnamed')+(rl?' <i>'+esc(rl)+'</i>':'')+'</span></span></li>';});
   var owner=a&&SB.users[a.owner];
   d.innerHTML='<h2>Summary</h2>'+nowBlocks(state,m)+
     (next?'<p class="mine-next">Next holiday: <strong>'+esc(next.name)+'</strong>, '+fDay(next.date)+' · '+esc(m.assign[next.week].length?namesOf(state,m.assign[next.week]):'no one')+'</p>':'')+
@@ -3333,7 +3333,7 @@ function renderDetailsMeta(){
 }
 /* Spots in the rotation: "Wk 2 · Backup" (or the area name). */
 function slotName(st,i){var per=st.perWeek,n=st.techs.length,grouped=n>0&&n%per===0&&!fixedMode(st);
-  if(!grouped)return '#'+(i+1);var w='Wk '+(Math.floor(i/per)+1);return per===2?w+' · '+roleLabel(st,i%per):w;}
+  if(!grouped){var t0=st.techs[i];return '#'+rotNo(st,i)+(fixedMode(st)?' · '+(t0.slot===0||t0.slot===1?roleLabel(st,t0.slot):'Alternates'):'');}var w='Wk '+(Math.floor(i/per)+1);return per===2?w+' · '+roleLabel(st,i%per):w;}
 function sheetSlot(){
   var sh=ui.sheet,i=state.techs.findIndex(function(t){return t.id===sh.id;});if(i<0)return '';var t=state.techs[i];
   return '<h3 id="sheet-title">Move '+esc(dispName(t))+'</h3><p class="hint">Now: '+esc(slotName(state,i))+'. Pick a spot; whoever is there trades places.</p><ul class="slot-list">'+
@@ -3345,12 +3345,12 @@ function renderCrew(){
   var n=state.techs.length,per=state.perWeek,grouped=n>0&&n%per===0&&!fixedMode(state);
   if(ro()){
     $('crew').innerHTML='<h2>Crew and rotation</h2><ol class="rot rot2">'+state.techs.map(function(t,i){
-      return '<li class="tech-ro"><span class="pos" style="--h:'+t.h+tv(t)+'">'+(grouped?'Wk '+(Math.floor(i/per)+1):'#'+(i+1))+'</span>'+chip(t.id)+'<span class="rtag" id="rtag-'+t.id+'" style="--h:'+t.h+tv(t)+'"></span></li>';
+      return '<li class="tech-ro"><span class="pos" style="--h:'+t.h+tv(t)+'">'+(grouped?'Wk '+(Math.floor(i/per)+1):'#'+rotNo(state,i))+'</span>'+chip(t.id)+'<span class="rtag" id="rtag-'+t.id+'" style="--h:'+t.h+tv(t)+'"></span></li>';
     }).join('')+'</ol>';
     foldCrew();renderCadence();return;
   }
   var rows=state.techs.map(function(t,i){
-    var pos=grouped?'Wk '+(Math.floor(i/per)+1):'#'+(i+1),nm=esc(t.name.trim()||'technician');
+    var pos=grouped?'Wk '+(Math.floor(i/per)+1):'#'+rotNo(state,i),nm=esc(t.name.trim()||'technician');
     return '<li class="tech"><button class="pos pos-btn" id="slot-'+t.id+'" data-act="slotpick" data-id="'+t.id+'" style="--h:'+t.h+tv(t)+'" aria-label="'+nm+' is '+esc(slotName(state,i))+'. Move to another spot">'+pos+'<span aria-hidden="true">▾</span></button>'+
       '<div class="fields"><div class="nm-row'+(per===2?' has-sel':'')+'"><input id="name-'+t.id+'" data-f="name" data-id="'+t.id+'" value="'+esc(t.name)+'" placeholder="Technician name" aria-label="Technician name" autocomplete="off">'+(per===2?roleSel(t):'<span class="rtag" id="rtag-'+t.id+'" style="--h:'+t.h+tv(t)+'"></span>')+'</div>'+
       '<div class="ep"><input id="email-'+t.id+'" type="email" inputmode="email" data-f="email" data-id="'+t.id+'" value="'+esc(t.email)+'" placeholder="Email" aria-label="Email for '+nm+'" autocomplete="off" autocapitalize="off" spellcheck="false">'+
@@ -3389,6 +3389,8 @@ function foldCrew(){
     (av.status==='confirmed'&&!ro()?'<p class="notice">The schedule is confirmed. Changing the crew or rotation changes the weeks, and the techs will need an update.</p>':'')+inner+'</div></details>';
 }
 /* With 2 on call: keep a tech in one role/area, or let them alternate. */
+/* Rotation number: with fixed roles/areas each group counts from 1 (West 1,2,3 · East 1,2). */
+function rotNo(st,i){if(!fixedMode(st))return i+1;var g=function(t){return t.slot===0||t.slot===1?t.slot:'a';},k=g(st.techs[i]),n=0;for(var j=0;j<=i;j++)if(g(st.techs[j])===k)n++;return n;}
 function roleSel(t){var v=t.slot===0||t.slot===1?String(t.slot):'alt',nm=esc(t.name.trim()||'technician');
   return '<select class="rtag rsel" id="rsel-'+t.id+'" data-f="tslot" data-id="'+t.id+'" style="--h:'+t.h+tv(t)+'" aria-label="Role for '+nm+'">'+
     [['alt','Alternates'],['0',roleLabel(state,0)],['1',roleLabel(state,1)]].map(function(o){return '<option value="'+o[0]+'"'+(v===o[0]?' selected':'')+'>'+esc(o[1])+'</option>';}).join('')+'</select>';}
