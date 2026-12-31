@@ -231,6 +231,7 @@ details[open] summary{margin-bottom:10px}
 .upline{font-size:14px;color:var(--warn);font-weight:500}
 .pending-box{background:var(--warn-soft);border:1px solid var(--warn-line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
 .pending-box .t{font-weight:600;color:var(--warn)}
+.junk-tip p{margin:0}
 /* dropdown arrows on every details summary */
 details>summary{list-style:none}
 details>summary::-webkit-details-marker{display:none}
@@ -5137,11 +5138,11 @@ renderGate=function(g){
     else{var w=$('auth-wait');if(w)w.remove();}
   }else if(g==='verify'&&u){
     $('g').innerHTML='<h2>Check your email</h2><p>We sent a link to <strong>'+esc(u.email)+'</strong>. Tap it to confirm the address, then come back here.</p>'+
-      '<p class="hint">Not there? Check Spam or Junk.</p>'+
+      '<div class="pending-box junk-tip" role="note"><p class="t">Don’t see it? Check your Junk folder.</p><p>It comes from <strong>AFM On-Call</strong> (afm.oncall@gmail.com) with the subject “Confirm your email for AFM On-Call.” It can take a minute or two. If it’s in Junk, mark it <strong>Not Junk</strong> so the app’s emails reach your inbox.</p></div>'+
       '<button class="btn primary wide" id="verifynow" data-act="verifynow">I confirmed it</button>'+
       '<div class="acts"><button class="btn" id="resendlink" data-act="resendlink">Send the link again</button><button class="btn" id="signout" data-act="signout">Sign out</button></div>';
   }else if(g==='pending'&&u){
-    $('g').innerHTML='<h2>Waiting for approval</h2><p>Your '+esc((ROLE[u.want]||'Supervisor').toLowerCase())+' account is set up. An admin or manager has to approve it before you can see the schedules. This page updates by itself when they do.</p>'+
+    $('g').innerHTML='<h2>Waiting for approval</h2><p>Your '+esc((ROLE[u.want]||'Supervisor').toLowerCase())+' account is set up. A manager will approve your account soon. You can’t see the schedules until then. This page updates by itself when they do, and you can close the app in the meantime.</p>'+
       '<button class="btn" id="signout" data-act="signout">Sign out</button>';
   }
 };
