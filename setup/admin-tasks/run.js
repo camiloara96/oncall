@@ -3,7 +3,10 @@
 //  2. Make sure Apple's reviewer account exists (appreview@allfloridamechanical.com) with its own
 //     demo area that nobody else in the company sees.
 //  3. Holidays: every area uses the handbook's six paid holidays (Jan 2027).
-// Set TASKS to choose (e.g. "samples,reviewer,holidays"); the default is the latest one-time job.
+//  4. Camilo's test supervisor (testsupervisor@allfloridamechanical.com) with an empty "Test Area" and four
+//     made-up techs. Kept apart like the Apple reviewer: nobody else sees it, and it never emails or notifies anyone.
+//     Running this again starts the test over: empty area, and the walkthrough from step 1.
+// Set TASKS to choose (e.g. "samples,reviewer,holidays"); the default is the latest job that's safe to repeat.
 const admin = require("firebase-admin");
 const fs = require("fs");
 admin.initializeApp({projectId: "afm-oncall"});
@@ -88,9 +91,43 @@ async function holidays() {
   note(`Holidays: ${changed} area(s) updated, ${same} already matched.`);
 }
 
-const TASKS = (process.env.TASKS || "holidays").split(",");
+async function testSupervisor() {
+  const pw = process.env.TEST_PASSWORD || "";
+  if (pw.length < 8) { note("Test supervisor skipped: add the TEST_PASSWORD repo secret (8+ characters), then run this again."); return; }
+  const email = "testsupervisor@allfloridamechanical.com", phone = "2395550198", name = "Test Supervisor";
+  const login = {password: pw, emailVerified: true, phoneNumber: "+1" + phone, displayName: name};
+  let u;
+  try { u = await auth.getUserByEmail(email); } catch (e) { if (e.code !== "auth/user-not-found") throw e; }
+  // Never take over an account that a real person made.
+  if (u) { const d = await db.doc("users/" + u.uid).get(); if (d.exists && !d.get("test")) throw new Error(email + " belongs to a real account"); }
+  u = u ? await auth.updateUser(u.uid, {...login, disabled: false}) : await auth.createUser({email, ...login});
+  const now = new Date().toISOString(), flags = {review: true, test: true};
+  await db.doc("users/" + u.uid).set({name, email, role: "supervisor", want: "supervisor", phone, createdAt: now, ...flags});
+  // Made-up techs: no sign-in, and @sample.test addresses that can't get email.
+  for (const [i, n] of ["Alex Test", "Ben Test", "Carla Test", "Diego Test"].entries()) {
+    await db.doc("users/test-tech-" + (i + 1)).set({name: n, email: n.split(" ")[0].toLowerCase() + "@sample.test", role: "tech", want: "tech", phone: "239555018" + (i + 1), createdAt: now, ...flags});
+  }
+  // Start over: an empty area still being set up, no saved draft, no requests, no walkthrough progress.
+  const today = new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York"}).format(new Date()), d = new Date(today + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);
+  const aref = db.doc("areas/test-area"), old = await aref.get(), hol = {};
+  let rev = 1;
+  try { rev = (JSON.parse(old.get("data")).rev || 0) + 1; } catch (e) { /* first time */ }
+  ALL.forEach((k) => { hol[k] = PAID.includes(k); });
+  const s = {start: d.toISOString().slice(0, 10), end: (+today.slice(0, 4) + (today.slice(5, 7) === "12" ? 1 : 0)) + "-12-31", weekStart: 1, perWeek: 1, area: "Test Area", supervisor: name,
+    techs: [210, 28, 150, 285].map((h, i) => ({id: "t" + (i + 1), name: "", email: "", phone: "", h})), hol, custom: [], overrides: {}, covers: {}, guests: {}, setup: true, example: true};
+  await db.doc("drafts/test-area").delete();
+  const mine = await db.collection("requests").where("by", "==", u.uid).get();
+  for (const r of mine.docs) await r.ref.delete();
+  await db.doc("seen/" + u.uid).delete();
+  await aref.set({owner: u.uid, review: true, data: JSON.stringify({owner: u.uid, s, rev, createdAt: now, updatedAt: now, updatedBy: u.uid, changes: [{at: now, by: u.uid, text: "Created the Test Area."}]})});
+  note("Test supervisor ready: " + email + " (password = the TEST_PASSWORD secret). Test Area is empty again.");
+}
+
+const TASKS = (process.env.TASKS || "test").split(",");
 (async () => {
   if (TASKS.includes("samples")) await wipeSamples();
   if (TASKS.includes("reviewer")) await reviewer();
   if (TASKS.includes("holidays")) await holidays();
+  if (TASKS.includes("test")) await testSupervisor();
 })().catch((e) => { console.log("::error::" + (e && e.message || e)); process.exit(1); });

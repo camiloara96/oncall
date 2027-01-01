@@ -1,4 +1,4 @@
-name: Admin tasks (delete sample data, Apple reviewer account)
+name: Admin tasks (test supervisor)
 on:
   workflow_dispatch:
   push:
@@ -20,5 +20,6 @@ jobs:
         working-directory: setup/admin-tasks
         env:
           REVIEW_PASSWORD: ${{ secrets.REVIEW_PASSWORD }}
+          TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
           GOOGLE_CLOUD_PROJECT: afm-oncall
         run: npm install --no-audit --no-fund --silent && node run.js
