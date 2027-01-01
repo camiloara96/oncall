@@ -536,8 +536,6 @@ details.wkd>summary strong{flex:0 0 auto;font-size:15px}
 details.wkd.cur>summary strong{color:var(--accent)}
 details.wkd[open]>summary .wkd-who{display:none}
 details.wkd>.wk{margin:0 6px 6px;width:calc(100% - 12px)}
-.pos-btn{border:0;cursor:pointer;flex-direction:column;gap:1px;font:600 13px/1 var(--font-body)}
-.pos-btn span{display:block;width:8px;height:4px;margin-top:4px;font-size:0;line-height:0;color:inherit;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:0 0,4px 0;background-size:4px 4px,4px 4px;background-repeat:no-repeat}
 .slot-list{list-style:none;margin:6px 0 12px;padding:0;display:flex;flex-direction:column;gap:6px}
 .slot-row{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:500 16px/1.2 var(--font-body);text-align:left;cursor:pointer}
 .slot-row .pos{min-width:118px;height:36px;font-size:13px}
@@ -732,6 +730,56 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 @media (prefers-reduced-motion:no-preference){.btn,.ib,.wk{transition:background-color .12s,border-color .12s}}
 /* Hide Safari's Caps Lock arrow inside password boxes */
 input::-webkit-caps-lock-indicator{display:none!important;visibility:hidden;width:0}
+
+/* Private saves, Confirm schedule, and changes waiting for the techs */
+.pos-btn{border:1.5px solid hsl(var(--h) var(--chip-ts) var(--chip-tl) / .55);border-bottom-width:4px;cursor:pointer;gap:6px;padding:0 8px;min-width:52px;font:700 14px/1 var(--font-body);box-shadow:0 1px 3px rgba(16,30,45,.18)}
+.pos-btn b{font-weight:700}
+/* same arrow as the role dropdown */
+.pos-btn span{display:block;flex:none;width:8px;height:4px;margin-top:1px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:0 0,4px 0;background-size:4px 4px,4px 4px;background-repeat:no-repeat}
+.pos-btn:active{border-bottom-width:1.5px;transform:translateY(2px);box-shadow:none}
+.stack{display:flex;flex-direction:column;gap:8px}
+.saverow .stack>.btn{flex:none}
+.saverow .btn.grow{flex:1 1 120px}
+.btn.two{flex-direction:column;gap:4px;height:auto;padding:12px 14px;text-align:center}
+.btn.two small{font-size:13.5px;font-weight:500;opacity:.85}
+.keepq{align-self:center;text-align:center;min-height:44px}
+.chg-list,.issues,.ask-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.chg-list li{display:flex;flex-direction:column;gap:2px;font-size:15px;padding:9px 12px;background:var(--sunken);border:1px solid var(--line);border-radius:10px}
+.chg-list li span{color:var(--muted);font-size:14.5px;line-height:1.35}
+.issues li{padding:10px 12px;border-radius:10px;background:var(--warn-soft);border:1px solid var(--warn-line);color:var(--warn);font-size:15px;font-weight:500}
+.notice .acts{margin-top:10px}
+.notice .ask-list{margin-top:10px;align-self:stretch}
+.ask-list li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding-top:10px;border-top:1px solid var(--line)}
+.ask-w strong{display:block}
+.ask-w{flex:1 1 200px;font-size:14.5px;line-height:1.35}
+.notice+.notice{margin-top:12px}
+.sug{position:absolute;z-index:12;top:calc(100% + 5px);left:0;right:0;list-style:none;margin:0;padding:4px;display:flex;flex-direction:column;border:1px solid var(--accent);border-radius:11px;background:var(--surface);box-shadow:0 8px 24px rgba(16,30,45,.18)}
+.sug button{appearance:none;width:100%;border:0;background:none;color:var(--ink);font:400 15px/1.25 var(--font-body);text-align:left;padding:9px 10px;min-height:48px;border-radius:8px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.sug button:hover,.sug button:focus-visible{background:var(--accent-soft)}
+.sug strong{font-weight:600}
+.sug span{font-size:13.5px;color:var(--muted);overflow-wrap:anywhere}
+.need{animation:needflash 1.2s ease-out 2}
+@keyframes needflash{0%,60%{box-shadow:0 0 0 3px var(--danger)}100%{box-shadow:0 0 0 0 transparent}}
+/* Guided walkthrough */
+#tourspot{position:fixed;z-index:13;border-radius:14px;box-shadow:0 0 0 3px var(--accent),0 0 0 300vmax rgba(8,14,20,.62);pointer-events:none}
+#tour{position:fixed;z-index:15;background:var(--surface);border:1px solid var(--line);color:var(--ink);border-radius:16px;padding:14px 16px 16px;box-shadow:0 14px 40px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:7px}
+#tour h3{font:700 22px/1.1 var(--font-display);margin:0;letter-spacing:.01em}
+.tour-n{margin:0;font-size:13px;font-weight:600;color:var(--muted)}
+.tour-b{margin:0;font-size:15.5px;line-height:1.4}
+.tour-e{margin:0;color:var(--danger);font-weight:600;font-size:14.5px}
+#tour .acts{justify-content:flex-end;margin-top:5px}
+#tour .acts:empty{display:none}
+#tour .acts .btn.primary{flex:1 1 130px}
+#tour.mini .tour-b,#tour.mini .tour-n{display:none}
+#tour.mini{flex-direction:row;flex-wrap:wrap;align-items:center;padding:9px 12px}
+#tour.mini h3{flex:1 1 auto;font-size:18px}
+#tour.mini .acts{margin:0}#tour.mini #tourprev{display:none}#tour.mini .tour-e{flex-basis:100%}
+.touring .wrap{pointer-events:none}
+.touring .wrap .tour-on,.touring .back,.touring #tabbar{pointer-events:auto}
+#tour.nudge{animation:tnudge .35s}
+.desk.touring #dock{z-index:12}
+@keyframes tnudge{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){#tour.nudge{animation:none}.need{animation:none;box-shadow:0 0 0 3px var(--danger)}}
 
 /* ================= Desktop layout (html.desk) =================
    Switched on by the script in windows at least 820px wide and 521px tall: Mac app, web on a computer, iPad.
@@ -1052,7 +1100,7 @@ function migrate(st){
   if(!Array.isArray(st.custom))st.custom=[];
   if(!st.approval||typeof st.approval!=='object')st.approval={};
   var ap=st.approval;
-  if(['draft','proposed','confirmed'].indexOf(ap.status)<0)ap.status='draft';
+  if(ap.status!=='confirmed')ap.status='draft';
   if(!ap.techs||typeof ap.techs!=='object')ap.techs={};
   ['sentAt','confirmedAt','confirmedSig'].forEach(function(k){if(ap[k]===undefined)ap[k]=null;});
   return st;
@@ -1236,35 +1284,10 @@ function who(st,a){
   return a.map(function(x,s){var r=roleLabel(st,s);return nameOf(st,x)+(r?' ('+r+')':'');}).join(rolesOn(st)?', ':' & ');
 }
 
-/* ---- approval record ---- */
+/* ---- confirmed or not ---- */
 function hashStr(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);}
-/* What one technician agreed to: their weeks and role. If this changes, their approval no longer counts. */
-function sigFor(st,m,id){
-  var p=[];
-  m.weeks.forEach(function(wk,i){var x=partOf(st,m,i,id);if(x!==null)p.push(wk+':'+x);});
-  return hashStr(p.join('|'));
-}
 function sigAll(st,m){
   return hashStr(m.weeks.map(function(wk,i){return wk+'='+m.assign[i].join('+')+m.covers[i].map(function(c){return '/'+c.by+'>'+c.for+':'+c.days.join('');}).join('');}).join('|')+'#'+(rolesOn(st)?st.roleMode+'/'+st.roleNames.join('/'):''));
-}
-function approvalView(st,m){
-  var ap=st.approval,per={},ok=0,waiting=[];
-  st.techs.forEach(function(t){
-    var r=ap.techs[t.id],e='pending';
-    if(r&&r.state==='changes')e='changes';
-    else if(r&&r.state==='approved')e=(r.sig===sigFor(st,m,t.id))?'approved':'stale';
-    per[t.id]=e;
-    if(e==='approved')ok++;else waiting.push(t.id);
-  });
-  var status=ap.status;
-  if(status==='confirmed'&&ap.confirmedSig!==sigAll(st,m))status='changed';
-  return {status:status,per:per,ok:ok,all:st.techs.length>0&&ok===st.techs.length,waiting:waiting};
-}
-function statusWords(av,n){
-  if(av.status==='draft')return 'Draft';
-  if(av.status==='proposed')return av.all?'All approved':av.ok+' of '+n+' approved';
-  if(av.status==='confirmed')return 'Confirmed';
-  return 'Changed after confirming';
 }
 
 /* ---- what changed between two saved versions, in words, for the change feed ---- */
@@ -1307,17 +1330,8 @@ function diffSummary(a,b){
   var structural=added.length||removed.length||reorder||a.perWeek!==b.perWeek||a.weekStart!==b.weekStart||a.altRoles!==b.altRoles||slots(a)!==slots(b);
   if(diffs.length&&a.techs.length)out.push(structural||diffs.length>3?diffs.length+' week'+(diffs.length===1?'':'s')+' changed':diffs.join('; '));
   var pa=a.approval,pb=b.approval;
-  if(pa.status!==pb.status)out.push(pb.status==='proposed'?'Sent the proposal to the technicians':pb.status==='confirmed'?'Confirmed the schedule':'Moved back to draft');
-  else if(pb.status==='confirmed'&&pa.confirmedAt!==pb.confirmedAt)out.push('Confirmed the schedule again');
-  var ok=[],chg=[];
-  b.techs.forEach(function(t){
-    var x=pa.techs[t.id],y=pb.techs[t.id],xs=x?x.state+(x.sig||''):'',ys=y?y.state+(y.sig||''):'';
-    if(xs===ys||!y)return;
-    if(y.state==='approved')ok.push(t.name.trim()||'A technician');else if(y.state==='changes')chg.push(t.name.trim()||'A technician');
-  });
-  if(ok.length)out.push(andList(ok)+' approved');
-  if(chg.length)out.push(andList(chg)+' asked for changes');
-  if(!out.length)out.push(b.techs.some(function(t){return ida[t.id]&&ida[t.id].email!==t.email;})?'Updated email addresses':'Saved small edits');
+  if(pa.status!==pb.status&&pb.status==='confirmed')out.push('Confirmed the schedule');
+  if(!out.length)out.push(b.techs.some(function(t){return ida[t.id]&&(ida[t.id].email!==t.email||(ida[t.id].phone||'')!==(t.phone||''));})?'Updated contact info':'Saved small edits');
   var s=out.map(function(x){return x.replace(/\.+$/,'');}).join('. ')+'.';
   return s.length>400?s.slice(0,397)+'\u2026':s;
 }
@@ -1344,38 +1358,28 @@ function weekLine(st,m,i,id){
 function areaBit(st){return st.area.trim()?' for '+st.area.trim():'';}
 function runsLine(st){return 'Each week runs '+DOWL[st.weekStart]+' through '+DOWL[(st.weekStart+6)%7]+'.';}
 function signOff(st){return st.supervisor.trim()?['',st.supervisor.trim()]:[];}
-/* kind: 'proposal' asks for an APPROVE reply, 'final' announces the confirmed schedule, anything else is plain. */
+/* kind: 'final' announces the confirmed schedule to someone without an account, 'app' to someone with one, anything else is plain. */
 function textFor(st,m,id,today,kind){
   var t=techOf(st,id),idx=weeksFor(st,m,id,today);
   var L=['Hi '+(t.name.trim().split(/\s+/)[0]||'there')+',',''];
   if(!idx.length)L.push('You have no on-call weeks'+areaBit(st)+' between '+fFull(m.first)+' and '+fFull(m.lastDay)+'.');
   else{
-    L.push(kind==='proposal'?'Here are your proposed on-call weeks'+areaBit(st)+' through '+fFull(m.lastDay)+':'
-      :kind==='final'?'The on-call schedule'+areaBit(st)+' is confirmed. Your weeks through '+fFull(m.lastDay)+':'
+    L.push(kind==='final'||kind==='app'?'The on-call schedule'+areaBit(st)+' is confirmed. Your weeks through '+fFull(m.lastDay)+':'
       :'Here are your on-call weeks'+areaBit(st)+' through '+fFull(m.lastDay)+':','');
     idx.forEach(function(i){L.push(weekLine(st,m,i,id));});
     L.push('',runsLine(st));
   }
-  if(kind==='proposal')L.push('','Please reply APPROVE if these weeks work for you. If you need a change, reply with the week and I will look for a swap.');
+  if(kind==='app')L.push('','Open the On-Call app to see your weeks, trade days or ask for a change. The full schedule is attached as a PDF.');
   if(kind==='final')L.push('','Attached: the full schedule (PDF) and a calendar file with only your weeks. Open the calendar file and tap Add All. Each week then shows in your calendar as an all-day ON CALL event.');
   return L.concat(signOff(st)).join('\n');
 }
-function approvedNames(st){
-  return st.techs.filter(function(t){var r=st.approval.techs[t.id];return r&&r.state==='approved';});
-}
 function textAll(st,m,today,kind){
   var range=fFull(m.first)+' to '+fFull(m.lastDay),L=[];
-  if(kind==='proposal')L.push('Team,','','Here is the proposed on-call schedule'+areaBit(st)+', '+range+'.','');
-  else if(kind==='final'){
-    L.push('The on-call schedule'+areaBit(st)+', '+range+', is confirmed.');
-    var ok=approvedNames(st),rest=st.techs.filter(function(t){return ok.indexOf(t)<0;});
-    if(ok.length)L.push('Approved in writing by: '+ok.map(function(t){return (t.name.trim()||'Unnamed')+' ('+fShort(st.approval.techs[t.id].at)+')';}).join(', ')+'.');
-    if(rest.length)L.push('Confirmed directly with the supervisor: '+rest.map(function(t){return t.name.trim()||'Unnamed';}).join(', ')+'.');
-    L.push('');
+  if(kind==='final'){
+    L.push('The on-call schedule'+areaBit(st)+', '+range+', is confirmed.','');
   }else L.push('On-call schedule'+areaBit(st)+', '+range,'');
   weeksFor(st,m,null,today).forEach(function(i){L.push(weekLine(st,m,i,null));});
   L.push('',runsLine(st));
-  if(kind==='proposal')L.push('','Please reply to me only, not Reply All:','- Reply APPROVE if your weeks work.','- If you need a change, reply with the week and I will look for a swap.');
   if(kind==='final')L.push('','The full schedule is attached as a PDF.');
   return L.concat(signOff(st)).join('\n');
 }
@@ -1611,14 +1615,14 @@ function monthRows(weeks,i){
   var ms=monthStartIn(weeks[i]),lab=ms||(i===0?weeks[i]:null);
   return lab?{month:(MONTHS[+lab.slice(5,7)-1]+' '+lab.slice(0,4)).toUpperCase()}:null;
 }
-/* One area: every week of the range under month headings, then the agreement record. */
+/* One area: every week of the range under month headings. */
 function buildPDF(st,m,today){
-  var d=PDFDoc(612,792),M=d.M,av=approvalView(st,m),ap=st.approval;
+  var d=PDFDoc(612,792),M=d.M,ap=st.approval;
   d.text('ON-CALL SCHEDULE'+(st.area.trim()?' - '+st.area.trim().toUpperCase():''),M,d.y+18,19,true);d.y+=32;
   var sub=[fFull(m.first)+' - '+fFull(m.lastDay)];if(st.supervisor.trim())sub.push('Supervisor: '+st.supervisor.trim());sub.push(runsLine(st).replace('.',''));
   d.text(sub.join('   |   '),M,d.y+8,10,false,C_MUTED);d.y+=22;
-  if(av.status==='confirmed')d.text('CONFIRMED '+fFull(ap.confirmedAt).toUpperCase(),M,d.y+8,10.5,true,C_OK);
-  else d.text('PROPOSAL. Not confirmed yet.',M,d.y+8,10.5,true,C_WARN);
+  if(ap.status==='confirmed')d.text('CONFIRMED '+fFull(ap.confirmedAt).toUpperCase(),M,d.y+8,10.5,true,C_OK);
+  else d.text('NOT CONFIRMED YET',M,d.y+8,10.5,true,C_WARN);
   d.y+=24;
   var X1=M+150,X2=M+372,cols=[{x:M,w:150,label:'WEEK'},{x:X1,w:X2-X1,label:'ON CALL'},{x:X2,w:d.W-M-X2,label:'HOLIDAY'}],rows=[];
   m.weeks.forEach(function(wk,i){
@@ -1627,19 +1631,6 @@ function buildPDF(st,m,today){
     rows.push({cells:[{text:fShort(wk)+' - '+fShort(end)+', '+end.slice(0,4)},{text:who(st,m.assign[i])+coverNotes(st,m,i).map(function(x){return '. '+x;}).join(''),bold:true},{text:m.byWeek[i].map(function(h){return h.name;}).join(', '),color:C_WARN}]});
   });
   pdfTable(d,cols,rows);
-  d.y+=22;
-  if(!d.room(30+st.techs.length*15))d.page();
-  d.text('AGREEMENT',M,d.y+10,11,true);d.y+=22;
-  st.techs.forEach(function(t){
-    var e=av.per[t.id],r=ap.techs[t.id],conf=ap.status==='confirmed';
-    d.text(t.name.trim()||'Unnamed',M,d.y+10,10,true);
-    d.text(e==='approved'?'Approved in writing '+fFull(r.at)
-      :conf?'Confirmed directly with the supervisor'
-      :e==='changes'?'Asked for changes '+fFull(r.at)
-      :e==='stale'?'Weeks changed after approval. Needs a new OK.'
-      :'No reply recorded',M+200,d.y+10,10,false,e==='approved'?C_OK:C_MUTED);
-    d.y+=15;
-  });
   return d.finish('Generated '+fFull(today));
 }
 /* Every area side by side, one column per area, Letter landscape. list: [{st,m}] */
@@ -1669,8 +1660,8 @@ function buildTeamPDF(list,today){
   if(!d.room(40+Math.ceil(list.length/2)*17))d.page();
   d.text('SCHEDULE STATUS',M,d.y+12,12,true);d.y+=26;
   twoCol(list,function(x,xx,yy){
-    var av=approvalView(x.st,x.m),ok=av.status==='confirmed',an=x.st.area.trim()||'Unnamed area';
-    var word=ok?'Confirmed '+fFull(x.st.approval.confirmedAt):statusWords(av,x.st.techs.length)+', not confirmed yet';
+    var ok=x.st.approval.status==='confirmed',an=x.st.area.trim()||'Unnamed area';
+    var word=ok?'Confirmed '+fFull(x.st.approval.confirmedAt):'Not confirmed yet';
     d.text(pdfFit(an,150,10,true),xx,yy,10,true);d.text(pdfFit(word,CWC-170,9.5,ok),xx+160,yy,9.5,ok,ok?C_OK:C_MUTED);
   });
   /* Page 2: contents. One entry per row: bold name, dotted leader, page number on the right. Each row is a link. */
@@ -1805,83 +1796,11 @@ function cadence(n,per){
   return lead+'Each tech is on call '+times+' out of every '+cyc+' weeks.';
 }
 
-/* ---- what each tech was last emailed, and what changed since ---- */
 function weekRoles(st,m,id,today){
   var o={};
   m.weeks.forEach(function(wk,i){if(addDays(wk,6)<today)return;var x=partOf(st,m,i,id);if(x!==null)o[wk]=x;});
   return o;
 }
-function upcomingOnly(w,today){var o={};Object.keys(w||{}).forEach(function(wk){if(addDays(wk,6)>=today)o[wk]=w[wk];});return o;}
-function wkDiff(prev,cur){
-  var a=[],r=[],c=[];
-  Object.keys(cur).forEach(function(k){if(!(k in prev))a.push(k);else if(prev[k]!==cur[k])c.push(k);});
-  Object.keys(prev).forEach(function(k){if(!(k in cur))r.push(k);});
-  return {added:a.sort(),removed:r.sort(),role:c.sort()};
-}
-/* Techs whose upcoming weeks differ from what they were last sent. Only once the schedule is confirmed. */
-function pendingUpdates(st,m,today){
-  var ap=st.approval,sent=ap.sent||{},out=[];
-  if(ap.status!=='confirmed')return out;
-  st.techs.forEach(function(t){
-    var cur=weekRoles(st,m,t.id,today),prev=sent[t.id];
-    if(!prev){var ks=Object.keys(cur).sort();if(ks.length)out.push({id:t.id,name:t.name.trim()||'Unnamed',email:t.email,isNew:true,added:ks,removed:[],role:[],cur:cur});return;}
-    var d=wkDiff(upcomingOnly(prev.w,today),cur);
-    if(d.added.length||d.removed.length||d.role.length)out.push({id:t.id,name:t.name.trim()||'Unnamed',email:t.email,added:d.added,removed:d.removed,role:d.role,cur:cur});
-  });
-  Object.keys(sent).forEach(function(id){
-    if(techOf(st,id))return;
-    var w=upcomingOnly(sent[id].w,today),ks=Object.keys(w).sort();
-    if(ks.length)out.push({id:id,name:sent[id].name||'A former tech',email:sent[id].email||'',gone:true,added:[],removed:ks,role:[],cur:{}});
-  });
-  return out;
-}
-function markSent(st,ids,today){
-  var m=compute(st),ap=st.approval;if(!ap.sent)ap.sent={};
-  ids.forEach(function(id){
-    var t=techOf(st,id);
-    if(!t){delete ap.sent[id];return;}
-    ap.sent[id]={at:today,name:t.name,email:t.email,w:weekRoles(st,m,id,today)};
-  });
-}
-function wkText(wk,role){var e=addDays(wk,6);return fDay(wk)+' – '+fDay(e)+', '+e.slice(0,4)+(role?' ('+role+')':'');}
-function wkShort(wk){return fRange(wk,addDays(wk,6));}
-function upSummary(p){
-  if(p.gone)return 'Removed from the rotation';
-  if(p.isNew)return 'Hasn’t received the schedule yet';
-  var b=[];
-  if(p.added.length)b.push('added '+p.added.map(wkShort).join(', '));
-  if(p.removed.length)b.push('removed '+p.removed.map(wkShort).join(', '));
-  if(p.role.length)b.push('changed '+p.role.map(function(wk){return wkShort(wk)+(p.cur[wk]?' (now '+p.cur[wk]+')':'');}).join(', '));
-  var s=b.join('; ');return s.charAt(0).toUpperCase()+s.slice(1);
-}
-function textUpdate(st,m,p,today,o){
-  var first=(p.name||'').trim().split(/\s+/)[0]||'there',L=['Hi '+first+',',''];
-  if(p.gone){
-    L.push('You are no longer in the on-call rotation'+areaBit(st)+'.','','Please delete these ON CALL events from your calendar:');
-    p.removed.forEach(function(wk){L.push('• '+wkText(wk));});
-    return L.concat(signOff(st)).join('\n');
-  }
-  if(p.isNew)return textFor(st,m,p.id,today,'final');
-  L.push('Your on-call schedule'+areaBit(st)+' changed.','');
-  if(p.added.length){L.push('Added:');p.added.forEach(function(wk){L.push('• '+wkText(wk,p.cur[wk]));});L.push('');}
-  if(p.removed.length){L.push('Removed:');p.removed.forEach(function(wk){L.push('• '+wkText(wk));});L.push('');}
-  if(p.role.length){L.push('Changed:');p.role.forEach(function(wk){L.push('• '+wkText(wk)+(p.cur[wk]?': now '+p.cur[wk]:''));});L.push('');}
-  if(p.removed.length)L.push('Please delete the ON CALL event'+(p.removed.length===1?'':'s')+' for the removed week'+(p.removed.length===1?'':'s')+' from your calendar.');
-  if(o.ics&&p.added.length+p.role.length)L.push('The attached calendar file has your new and changed weeks. Open it and tap Add All.'+(p.role.length?' For a changed week, delete its old ON CALL event first.':''));
-  if(o.pdf)L.push('The updated full schedule is attached as a PDF.');
-  var all=Object.keys(p.cur).sort();
-  L.push('','Your on-call weeks from now on:');
-  if(all.length)all.forEach(function(wk){L.push('• '+wkText(wk,p.cur[wk]));});else L.push('None.');
-  L.push('',runsLine(st));
-  return L.concat(signOff(st)).join('\n');
-}
-function textUpdateManagers(st,ups){
-  var L=['Hi,','','The on-call schedule'+areaBit(st)+' changed:',''];
-  ups.forEach(function(p){var u=upSummary(p);L.push('\u2022 '+p.name+': '+u.charAt(0).toLowerCase()+u.slice(1));});
-  L.push('','The live schedule is in the On-Call app.');
-  return L.concat(signOff(st)).join('\n');
-}
-
 /* ================= Page: TEST VERSION of the web app =================
    What stands in for what in the real app:
      Sign up / sign in  -> Firebase Authentication (email + password; only verified @allfloridamechanical.com accounts)
@@ -1909,7 +1828,7 @@ function fWhen(ts){
 }
 
 /* ---------- test storage (stands in for Firestore) ---------- */
-var SB={db:null,base:null,ready:false,users:{},areas:{},mail:{},reqs:{},seen:{},current:lsGet(LSU)||null,q:{}};
+var SB={db:null,base:null,ready:false,users:{},areas:{},mail:{},reqs:{},seen:{},drafts:{},current:lsGet(LSU)||null,q:{}};
 var route={view:'home',id:null};
 var state=null,savedJSON='',baseRev=0,hist=[],lastKey=null,m=null,today=todayISO();
 var ui={mounted:null,sheet:null,holOpen:false,canDownload:null,saving:false,savingRev:null,conflict:null,toast:'',toastTimer:null,returnId:null,weekOff:0,authMode:null,authErr:''};
@@ -1982,7 +1901,7 @@ function chips(ids,withRoles){return ids.length?ids.map(function(id,s){return ch
 function areaName(s){return (s&&s.area&&s.area.trim())||'Unnamed area';}
 function prepArea(r){var st=migrate(clone(r.s));st.supervisor=userName(r.owner);return st;}
 function areaList(){
-  return Object.keys(SB.areas).map(function(id){return {id:id,r:SB.areas[id]};}).filter(function(x){return x.r&&x.r.s;})
+  return Object.keys(SB.areas).map(function(id){return {id:id,r:SB.areas[id]};}).filter(function(x){return x.r&&x.r.s&&(!x.r.s.setup||canEdit(x.id));})
     .sort(function(a,b){var x=areaName(a.r.s).toLowerCase(),y=areaName(b.r.s).toLowerCase();return x<y?-1:x>y?1:0;});
 }
 /* Favorite areas (office, managers, admins): stored with the person's calendar snapshot (seen/{uid}),
@@ -1997,11 +1916,7 @@ function toggleFav(id){
   var x=Object.assign({},cur,{fav:f.filter(function(a){return SB.areas[a];})});SB.seen[SB.current]=x;put('seen-'+SB.current,x).catch(storeErr);
 }
 function favStar(id,nm){var on=isFav(id);return '<button class="fav'+(on?' on':'')+'" id="fav-'+id+'" data-act="fav" data-id="'+id+'" aria-pressed="'+on+'" aria-label="'+(on?'Remove '+esc(nm)+' from favorites':'Add '+esc(nm)+' to favorites')+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg></button>';}
-function statusPill(av){
-  if(av.status==='draft')return '<span class="pill">Draft</span>';
-  if(av.status==='proposed')return av.all?'<span class="pill ok">All approved</span>':'<span class="pill wait">Waiting on approvals</span>';
-  return '<span class="pill ok">Confirmed</span>';
-}
+function statusPill(st){return phaseOf(st)==='live'?'<span class="pill ok">Confirmed</span>':'<span class="pill wait">Not confirmed</span>';}
 
 /* ---------- shell ---------- */
 $('root').innerHTML='<div id="testbar"></div><aside id="side"></aside><div class="wrap" id="wrap"></div><div id="sheet"></div>';
@@ -2200,12 +2115,9 @@ function deskTop(h1,sub,acts,below){return '<header class="top"><div class="d-tt
 function deskSave(){
   var sb=$('a-save'),cf=$('a-conf');if(!sb||!cf)return;var h='',c='';
   if(route.view==='area'&&state&&!ro()){
-    var dirty=isDirty();
     if(ui.conflict)c='<p>'+(ui.conflict.draft?'This area changed since your unsaved edits on this computer. ':esc(userName(ui.conflict.by))+' saved this area '+esc(fWhen(ui.conflict.at))+'. ')+'Load theirs drops your edits. Keep mine, then Save, replaces theirs.</p>'+
       '<div class="acts"><button class="btn sm" id="loadtheirs" data-act="loadtheirs">Load theirs</button><button class="btn sm primary" id="keepmine" data-act="keepmine">Keep mine</button></div>';
-    else h=(dirty?'<span class="h-msg">Unsaved changes</span>':'')+(hist.length?'<button class="btn" id="undo" data-act="undo" title="Undo the last change">Undo</button>':'')+
-      (dirty?'<button class="btn" id="discard" data-act="discard">Discard</button>':'<button class="btn" id="doneedit" data-act="doneedit">Done</button>')+
-      '<button class="btn primary" id="save" data-act="save"'+(dirty&&!ui.saving?'':' disabled')+'>'+(ui.saving?'Saving…':'Save')+'</button>';
+    else h=saveBtns('',true);
   }
   [[sb,h],[cf,c]].forEach(function(x){var el=x[0];if(el._h===x[1])return;var a=document.activeElement,f=a&&el.contains(a)?a.id:null;el.innerHTML=x[1];el._h=x[1];if(f&&$(f)&&$(f).tagName!=='SELECT')try{$(f).focus({preventScroll:true});}catch(e){}});
 }
@@ -2259,7 +2171,7 @@ function renderSide(){
 }
 /* On-call board (Home): every area's on-call people with their numbers, today or tomorrow, with a filter box. */
 function onCallBoard(u){
-  var mine=(ownLink(u)||crewLink(u)||{}).id,list=favFirst(areaList()).sort(function(a,b){return (b.id===mine?1:0)-(a.id===mine?1:0);});
+  var mine=(ownLink(u)||crewLink(u)||{}).id,list=favFirst(liveAreas()).sort(function(a,b){return (b.id===mine?1:0)-(a.id===mine?1:0);});
   if(!list.length)return '';
   var tm=ui.bdDay==='tomorrow',d=tm?addDays(today,1):today;
   function num(ph,nm){return ph?'<a class="bd-num" href="tel:+1'+ph+'" aria-label="Call '+esc(nm)+', '+fmtPhone(ph)+'">'+fmtPhone(ph)+'</a>':'';}
@@ -2302,7 +2214,7 @@ document.addEventListener('keydown',function(e){
 document.addEventListener('contextmenu',function(e){
   if(!DESK||ui.sheet||ui.trim)return;var b=barFrom(e.target);
   if(b&&!ro()){e.preventDefault();cancelPress();openTrim(+b.getAttribute('data-i'),b.getAttribute('data-tech'),+b.getAttribute('data-s'),b);return;}
-  if(LP.fired)return;var t=lpTarget(e.target);if(t){e.preventDefault();clearTimeout(LP.t);openSheet({type:'askedit',aid:t.aid,date:t.date},null);}
+  if(LP.fired)return;var t=lpTarget(e.target);if(t){e.preventDefault();clearTimeout(LP.t);holdSheet(t);}
 });
 function sheetKeys(){var mac=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent||''),c=mac?'⌘':'Ctrl';
   function r(a,b){return '<dt>'+a.map(function(x){return '<span class="kbd">'+x+'</span>';}).join(' ')+'</dt><dd>'+b+'</dd>';}
@@ -2408,7 +2320,7 @@ function wocBtn(big){return '<button class="btn primary wide big woc-btn'+(big?'
 /* "On call now": every area's on-call people today, with Call and Text. Your own area comes first. */
 function onCallNow(u){
   if(u.role==='office')return wocBtn(true);
-  var mine=(ownLink(u)||crewLink(u)||{}).id,list=areaList().slice().sort(function(a,b){return (a.id===mine?-1:0)-(b.id===mine?-1:0)||areaName(prepArea(a.r)).localeCompare(areaName(prepArea(b.r)));});
+  var mine=(ownLink(u)||crewLink(u)||{}).id,list=liveAreas().sort(function(a,b){return (a.id===mine?-1:0)-(b.id===mine?-1:0)||areaName(prepArea(a.r)).localeCompare(areaName(prepArea(b.r)));});
   if(!list.length)return '';
   function row(x){var o=ocToday(x),st=o.st;
     var who=o.who.map(function(p){var nm=p.name,ph=p.phone;
@@ -2421,7 +2333,7 @@ function onCallNow(u){
     (rest?(all?rest:'<details class="ocn-more"><summary>All areas ('+(list.length-1)+')</summary>'+rest+'</details>'):'')+'</section>';
 }
 /* Office pop-up: pick an area, then its supervisor and today's on-call, each number tap-to-call. */
-function sheetWhoOC(){var sh=ui.sheet,list=favFirst(areaList()),x=sh.aid&&SB.areas[sh.aid]?{id:sh.aid,r:SB.areas[sh.aid]}:null;
+function sheetWhoOC(){var sh=ui.sheet,list=favFirst(liveAreas()),x=sh.aid&&SB.areas[sh.aid]?{id:sh.aid,r:SB.areas[sh.aid]}:null;
   function num(ph,nm){return ph?'<span class="woc-acts"><a class="woc-num" href="tel:+1'+ph+'" aria-label="Call '+esc(nm)+', '+fmtPhone(ph)+'">'+fmtPhone(ph)+'</a>'+
     '<a class="woc-txt" href="sms:+1'+ph+'" aria-label="Text '+esc(nm)+'">Text</a></span>':'<span class="woc-none">No phone on file</span>';}
   if(!x)return '<div class="woc-top"><h3 id="sheet-title">Who is on call</h3>'+'<button class="sheet-x" id="woc-x" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>'+'</div><p class="hint">Pick an area.</p>'+
@@ -2450,9 +2362,11 @@ var SITE_URL='https://camiloara96.github.io/oncall/';
 var GATE_DEL='<div class="prof-del"><button class="btn danger-btn" id="prof-del" data-act="delacct">Delete my account</button></div>';
 function sheetHelp(){return '<h3 id="sheet-title">How it works</h3><ul class="help-list">'+
   '<li><strong>Supervisors</strong> build their area’s rotation. '+(DESK?'Right-click (or hold) a week in any calendar to edit it.':'Press and hold a week in any calendar to jump to editing it.')+'</li>'+
-  '<li><strong>Techs</strong> '+(DESK?'pick':'tap')+' a day to request a change: trade, give away, or take days. The other tech agrees, then the supervisor approves.</li>'+
-  '<li>When a supervisor changes your days, you get a notice on Home to confirm.</li>'+
+  '<li><strong>Save</strong> keeps a new schedule private. <strong>Confirm schedule</strong> makes it live for everyone and tells the techs.</li>'+
+  '<li>For later changes, Save asks if the techs already agreed. If not, the app asks them, and the change goes live by itself when they all approve.</li>'+
+  '<li><strong>Techs</strong> '+(DESK?'pick a day, or press and hold a week,':'tap a day or hold a week')+' to request a change: trade, give away, or take days. The other tech agrees, then the supervisor approves.</li>'+
   '<li><strong>Managers</strong> are told about every approved change and can deny it, which puts the schedule back.</li></ul>'+(DESK?sheetKeys():'')+
+  ((me().role==='tech'?crewLink():ownLink())?'<button class="btn" id="touragain" data-act="touragain">Show the walkthrough again</button>':'')+
   '<p class="hint help-links"><a href="'+SITE_URL+'support.html" target="_blank" rel="noopener">Support</a> · <a href="'+SITE_URL+'privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>'+
   '<button class="btn" id="sheet-done" data-act="close">Close</button>';}
 function applyTheme(){var t=lsGet('oc-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);else document.documentElement.removeAttribute('data-theme');}
@@ -2510,6 +2424,7 @@ function holRow(st,mm,h,meId,aid){var who=holOwners(st,mm,h);
 function pendingItems(u){
   var all=Object.keys(SB.reqs).map(function(k){return SB.reqs[k];}),sw=swapReqs(),L=u.role==='tech'?techLink(u):null,n=0,html='';
   var li=function(r,btns,pre){return '<li><div><p>'+(pre||'')+esc(srDesc(r))+'</p>'+(r.reason?'<p class="hint">“'+esc(r.reason)+'”</p>':'')+srPic(r)+'</div>'+(btns?'<div class="acts">'+btns+'</div>':'')+'</li>';};
+  var dit=draftItems(u);n+=dit.n;html+=dit.html;
   var ask=sw.filter(function(r){return r.status==='peer'&&r.peerUser===u.id;});
   ask.forEach(function(r){n++;html+=li(r,'<button class="btn sm primary" id="pa-ok-'+r.id+'" data-act="peerok" data-id="'+r.id+'">Accept</button><button class="btn sm" id="pa-no-'+r.id+'" data-act="peerno" data-id="'+r.id+'">Decline</button>','<span class="pill wait">Asked of you</span> ');});
   if(L)sw.filter(function(r){return r.status==='open'&&r.area===L.id&&r.reqUser!==u.id;}).forEach(function(r){n++;html+=li(r,'<button class="btn sm primary" id="tk-'+r.id+'" data-act="take" data-id="'+r.id+'">Take it</button>','<span class="pill wait">Open days</span> ');});
@@ -2529,8 +2444,9 @@ function pendingItems(u){
     html+='<li><div><p><span class="pill wait">Cover</span> <strong>'+esc(userName(r.fromSup))+'</strong> ('+esc(r.fromAreaName)+') asks for <strong>'+esc(r.techName)+'</strong> to cover '+esc(r.forName)+' on '+esc(r.daysText)+'.</p></div>'+
       '<div class="acts"><button class="btn sm primary" id="rq-ok-'+r.id+'" data-act="reqok" data-id="'+r.id+'">OK it</button><button class="btn sm" id="rq-no-'+r.id+'" data-act="reqno" data-id="'+r.id+'">Decline</button></div></li>';});
   ackReqs().filter(function(x){return x.techUser===u.id&&x.status==='pending';}).forEach(function(x){n++;
-    html+='<li><div><p><span class="pill wait">Schedule changed</span> '+esc(x.byName)+' changed your '+esc(x.areaName)+' on-call.</p><p class="hint">'+esc(ackText(x))+'</p>'+ackPic(x)+'</div>'+
-      '<div class="acts"><button class="btn sm primary" id="ack-ok-'+x.id+'" data-act="ackok" data-id="'+x.id+'">Confirm</button><button class="btn sm" id="ack-q-'+x.id+'" data-act="ackq" data-id="'+x.id+'">I have a problem</button></div></li>';});
+    html+='<li><div><p>'+(x.ask?'<span class="pill wait">Can you approve this?</span> <strong>'+esc(x.byName)+'</strong> wants to change your '+esc(x.areaName)+' on-call days.':
+        '<span class="pill wait">Schedule changed</span> '+esc(x.byName)+' changed your '+esc(x.areaName)+' on-call days.')+'</p><p class="hint">'+esc(ackText(x))+'</p>'+ackPic(x)+'</div>'+
+      '<div class="acts"><button class="btn sm primary" id="ack-ok-'+x.id+'" data-act="ackok" data-id="'+x.id+'">'+(x.ask?'Approve':'OK')+'</button><button class="btn sm" id="ack-q-'+x.id+'" data-act="ackq" data-id="'+x.id+'">'+(x.ask?'I can’t':'I have a problem')+'</button></div></li>';});
   if(isBoss(u)){var pend=Object.keys(SB.users).map(function(k){return SB.users[k];}).filter(function(x){return x.role==='pending';});
     if(pend.length){n+=pend.length;html+='<li><div><p><span class="pill wait">New accounts</span> '+esc(andList(pend.map(function(x){return x.name;})))+' '+(pend.length===1?'is':'are')+' waiting.</p></div><div class="acts"><button class="btn sm primary" id="people" data-act="people">Review</button></div></li>';}}
   return {n:n,html:html};
@@ -2538,21 +2454,21 @@ function pendingItems(u){
 function pendingCount(u){return u?pendingItems(u).n:0;}
 /* "[Area] changes" on Home: My changes, Others' changes (last 30 days, confirmed), and for supervisors Area pending. */
 function areaChanges(u,L,myRows){
-  var own=ownLink(u),aid=(own&&own.id)||(L&&L.id),rec=aid&&SB.areas[aid];if(!rec&&!myRows.length)return '';
+  var own=ownLink(u),aid=(own&&own.id)||(L&&L.id),rec=aid&&SB.areas[aid];if((!rec||rec.s.setup)&&!myRows.length)return '';
   var aname=rec?areaName(prepArea(rec)):'',since=new Date(Date.now()-30*864e5).toISOString(),sup=!!own||(rec&&canEdit(aid)&&u.role!=='tech');
   var acks=ackReqs();
   var mine=myRows.concat(acks.filter(function(x){return x.techUser===u.id&&(x.status==='ok'||x.status==='problem')&&x.at>=since;}).map(function(x){
-    return '<li>'+(x.status==='ok'?'<span class="pill ok">Confirmed</span>':'<span class="pill bad">Problem sent</span>')+' '+esc(x.byName)+' changed your days. '+esc(ackText(x))+'</li>';}));
+    return '<li><div><p>'+(x.status==='ok'?'<span class="pill ok">'+(x.ask?x.live?'Approved, live':'You approved':'Seen')+'</span>':'<span class="pill bad">'+(x.ask?'You said no':'Problem sent')+'</span>')+' '+esc(x.byName)+(x.ask?' asked to change your days. ':' changed your days. ')+esc(ackText(x))+'</p></div></li>';}));
   var others=[];
   if(rec){swapReqs().filter(function(r){return r.area===aid&&r.status==='approved'&&r.reqUser!==u.id&&(r.approvedAt||r.at)>=since;}).forEach(function(r){others.push({at:r.approvedAt||r.at,h:'<li><div><p><span class="pill ok">Approved</span> '+esc(srDesc(r))+'</p>'+srPic(r)+'</div></li>'});});
-    acks.filter(function(x){return x.area===aid&&x.status==='ok'&&x.techUser!==u.id&&(x.decidedAt||x.at)>=since;}).forEach(function(x){others.push({at:x.decidedAt||x.at,h:'<li><span class="pill ok">Confirmed</span> '+esc(x.techName)+': '+esc(ackText(x))+'</li>'});});}
+    acks.filter(function(x){return x.area===aid&&x.status==='ok'&&(!x.ask||x.live)&&x.techUser!==u.id&&(x.decidedAt||x.at)>=since;}).forEach(function(x){others.push({at:x.decidedAt||x.at,h:'<li><div><p><span class="pill ok">'+(x.ask?'Approved':'Seen')+'</span> <strong>'+esc(x.techName)+'</strong> '+esc(ackText(x))+'</p></div></li>'});});}
   others.sort(function(a,b){return a.at<b.at?1:-1;});
   var pend=[];
   if(sup&&rec){Object.keys(SB.reqs).map(function(k){return SB.reqs[k];}).filter(function(r){return r.kind==='dbl'&&r.area===aid&&r.status==='mgr';}).forEach(function(r){pend.push('<li><span class="pill wait">Waiting for a manager</span> '+esc(r.byName)+' covering '+esc(r.forName)+' on '+esc(r.daysText)+' (already on call)</li>');});
     swapReqs().filter(function(r){return r.area===aid&&['peer','sup','open','mgr'].indexOf(r.status)>=0;}).forEach(function(r){pend.push('<li><div><p>'+srStatus(r)+' '+esc(srDesc(r))+'</p>'+
       (r.status==='peer'&&r.peerByEmail?'<p class="hint">Emailed '+esc(r.peerName)+' an Accept / Decline link.</p>':'')+srPic(r)+'</div>'+
       (r.status==='peer'&&r.peerByEmail?'<div class="acts"><button class="btn sm" id="srskip-'+r.id+'" data-act="srpeerskip" data-id="'+r.id+'">'+esc(r.peerName)+' agreed in person</button></div>':'')+'</li>');});
-    acks.filter(function(x){return x.area===aid&&(x.status==='pending'||x.status==='problem');}).forEach(function(x){pend.push('<li>'+(x.status==='pending'?'<span class="pill wait">Waiting for '+esc(x.techName)+' to confirm</span>':'<span class="pill bad">'+esc(x.techName)+' has a problem</span>')+' '+esc(ackText(x))+'</li>');});}
+    var bt=(draftOf(aid)||{}).batch;acks.filter(function(x){return x.area===aid&&(x.status==='pending'||x.status==='problem')&&(!x.ask||x.batch===bt);}).forEach(function(x){pend.push('<li><div><p>'+(x.status==='pending'?'<span class="pill wait">'+(x.ask?'Waiting for '+esc(x.techName)+' to approve':esc(x.techName)+' hasn’t seen it yet')+'</span>':'<span class="pill bad">'+esc(x.techName)+(x.ask?' said no':' has a problem')+'</span>')+' '+esc(ackText(x))+'</p></div></li>');});}
   function sub(id,title,list,none){return '<div class="chg-sub" id="'+id+'"><h3>'+title+(list.length?' <span class="count">'+list.length+'</span>':'')+'</h3>'+(list.length?'<ul class="send-list reqs-mine">'+list.join('')+'</ul>':'<p class="none">'+none+'</p>')+'</div>';}
   return '<section class="card area-chg"><h2>'+esc(aname||'My')+' changes</h2>'+
     sub('chg-mine','My changes',mine,'No changes for you yet.')+
@@ -2561,6 +2477,7 @@ function areaChanges(u,L,myRows){
 }
 function slot(id){return $(id)||{};}
 function renderHomeSummary(u,L){
+  if(L&&isSetup(L))L=null;   /* an area being set up has nothing to show yet; the to-do list below points to it */
   slot('h-req').innerHTML=nyBtn(ownLink(u),'nextyear-home')+(L&&L.t&&u.role==='tech'?'<button class="btn primary wide big" id="techreq" data-act="techreq">Request a change</button>':'')+(!DESK&&(isBoss(u)||u.role==='supervisor')?wocBtn(false):'');
   if(L){var mm=compute(eff(L.st));
     slot('h-now').innerHTML='<section class="card mine" data-aid="'+L.id+'"><div class="mine-head"><div><p class="eyebrow">On call</p><h2>'+esc(areaName(L.st))+'</h2></div>'+
@@ -2585,7 +2502,7 @@ function renderHomeSummary(u,L){
   var hh='';
   if(L){var m2=compute(eff(L.st)),up=m2.hols.filter(function(h){return h.date>=today&&h.week>=0;}).slice(0,4);
     hh=up.length?'<ul class="hol-sum">'+up.map(function(h){return holRow(L.st,m2,h,L.t&&L.t.id,L.id);}).join('')+'</ul>':'<p class="none">No more holidays on this schedule.</p>';}
-  else{var seen={},list=[];areaList().forEach(function(x){compute(prepArea(x.r)).hols.forEach(function(h){if(h.date>=today&&!seen[h.date]){seen[h.date]=1;list.push(h);}});});
+  else{var seen={},list=[];liveAreas().forEach(function(x){compute(prepArea(x.r)).hols.forEach(function(h){if(h.date>=today&&!seen[h.date]){seen[h.date]=1;list.push(h);}});});
     list.sort(function(a,b){return a.date<b.date?-1:1;});
     hh=list.length?'<ul class="hol-sum">'+list.slice(0,4).map(function(h){return '<li><button class="hr-top hol-link" data-act="goholco" data-v="'+h.date+'"><strong>'+esc(h.name)+'</strong><span>'+fDayY(h.date)+' ›</span></button></li>';}).join('')+'</ul><button class="btn" id="h-holall" data-act="allcal">Who’s on call: All-areas</button>':'<p class="none">No upcoming holidays.</p>';}
   slot('h-hol').innerHTML='<section class="card"><h2>Upcoming holidays</h2>'+hh+'</section>';
@@ -2598,34 +2515,33 @@ function nextYearPlan(L){var st=L.st,mm=compute(st),ns=addDays(mm.lastDay,1),y=+
   return {start:ns,end:y+'-12-31',year:y};}
 function nyBtn(L,bid){return L&&nextYearDue(L)?'<button class="btn primary wide big" id="'+bid+'" data-act="nextyear" data-id="'+L.id+'">Create '+nextYearOf(L)+' schedule</button>':'';}
 function nextYearOf(L){return nextYearPlan(L).year;}
-function nextYearDue(L){if(!L||!canEdit(L.id))return false;var mm=compute(L.st),left=Math.round((new Date(mm.lastDay+'T12:00')-new Date(today+'T12:00'))/864e5);
+function nextYearDue(L){if(!L||!canEdit(L.id)||phaseOf(L.st)==='setup'||draftOf(L.id))return false;var mm=compute(L.st),left=Math.round((new Date(mm.lastDay+'T12:00')-new Date(today+'T12:00'))/864e5);
   return left>=-7&&(today.slice(5,7)==='12'||left<=45)&&mm.lastDay<(+today.slice(0,4)+1)+'-06-30';}
 function sheetNextYear(){
   var sh=ui.sheet,r=SB.areas[sh.id];if(!r)return '';var L={id:sh.id,r:r,st:prepArea(r)},p=nextYearPlan(L),nst=clone(L.st);nst.end=p.end;
   var nm=compute(nst),k=nm.weeks.indexOf(p.start),first=k>=0?nm.assign[k]:[],nw=nm.weeks.length-(k<0?0:k);
   return '<h3 id="sheet-title">Create '+p.year+' schedule</h3><p>'+esc(areaName(L.st))+': '+fFull(p.start)+' – '+fFull(nm.lastDay)+' · '+nw+' weeks.</p>'+
-    '<p class="hint">Same crew and settings. The rotation keeps going: first week '+esc(first.map(function(id){return nameOf(nst,id);}).join(' & ')||'nobody')+'. Check it, then send the techs their new weeks.</p>'+
+    '<p class="hint">Same crew and settings. The rotation keeps going: first week '+esc(first.map(function(id){return nameOf(nst,id);}).join(' & ')||'nobody')+'. Check it, then press Save to make it live.</p>'+
     '<button class="btn primary" id="ny-go" data-act="nextyeargo">Create schedule</button><button class="btn" id="sheet-done" data-act="close">Cancel</button>';
 }
+/* Opens the editor with the new year added but not saved, so the supervisor checks it first. */
 function makeNextYear(id){
-  var r=SB.areas[id];if(!r||!canEdit(id))return;var L={id:id,r:r,st:prepArea(r)},p=nextYearPlan(L),st=clone(L.st);
-  st.end=p.end;st.nyMade=p.year;st=migrate(st);
-  var now=new Date().toISOString();
-  putArea(id,{owner:r.owner,s:st,rev:(r.rev||0)+1,createdAt:r.createdAt||now,updatedAt:now,updatedBy:SB.current,
-    changes:(Array.isArray(r.changes)?r.changes:[]).concat([{at:now,by:SB.current,text:'Created the '+p.year+' schedule ('+fFull(p.start)+' – '+fFull(p.end)+').'}]).slice(-40)}).then(function(){
-      ui.sheet=null;ui.openEdit=true;ui.months={};ui.months[p.start.slice(0,7)]=true;go('area',id);toast('The '+p.year+' schedule is added. Check it, then send the techs an update.');}).catch(storeErr);
+  var r=SB.areas[id];if(!r||!canEdit(id))return;var p=nextYearPlan({id:id,r:r,st:prepArea(r)});
+  ui.sheet=null;ui.openEdit=true;go('area',id);
+  mutate(function(st){st.end=p.end;st.nyMade=p.year;});ui.months={};ui.months[p.start.slice(0,7)]=true;renderAll();jumpTo(p.start);
+  toast('The '+p.year+' weeks are added. Check them, then press Save.');
 }
 /* My area for techs: their crew's area, view only. */
 function renderCrewArea(L){
   var el=$('home-mine');if(!L){el.innerHTML='';return;}
-  var st=L.st,mm=compute(eff(st)),av=approvalView(st,mm);
-  el.innerHTML='<section class="card mine"><div class="mine-head"><div><p class="eyebrow">My area</p><h2>'+esc(areaName(st))+'</h2><p class="hint">Supervisor: '+esc(userName(L.r.owner))+' · '+st.techs.length+' techs</p>'+statusPill(av)+'</div>'+
+  var st=L.st,mm=compute(eff(st));
+  el.innerHTML='<section class="card mine"><div class="mine-head"><div><p class="eyebrow">My area</p><h2>'+esc(areaName(st))+'</h2><p class="hint">Supervisor: '+esc(userName(L.r.owner))+' · '+st.techs.length+' techs</p>'+statusPill(st)+'</div>'+
     '<button class="btn sm cal-btn" id="ca-cal" data-act="openarea" data-id="'+L.id+'" aria-label="Open the area calendar">Calendar</button></div>'+nowBlocks(st,mm)+
     '<ul class="plain crew-mini">'+st.techs.map(function(t,i){return '<li><span class="chip'+(t.id===L.t.id?' me':'')+'" style="--h:'+t.h+tv(t)+'">'+esc(t.id===L.t.id?'You':dispName(t))+'</span></li>';}).join('')+'</ul>'+
     '<button class="btn wide" id="ca-open" data-act="openarea" data-id="'+L.id+'">Open area calendar</button></section>';
 }
 function renderMineHols(u,L){
-  if(!L){$('m-hol').innerHTML='';$('m-req').innerHTML='';return;}
+  if(!L||isSetup(L)){$('m-hol').innerHTML='';$('m-req').innerHTML='';return;}
   var mm=compute(eff(L.st)),up=mm.hols.filter(function(h){return h.date>=today&&h.week>=0;});
   if(L.t)up=up.filter(function(h){return holOwners(L.st,mm,h).some(function(w){return w.id===L.t.id;});});
   $('m-hol').innerHTML='<section class="card"><h2>'+(L.t?'My holidays on call':'Holidays')+' <span class="count">'+up.length+'</span></h2>'+
@@ -2637,14 +2553,16 @@ function renderMineHols(u,L){
 function myAreas(){var u=me();return areaList().filter(function(x){return x.r.owner===u.id;});}
 /* Supervisors (and an admin who runs an area) see their own area first: this week's bars, the next holiday,
    and anything waiting on them, with a button straight into the area. Managers don't get this section. */
-/* A tech account is matched to a crew by email. */
 /* Phone and, for techs, the crew they're on, shown with a sign-up waiting for approval. */
 function apInfo(u){var ph=userPhone(u),out='<p class="hint ap-info">Phone: '+(ph?'<a href="tel:+1'+ph+'">'+fmtPhone(ph)+'</a>':'<span>not confirmed yet</span>');
   if((u.want||'')==='tech'){var L=techLink(u);out+=' · Area: '+(L?'<strong>'+esc(areaName(L.st))+'</strong> (on the crew)':u.wantAreaName?'<strong>'+esc(u.wantAreaName)+'</strong> (not on the crew yet)':'<span>not on any crew yet</span>');}
   return out+'</p>';}
-function techLink(u){var em=(u.email||'').toLowerCase(),hit=null;
-  areaList().forEach(function(x){if(hit)return;var st=prepArea(x.r);st.techs.forEach(function(t){if(!hit&&t.email&&t.email.toLowerCase()===em)hit={id:x.id,r:x.r,st:st,t:t};});});
-  return hit;}
+/* A tech account is matched to a crew by company email, or by the phone number they confirmed. */
+function techLink(u){var em=(u.email||'').toLowerCase(),ph=phoneDigits(u.phone),hit=null,byPh=null;
+  if(ph&&Object.keys(SB.users).some(function(k){var x=SB.users[k];return x.id!==u.id&&phoneDigits(x.phone)===ph&&x.role!=='pending'&&x.role!=='declined';}))ph='';
+  areaList().forEach(function(x){if(hit)return;var st=prepArea(x.r);st.techs.forEach(function(t){if(hit)return;var h={id:x.id,r:x.r,st:st,t:t};
+    if(t.email&&t.email.trim().toLowerCase()===em)hit=h;else if(!byPh&&ph&&phoneDigits(t.phone)===ph&&!(t.email&&userByEmail(t.email)))byPh=h;});});
+  return hit||byPh;}
 function techWeeks(L,max){var mm=compute(eff(L.st)),out=[];
   for(var j=0;j<mm.weeks.length&&out.length<(max||99);j++){if(addDays(mm.weeks[j],6)<today)continue;var d=daysOn(mm,j,L.t.id);if(d.length)out.push({j:j,wk:mm.weeks[j],days:d});}
   return {mm:mm,list:out};}
@@ -2653,7 +2571,7 @@ function techWeeks(L,max){var mm=compute(eff(L.st)),out=[];
    Their own days: trade with someone (that tech accepts first) or leave open for the crew.
    Someone else's days: ask to take them (the owner accepts first).
    Then the area's supervisor approves, the change is applied, and managers are told and can deny it. */
-function userByEmail(em){em=(em||'').toLowerCase();var hit=null;Object.keys(SB.users).forEach(function(k){var x=SB.users[k];if(x.email.toLowerCase()===em&&x.role!=='pending'&&x.role!=='declined')hit=x;});return hit;}
+function userByEmail(em){em=(em||'').trim().toLowerCase();var hit=null;Object.keys(SB.users).forEach(function(k){var x=SB.users[k];if(x.email.toLowerCase()===em&&x.role!=='pending'&&x.role!=='declined')hit=x;});return hit;}
 function bossUsers(){return Object.keys(SB.users).map(function(k){return SB.users[k];}).filter(function(x){return x.role==='manager'||x.role==='admin';});}
 function swapReqs(){return Object.keys(SB.reqs).map(function(k){return SB.reqs[k];}).filter(function(x){return x.kind==='swap';}).sort(function(a,b){return a.at<b.at?1:-1;});}
 function srOf(wk,days){return days.length===7?'week of '+fRange(wk,addDays(wk,6)):daysText(wk,days,true);}
@@ -2698,7 +2616,7 @@ function srLog(x,text){x.log=(x.log||[]).concat([{at:new Date().toISOString(),by
 function dayOwners(mm,j){var out=[];for(var d=0;d<7;d++)out.push(mm.assign[j].map(function(x){return {slot:x,owner:ownerOn(mm.covers[j],x,d)};}));return out;}
 /* Apply an approved request to the area: the taker covers the owner's days. Returns false if the schedule moved on. */
 /* Double coverage: one person on call in two spots the same day (same area or another area). A manager has to OK it first. */
-function personKey(st,aid,o){var t=techOf(st,o),g=st.guests&&st.guests[o],e=(t&&t.email)||(g&&g.email)||'';return e?e.toLowerCase():aid+':'+o;}
+function personKey(st,aid,o){var t=techOf(st,o),g=st.guests&&st.guests[o],a=t&&techUser(t),e=(a&&a.email)||(t&&t.email)||(g&&g.email)||'';return e?e.toLowerCase():aid+':'+o;}
 function personName(st,o){var t=techOf(st,o),g=st.guests&&st.guests[o];return t?dispName(t):g?g.name:nameOf(st,o);}
 function onCallMap(over){var map={};areaList().forEach(function(x){var st=over&&over[x.id]?over[x.id]:prepArea(x.r),mm=compute(eff(st));
   mm.weeks.forEach(function(wk,k){if(addDays(wk,6)<today)return;dayOwners(mm,k).forEach(function(day,d){var iso=addDays(wk,d);if(iso<today)return;
@@ -2731,6 +2649,7 @@ function dblAct(act,id){var r=SB.reqs[id],u=me();if(!r||r.status!=='mgr'||!isMgr
   if(x.guest&&!st.guests[c.by])st.guests[c.by]=x.guest;
   (st.covers[x.wk]=st.covers[x.wk]||[]).push(c);
   srSaveArea(x.area,rec,st,u.name+' OK’d '+x.byName+' covering '+x.forName+' on '+daysText(x.wk,c.days)+' (double coverage).');
+  sendCoverReqs(x.area,st,x.by);
   x.status='approved';x.approvedAt=new Date().toISOString();x.decidedBy=u.id;putReq(x);
   var sp2=SB.users[x.by];if(sp2&&sp2.id!==u.id)srMail({id:x.id,area:x.area,areaName:x.areaName},[sp2],'OK’d: '+x.byName+' covering '+x.forName,u.name+' OK’d it. It’s on the schedule now.');
   toast('Approved and added to the schedule.');rerender();renderTestBar();}
@@ -2785,7 +2704,7 @@ function srSaveArea(id,rec,st,text){
 /* A supervisor's own request needs no supervisor step: it goes on the schedule (open days stay open for the crew), and managers are told. */
 function srSelfApprove(x){
   if(x.mode==='open'){x.status='open';srLog(x,'Open for the crew.');
-    var rec=prepArea(SB.areas[x.area]),crewU=rec.techs.filter(function(t){return t.id!==x.reqTech;}).map(function(t){return userByEmail(t.email);}).filter(Boolean);
+    var rec=prepArea(SB.areas[x.area]),crewU=rec.techs.filter(function(t){return t.id!==x.reqTech;}).map(techUser).filter(Boolean);
     srMail(x,crewU,'Open on-call days: '+srWhen(x.wk,x.days),x.reqName+'’s '+srOf(x.wk,x.days)+' are open. Take them in the app.');return true;}
   var dq3=srNeedsMgr(x);if(dq3){srToMgr(x,dq3);return true;}
   if(!srApply(x)){x.status='stale';srLog(x,'Schedule changed.');toast('The schedule changed. Nothing was applied.');return true;}
@@ -2820,16 +2739,12 @@ function renderTechCal(){
         '<span class="days">'+c+'</span><span class="bars">'+(mm.assign[j].length?mm.assign[j].map(function(id,s2){return miniBar(st,mm,j,id,s2,rolesOn(st));}).join(''):'<span class="none">No one on call</span>')+'</span></div>';
     }).join('')+'</div></details>';
   }).join('')+(DESK&&groups.length?'</div>':'')||'<p class="none">No upcoming weeks.</p>';
-  if(ui.tcJump){var jd=ui.tcJump;ui.tcJump=null;var jw=null;mm.weeks.forEach(function(w){if(w<=jd&&jd<=addDays(w,6))jw=w;});
-    var btn=jw&&$('tcd-'+jw+'-'+Math.round((Date.parse(jd)-Date.parse(jw))/864e5));
-    if(btn){var mo=btn.closest('details');if(mo&&!mo.open){mo.open=true;ui.tcMonths[mo.getAttribute('data-tk')]=true;}
-      setTimeout(function(){try{btn.closest('.tc-week').scrollIntoView({block:'center'});}catch(e){}btn.classList.add('flash');try{btn.focus({preventScroll:true});}catch(e){}},60);}}
 }
 /* How many requests a tech may have waiting: 2, or 4 while they review a new schedule for the first time
-   (proposal out for review, sent in the last 30 days, or January). */
+   (confirmed in the last 30 days, or January). */
 function srLimit(L){var ap=L&&L.st&&L.st.approval;if(!ap)return 2;
-  var recent=ap.sentAt&&(Date.parse(today)-Date.parse(ap.sentAt))/864e5<=30;
-  return ap.status==='proposed'||recent||today.slice(5,7)==='01'?4:2;}
+  var recent=ap.confirmedAt&&(Date.parse(today)-Date.parse(ap.confirmedAt))/864e5<=30;
+  return recent||today.slice(5,7)==='01'?4:2;}
 function srActive(u){return swapReqs().filter(function(r){return r.reqUser===u.id&&['peer','sup','open','mgr'].indexOf(r.status)>=0;});}
 /* Weeks where tech x is on call (any day), nearest to week j first, skipping j. */
 function weeksOf(mm,x,j,lim){var out=[];mm.weeks.forEach(function(wk,k){if(k===j||addDays(wk,6)<today||wk>lim)return;
@@ -2879,14 +2794,14 @@ function sheetSwapReq(){
     if(sh.mode==='give'&&!crew.some(function(t){return t.id===sh.to;}))sh.to=crew[0]&&crew[0].id;
     body='<div class="seg-btns sr-mode" role="group"><button id="srm-give" data-act="srmode" data-v="give" aria-pressed="'+(sh.mode==='give')+'">Trade with someone</button><button id="srm-open" data-act="srmode" data-v="open" aria-pressed="'+(sh.mode==='open')+'">Leave open</button></div>'+
       (sh.mode==='give'?'<label class="fld" for="sr-to">Who takes it<select id="sr-to">'+crew.map(function(t){return '<option value="'+t.id+'"'+(t.id===sh.to?' selected':'')+'>'+esc(dispName(t))+'</option>';}).join('')+'</select></label>':'')+(sh.mode==='give'?srBackHTML(c,sh.to):'');
-    if(sh.mode==='give'){var tt=techOf(st,sh.to);to=tt&&userByEmail(tt.email);send=to?'Send to '+to.name:emailPeer(tt)?'Email '+dispName(tt):'Send to '+userName(c.L.r.owner);}
+    if(sh.mode==='give'){var tt=techOf(st,sh.to);to=tt&&techUser(tt);send=to?'Send to '+to.name:emailPeer(tt)?'Email '+dispName(tt):'Send to '+userName(c.L.r.owner);}
     else send='Send to '+userName(c.L.r.owner);
   }else{
     if(c.owners.indexOf(sh.from)<0)sh.from=c.owners[0];
     var days=c.sel.filter(function(d){return c.own[d].some(function(o){return o.owner===sh.from;});});
     body=(c.owners.length>1?'<label class="fld" for="sr-from">Take from<select id="sr-from">'+c.owners.map(function(id){return '<option value="'+id+'"'+(id===sh.from?' selected':'')+'>'+esc(nameOf(st,id))+'</option>';}).join('')+'</select></label>':'')+
       '<p class="sr-sum">You take '+esc(nameOf(st,sh.from))+'’s '+esc(srOf(wk,days))+'.</p>'+srBackHTML(c,sh.from);
-    var ft=techOf(st,sh.from);to=ft&&userByEmail(ft.email);send=to?'Send to '+to.name:emailPeer(ft)?'Email '+dispName(ft):'Send to '+userName(c.L.r.owner);
+    var ft=techOf(st,sh.from);to=ft&&techUser(ft);send=to?'Send to '+to.name:emailPeer(ft)?'Email '+dispName(ft):'Send to '+userName(c.L.r.owner);
   }
   return '<h3 id="sheet-title">Request a change</h3><p class="hint">'+fRange(wk,addDays(wk,6))+'</p><div class="srdays">'+chips+'</div>'+body+
     '<label class="fld" for="sr-note">Reason<textarea id="sr-note" rows="2" maxlength="200" placeholder="Optional, brief">'+esc(sh.reason||'')+'</textarea></label>'+
@@ -2899,11 +2814,11 @@ function srSend(){
   var st=c.L.st,now=new Date().toISOString(),x={id:newId('r'),kind:'swap',at:now,area:c.L.id,areaName:areaName(st),wk:sh.wk,reqUser:u.id,reqTech:c.L.t.id,reqName:u.name,sup:c.L.r.owner,reason:(sh.reason||'').trim().slice(0,200),log:[],seenBy:{}};
   if(c.mineD.length){
     x.mode=sh.mode==='open'?'open':'give';x.days=c.mineD;x.ownerTech=c.L.t.id;x.ownerName=u.name;x.ownerUser=u.id;
-    if(x.mode==='give'){var tt=techOf(st,sh.to);if(!tt)return;x.takerTech=tt.id;x.takerName=dispName(tt);var tu=userByEmail(tt.email);x.takerUser=tu?tu.id:null;x.peerUser=x.takerUser;x.peerName=x.takerName;}
+    if(x.mode==='give'){var tt=techOf(st,sh.to);if(!tt)return;x.takerTech=tt.id;x.takerName=dispName(tt);var tu=techUser(tt);x.takerUser=tu?tu.id:null;x.peerUser=x.takerUser;x.peerName=x.takerName;}
   }else{
     var ot=techOf(st,sh.from);if(!ot)return;
     x.mode='take';x.days=c.sel.filter(function(d){return c.own[d].some(function(o){return o.owner===sh.from;});});
-    x.ownerTech=ot.id;x.ownerName=dispName(ot);var ou=userByEmail(ot.email);x.ownerUser=ou?ou.id:null;x.peerUser=x.ownerUser;x.peerName=x.ownerName;x.takerTech=c.L.t.id;x.takerName=u.name;x.takerUser=u.id;
+    x.ownerTech=ot.id;x.ownerName=dispName(ot);var ou=techUser(ot);x.ownerUser=ou?ou.id:null;x.peerUser=x.ownerUser;x.peerName=x.ownerName;x.takerTech=c.L.t.id;x.takerName=u.name;x.takerUser=u.id;
   }
   if(sh.backOn&&x.mode!=='open'&&sh.backWk&&sh.backSel&&sh.backSel.length){var bx=x.mode==='take'?x.ownerTech:x.takerTech,bt=techOf(st,bx);
     if(bt)x.back={wk:sh.backWk,days:sh.backSel.slice().sort(),ownerTech:bx,ownerName:dispName(bt),takerTech:c.L.t.id,takerName:u.name};}
@@ -2929,12 +2844,12 @@ function srAct(act,id){
   }else if(act==='supok'||act==='supno'){if(r.status!=='sup'||!(r.sup===u.id||(SB.areas[r.area]&&SB.areas[r.area].owner===u.id)))return;
     if(act==='supno'){x.status='declined';x.decidedBy=u.id;srLog(x,u.name+' declined.');srMail(x,[SB.users[x.reqUser],x.peerUser&&SB.users[x.peerUser]].filter(Boolean),'Declined: '+srDesc(x),userName(u.id)+' declined: '+srDesc(x)+'.');toast('Declined. '+x.reqName+' was told.');}
     else if(x.mode==='open'){var pick=$('sa-to-'+id)&&$('sa-to-'+id).value;
-      if(pick){var pt=techOf(prepArea(SB.areas[x.area]),pick);x.takerTech=pick;x.takerName=pt?dispName(pt):'?';var pu=pt&&userByEmail(pt.email);x.takerUser=pu?pu.id:null;
+      if(pick){var pt=techOf(prepArea(SB.areas[x.area]),pick);x.takerTech=pick;x.takerName=pt?dispName(pt):'?';var pu=pt&&techUser(pt);x.takerUser=pu?pu.id:null;
         var dq2=srNeedsMgr(x);if(dq2)srToMgr(x,dq2);
         else if(!srApply(x)){x.status='stale';srLog(x,'Schedule changed before approval.');toast('The schedule changed since this was asked. Nothing was applied.');}
         else{srLog(x,u.name+' approved and gave it to '+x.takerName+'.');srApproved(x);toast('Approved. '+x.takerName+' takes it.');}}
       else{x.status='open';srLog(x,u.name+' approved; open for the crew.');
-        var rec=prepArea(SB.areas[x.area]),crewU=rec.techs.filter(function(t){return t.id!==x.reqTech;}).map(function(t){return userByEmail(t.email);}).filter(Boolean);
+        var rec=prepArea(SB.areas[x.area]),crewU=rec.techs.filter(function(t){return t.id!==x.reqTech;}).map(techUser).filter(Boolean);
         srMail(x,crewU,'Open on-call days: '+srWhen(x.wk,x.days),x.reqName+'’s '+srOf(x.wk,x.days)+' are open. Take them in the app.');
         srMail(x,[SB.users[x.reqUser]],'Approved: '+srDesc(x),userName(u.id)+' approved. Your days are open for the crew to take.');toast('Approved. It’s open for the crew.');}}
     else{var dq=srNeedsMgr(x);if(dq)srToMgr(x,dq);
@@ -2992,7 +2907,7 @@ function srCardsBoss(u){
 function renderTechMine(el,u){
   var L=techLink(u);
   if(!L){var A=ownLink(u);el.innerHTML='<section class="card mine"><p class="eyebrow">My on-call</p><h2>Not in the rotation yet</h2><p class="hint">'+
-    (A?'Add yourself to the '+esc(areaName(A.st))+' crew with '+esc(u.email)+': open My area, then Edit.':'Your supervisor adds you to the crew with '+esc(u.email)+'.')+'</p>'+
+    (A?'Add yourself to the '+esc(areaName(A.st))+' crew: open My area, then Edit, and type your name.':'Your supervisor adds you to the crew with '+esc(u.email)+' or your phone number.')+'</p>'+
     (A?'<button class="btn primary wide" id="mine-addme" data-act="openarea" data-id="'+A.id+'">Open my area</button>':'')+'</section>';return;}
   var tw=techWeeks(L,DESK?6:3),mm=tw.mm,hd={};mm.hols.forEach(function(h){hd[h.date]=h.name;});
   el.innerHTML='<section class="card mine"><div class="mine-head"><div><p class="eyebrow">My on-call</p><h2>'+esc(areaName(L.st))+'</h2><p class="hint">Supervisor: '+esc(userName(L.r.owner))+'</p></div>'+
@@ -3011,7 +2926,9 @@ function renderMine(){
     return;
   }
   el.innerHTML=mine.map(function(x){
-    var st=prepArea(x.r),mm=compute(eff(st)),av=approvalView(st,mm),ups=pendingUpdates(st,mm,today),j=weekAt(mm,today),next=null,hd={};
+    if(isSetup(x))return '<section class="card mine"><p class="eyebrow">My area</p><h2>'+esc(areaName(x.r.s))+'</h2>'+statusPill(x.r.s)+'<p class="hint">Only you and the managers can see it until you confirm the schedule.</p>'+
+      '<button class="btn primary wide" id="mine-open-'+x.id+'" data-act="openedit" data-id="'+x.id+'">'+(draftOf(x.id)?'Keep setting it up':'Set it up')+'</button></section>';
+    var st=prepArea(x.r),mm=compute(eff(st)),j=weekAt(mm,today),next=null,hd={};
     mm.hols.forEach(function(h){hd[h.date]=h.name;if(!next&&h.date>=today)next=h;});
     function weekBlock(k,label){
       if(k<0||k>=mm.weeks.length)return '';
@@ -3019,16 +2936,11 @@ function renderMine(){
       return '<div class="mine-week"><div class="mine-wk-top"><strong>'+label+'</strong><span>'+fRange(wk,addDays(wk,6))+'</span></div>'+dayNums(wk,hd)+
         '<span class="bars">'+(mm.assign[k].length?mm.assign[k].map(function(id,s2){return miniBar(st,mm,k,id,s2,rolesOn(st));}).join(''):'<span class="none">No one on call</span>')+'</span></div>';
     }
-    var todo=[],bad=unevenWeeks(st,mm,today).length;
-    if(bad)todo.push({t:bad+' week'+(bad===1?' has':'s have')+' the wrong number of techs',warn:1});
-    if(av.status!=='confirmed')todo.push({t:'Schedule not confirmed yet: '+statusWords(av,st.techs.length)});
-    if(ups.length)todo.push({t:ups.length+' tech'+(ups.length===1?' hasn’t':'s haven’t')+' been sent their latest weeks'});
-    if(hasDraft(x.id))todo.push({t:'Unsaved changes on this device'});
-    return '<section class="card mine"><div class="mine-head"><div><p class="eyebrow">My area</p><h2>'+esc(areaName(st))+'</h2><p class="hint">'+st.techs.length+' tech'+(st.techs.length===1?'':'s')+' · through '+fFull(mm.lastDay)+'</p>'+statusPill(av)+'</div>'+
+    return '<section class="card mine"><div class="mine-head"><div><p class="eyebrow">My area</p><h2>'+esc(areaName(st))+'</h2><p class="hint">'+st.techs.length+' tech'+(st.techs.length===1?'':'s')+' · through '+fFull(mm.lastDay)+'</p>'+statusPill(st)+'</div>'+
       '<button class="btn sm cal-btn" id="mine-cal-'+x.id+'" data-act="openarea" data-id="'+x.id+'" aria-label="Open the area calendar">Calendar</button></div>'+
       (j>=0?(DESK?'<div class="wk2">':'')+weekBlock(j,'This week')+weekBlock(j+1,'Next week')+(DESK?'</div>':''):'<p class="none">Not scheduled this week.</p>')+
       (next?'<p class="mine-next">Next holiday: <strong>'+esc(next.name)+'</strong>, '+fDay(next.date)+' · '+esc(mm.assign[next.week].length?namesOf(st,mm.assign[next.week]):'no one')+'</p>':'')+
-      (todo.length?'<ul class="mine-todo">'+todo.map(function(t){return '<li'+(t.warn?' class="warn"':'')+'>'+esc(t.t)+'</li>';}).join('')+'</ul>':'<p class="mine-ok">All caught up. Everyone has their latest weeks.</p>')+
+      todoList(areaTodo(x.id,st,mm))+
       '<button class="btn primary wide" id="mine-open-'+x.id+'" data-act="openarea" data-id="'+x.id+'">Open my area</button></section>';
   }).join('');
 }
@@ -3042,7 +2954,10 @@ function answerReq(id,ok){
     text:'Hi '+from.name.split(' ')[0]+',\n\n'+(ok?r.techName+' can cover '+r.forName+' on '+r.daysText+'. They’ve been sent the days and a calendar file.':'I can’t spare '+r.techName+' on '+r.daysText+'. Those days are back with '+r.forName+' until you find someone else.')+'\n\n'+u.name,att:[],createdAt:now,createdBy:SB.current});
   var ar=SB.areas[r.fromArea];
   if(ok&&ar&&validEmail(r.techEmail)){
-    var snap=clone(ar.s),gs=migrate(clone(snap)),fs=fRange(r.wk,addDays(r.wk,6));
+    var snap=migrate(clone(ar.s));
+    /* The cover may still be waiting for a tech to approve it: put it in the copy the calendar file is made from. */
+    if(r.forTech&&!(snap.covers[r.wk]||[]).some(function(c){return c.req===r.id;})){snap.guests[r.gid]={name:r.techName,email:r.techEmail,area:r.toArea,areaName:r.toAreaName,tech:r.tech,h:210};
+      (snap.covers[r.wk]=snap.covers[r.wk]||[]).push({id:'x'+r.id,by:r.gid,for:r.forTech,days:r.days,req:r.id});}
     putMail({id:newId('m'),kind:'cover',area:r.fromArea,areaName:r.fromAreaName,to:[r.techEmail],toName:r.techName,from:OUTBOX_ADDR,fromName:r.toAreaName+' On-Call – '+u.name,replyTo:u.email,
       subject:'On-call cover for '+r.fromAreaName+': '+r.daysText,
       text:'Hi '+r.techName.split(' ')[0]+',\n\nYou’re covering '+r.forName+'’s on-call for '+r.fromAreaName+' on '+r.daysText+'. '+userName(r.fromSup)+' runs that area; call them with questions.\n\nThe attached calendar file adds these days as ON CALL. Open it and tap Add All.\n\n'+u.name,
@@ -3052,7 +2967,7 @@ function answerReq(id,ok){
   toast(ok?'OK’d. '+r.techName+' was emailed the days, and '+userName(r.fromSup)+' was told.':'Declined. '+userName(r.fromSup)+' was told.');
 }
 function renderThisWeek(){
-  var base=addDays(alignStart(today,1),7*ui.weekOff),end=addDays(base,6),list=favFirst(areaList());
+  var base=addDays(alignStart(today,1),7*ui.weekOff),end=addDays(base,6),list=favFirst(liveAreas());
   var rows=list.map(function(x){
     var st=prepArea(x.r),mm=compute(st),j=weekAt(mm,base),body;
     if(j<0)body='<span class="none">Not scheduled this week</span>';
@@ -3068,14 +2983,15 @@ function renderThisWeek(){
 function renderAreasCard(){
   var u=me(),sup=false,list=favFirst(areaList()),fv=canFav(u);
   var cards=list.map(function(x){
-    var st=prepArea(x.r),mm=compute(st),av=approvalView(st,mm),next=null,ups=pendingUpdates(st,mm,today);
+    var st=prepArea(x.r),mm=compute(st),next=null,su=isSetup(x);
     mm.hols.forEach(function(h){if(!next&&h.date>=today)next=h;});
-    var meta=[esc(userName(x.r.owner)),st.techs.length+' tech'+(st.techs.length===1?'':'s'),'through '+fFull(mm.lastDay)];
+    if(su)next=null;
+    var meta=su?[esc(userName(x.r.owner)),'being set up, only visible to them and the managers']:[esc(userName(x.r.owner)),st.techs.length+' tech'+(st.techs.length===1?'':'s'),'through '+fFull(mm.lastDay)];
     return '<li'+(fv?' class="has-fav"':'')+'><button class="area-card" id="ac-'+x.id+'" data-act="openarea" data-id="'+x.id+'">'+
-      '<span class="ac-top"><span class="ac-name">'+esc(areaName(st))+'</span>'+statusPill(av)+'</span>'+
+      '<span class="ac-top"><span class="ac-name">'+esc(areaName(st))+'</span>'+statusPill(st)+'</span>'+
       '<span class="ac-meta">'+meta.join(' · ')+'</span>'+
       (next?'<span class="ac-meta">Next holiday: '+esc(next.name)+', '+esc(mm.assign[next.week].length?namesOf(st,mm.assign[next.week]):'no one')+'</span>':'')+
-      (ups.length?'<span class="ac-draft">'+ups.length+' tech'+(ups.length===1?' hasn’t':'s haven’t')+' been sent their latest weeks</span>':'')+
+      (!su&&draftOf(x.id)?'<span class="ac-draft">'+(draftOf(x.id).kind==='wait'?'A change is waiting for the techs':'Saved changes that aren’t live yet')+'</span>':'')+
       (x.r.owner===u.id?'<span class="ac-mine">Your area</span>':'')+
       (hasDraft(x.id)?'<span class="ac-draft">Unsaved changes on this device</span>':'')+
       '</button>'+(fv?favStar(x.id,areaName(st)):'')+'</li>';
@@ -3099,7 +3015,7 @@ function renderFeed(){
     (newCount?'<button class="btn" id="markseen" data-act="markseen">Mark all as seen</button>':'');
 }
 function renderTeam(){
-  var mg=managers(),dl=ui.canDownload!==false,n=areaList().length;
+  var mg=managers(),dl=ui.canDownload!==false,n=liveAreas().length;
   if(DESK){$('team').innerHTML='<h2>Managers</h2>'+(mg.length?'<ul class="plain">'+mg.map(function(u){var ph=userPhone(u);return '<li><strong>'+esc(u.name)+'</strong> <span class="addr">'+esc(u.email)+(ph?' · <a class="bd-num" href="tel:+1'+ph+'">'+fmtPhone(ph)+'</a>':'')+'</span></li>';}).join('')+'</ul>':'<p class="none">No managers approved yet.</p>');
     var ta=$('team-acts');if(ta)ta.innerHTML='<button class="btn" id="teampdf" data-act="teampdf"'+(n?'':' disabled')+'>All-areas PDF</button>';return;}
   $('team').innerHTML='<h2>All areas</h2>'+
@@ -3147,14 +3063,14 @@ function mailList(){return Object.keys(SB.mail).map(function(k){return SB.mail[k
 /* What "changed" means: each person keeps a snapshot of every area's weeks from their last "Mark all seen".
    Real app: users/{uid}/seen. A week whose names or covers differ from that snapshot is highlighted, with the old names shown. */
 function calAreas(){
-  return favFirst(areaList()).map(function(x){var st=prepArea(x.r),mm=compute(eff(st));return {id:x.id,st:st,m:mm};});
+  return favFirst(liveAreas()).map(function(x){var st=prepArea(x.r),mm=compute(eff(st));return {id:x.id,st:st,m:mm};});
 }
 function wkSig(st,mm,j){return who(st,mm.assign[j])+(mm.covers[j].length?'. '+coverNotes(st,mm,j).join('. '):'');}
 function snapNow(list){var o={};list.forEach(function(a){var w={};a.m.weeks.forEach(function(wk,j){w[wk]=wkSig(a.st,a.m,j);});o[a.id]=w;});return o;}
 function seenOf(){return SB.seen[SB.current]||null;}
 function markCalSeen(list){
   list=list||calAreas();
-  var old=SB.seen[SB.current],x={at:new Date().toISOString(),areas:snapNow(list)};if(old&&Array.isArray(old.fav))x.fav=old.fav;SB.seen[SB.current]=x;put('seen-'+SB.current,x).catch(storeErr);
+  var old=SB.seen[SB.current],x={at:new Date().toISOString(),areas:snapNow(list)};if(old&&Array.isArray(old.fav))x.fav=old.fav;if(old&&old.tours)x.tours=old.tours;SB.seen[SB.current]=x;put('seen-'+SB.current,x).catch(storeErr);
   lsSet(LSSEEN+SB.current,x.at);
 }
 function calWas(a,wk,cur){var s=seenOf();if(!s||!s.areas||!s.areas[a.id]||!(wk in s.areas[a.id]))return null;var old=s.areas[a.id][wk];return old!==cur?old:null;}
@@ -3301,7 +3217,7 @@ function downloadAtt(x,a){
 
 /* ---------- one area ---------- */
 function openArea(id){
-  var r=SB.areas[id];if(!r||!r.s)return false;
+  var r=SB.areas[id];if(!r||!r.s||(r.s.setup&&!canEdit(id)))return false;r=recOf(id);
   route={view:'area',id:id};
   state=prepArea(r);savedJSON=JSON.stringify(state);baseRev=r.rev||0;
   hist=[];lastKey=null;ui.conflict=null;ui.sheet=null;ui.savingRev=null;ui.months=null;ui.holes={};ui.manual=null;ui.crewFold=false;ui.crewOpen=false;ui.viewMode=false;
@@ -3315,7 +3231,7 @@ function openArea(id){
       }
     }catch(e){}
     /* People who can change the area see the calendar first; "Edit" at the end opens the editor. Unsaved edits open straight in the editor. */
-    ui.viewMode=!ui.openEdit&&!isDirty()&&!window.__autoEdit;
+    ui.viewMode=!ui.openEdit&&!isDirty()&&!window.__autoEdit&&!r.s.setup;
   }
   ui.openEdit=false;
   ui.mounted=null;renderAll();
@@ -3326,17 +3242,17 @@ function adopt(r){state=prepArea(r);savedJSON=JSON.stringify(state);baseRev=r.re
 function mountArea(){
   if(DESK)mount('area:'+route.id+':'+SB.current+':'+(ro()?'r':'w'),deskTop('<h1 id="area-title"></h1>','<p class="sub" id="rangeLine"></p>','<span id="a-save"></span><span id="a-acts"></span>','<div id="a-conf"></div>')+'<div id="tabbar"></div><div id="notice"></div>'+
     '<div class="d-cols'+(ro()?'':' edit')+'"><div class="d-main"><section class="card" id="cal" aria-label="Calendar"></section></div><div class="d-rail"><section class="card" id="details" aria-label="Area"></section><section class="card" id="crew" aria-label="Crew and rotation"></section><section class="card" id="hol" aria-label="Holidays"></section>'+
-    (ro()?'':'<section class="card" id="send" aria-label="Emails to the techs"><h2>Emails to the techs</h2><div id="send-flow"></div></section>')+'<div id="danger"></div></div></div><div id="dock"></div>');
+    (ro()?'':'<section class="card" id="send" aria-label="Share the schedule"><h2>Share the schedule</h2><div id="send-flow"></div></section>')+'<div id="danger"></div></div></div><div id="dock"></div>');
   else mount('area:'+route.id+':'+SB.current+':'+(ro()?'r':'w'),'<header class="top"><button class="back" id="back" data-act="home">‹ Home</button><h1 id="area-title"></h1><p class="sub" id="rangeLine"></p></header><div id="tabbar"></div><div id="notice"></div>'+
     '<section class="card" id="details" aria-label="Area"></section><section class="card" id="crew" aria-label="Crew and rotation"></section><div class="saverow" id="sv-crew" hidden></div><section class="card" id="cal" aria-label="Calendar"></section><div class="saverow" id="sv-cal" hidden></div><section class="card" id="hol" aria-label="Holidays"></section><div class="saverow" id="sv-hol" hidden></div>'+
-    (ro()?'':'<section class="card" id="send" aria-label="Emails to the techs"><h2>Emails to the techs</h2><div id="send-flow"></div></section>')+'<div id="danger"></div><div id="dock"></div>');
+    (ro()?'':'<section class="card" id="send" aria-label="Share the schedule"><h2>Share the schedule</h2><div id="send-flow"></div></section>')+'<div id="danger"></div><div id="dock"></div>');
   tbHeight();var LO=ownLink(),LC=crewLink();renderTabs(LO&&LO.id===route.id?'myarea':LC&&LC.id===route.id?'myarea':'otherarea');
 }
 function renderHeader(){
-  var av=approvalView(state,m),a=SB.areas[route.id],u=me(),note='';
+  var a=SB.areas[route.id],u=me(),note='';
   $('area-title').textContent=areaName(state);
-  $('rangeLine').innerHTML=statusPill(av)+fFull(m.first)+' – '+fFull(m.lastDay)+' · '+m.weeks.length+' week'+(m.weeks.length===1?'':'s')+(ro()&&!ui.viewMode?' · view only':'');
-  if(state.example&&!ro())note='<p class="notice"><strong>New area.</strong> Type the area’s technicians in rotation order, then Save.</p>';
+  $('rangeLine').innerHTML=statusPill(state)+fFull(m.first)+' – '+fFull(m.lastDay)+' · '+m.weeks.length+' week'+(m.weeks.length===1?'':'s')+(ro()&&!ui.viewMode?' · view only':'');
+  if(phaseOf(state)==='setup'&&!ro())note='<p class="notice"><strong>'+(state.setup?'Private for now.':'Not confirmed yet.')+'</strong> '+(state.setup?'Only '+(a&&a.owner===u.id?'you':esc(userName(a&&a.owner)))+' and the managers can see this area. ':'What you save stays private. ')+'Press Confirm schedule when it’s ready, and everyone gets it.</p>';
   else if(a&&a.owner!==u.id&&!ro())note='<p class="notice">This is '+esc(userName(a.owner))+'’s area. You can change it because you’re '+(u.role==='manager'?'a manager':'an admin')+'.</p>';
   else if(ui.viewMode||(ro()&&(u.role==='office'||u.role==='tech')))note='';
   else if(ro())note='<p class="notice">This is '+esc(userName(a&&a.owner))+'’s area. Only they can change it.</p>';
@@ -3346,7 +3262,7 @@ function renderHeader(){
       note+='<div class="notice bad"><p><strong>'+esc(userName(r.answeredBy||r.toSup))+' declined</strong> '+esc(r.techName)+' covering '+esc(r.forName)+' on '+esc(r.daysText)+'. Those days are back with '+esc(r.forName)+'.'+(r.note?' “'+esc(r.note)+'”':'')+'</p><button class="btn sm" id="dk-'+r.id+'" data-act="declok" data-id="'+r.id+'">OK</button></div>';
     });});
   }
-  $('notice').innerHTML=note;
+  $('notice').innerHTML=draftBox(route.id)+note;
 }
 function renderDetails(){
   var r=SB.areas[route.id],owner=SB.users[r.owner],u=me();
@@ -3362,12 +3278,8 @@ function renderDetails(){
 /* View mode: one Summary card (this week, next week, next holiday, to-do, short crew list) in place of Details and Crew. */
 function renderSummary(){
   var d=$('details'),c=$('crew');if(c){c.innerHTML='';c.style.display='none';}if(!d)return;
-  var av=approvalView(state,m),next=null,todo=[],u=me(),a=SB.areas[route.id],edit=canEdit(route.id);
+  var next=null,a=SB.areas[route.id],edit=canEdit(route.id);
   m.hols.forEach(function(h){if(!next&&h.date>=today)next=h;});
-  if(edit){var bad=unevenWeeks(state,m,today).length,ups=pendingUpdates(state,m,today);
-    if(bad)todo.push({t:bad+' week'+(bad===1?' has':'s have')+' the wrong number of techs',warn:1});
-    if(av.status!=='confirmed')todo.push({t:'Schedule not confirmed yet: '+statusWords(av,state.techs.length)});
-    if(ups.length)todo.push({t:ups.length+' tech'+(ups.length===1?' hasn’t':'s haven’t')+' been sent their latest weeks'});}
   var n=state.techs.length,per=state.perWeek,grouped=n>0&&n%per===0&&!fixedMode(state),rows=[];
   if(grouped){for(var i=0;i<n;i+=per){var g=state.techs.slice(i,i+per);
     rows.push('<li><span class="pos" style="--h:'+g[0].h+tv(g[0])+'">Wk '+(i/per+1)+'</span><span class="cs-names">'+g.map(function(t,k){var r=rolesOn(state)?roleLabel(state,k):'';return '<span class="cs-n">'+esc(dispName(t)||'Unnamed')+(r?' <i>'+esc(r)+'</i>':'')+'</span>';}).join('')+'</span></li>');}}
@@ -3375,12 +3287,12 @@ function renderSummary(){
   var owner=a&&SB.users[a.owner];
   d.innerHTML='<h2>Summary</h2>'+nowBlocks(state,m)+
     (next?'<p class="mine-next">Next holiday: <strong>'+esc(next.name)+'</strong>, '+fDay(next.date)+' · '+esc(m.assign[next.week].length?namesOf(state,m.assign[next.week]):'no one')+'</p>':'')+
-    (edit?(todo.length?'<ul class="mine-todo">'+todo.map(function(t){return '<li'+(t.warn?' class="warn"':'')+'>'+esc(t.t)+'</li>';}).join('')+'</ul>':'<p class="mine-ok">All caught up. Everyone has their latest weeks.</p>'):'')+
+    (edit?todoList(areaTodo(route.id,state,m)):'')+
     '<div class="crew-sum"><p class="cs-h">Crew and rotation <span>'+n+' tech'+(n===1?'':'s')+' · '+per+' on call each week</span></p><ul>'+rows.join('')+'</ul>'+
     (owner?'<p class="hint">Supervisor: '+esc(owner.name)+'</p>':'')+'</div>';
 }
 function renderDetailsMeta(){
-  var el=$('saved-line'),r=SB.areas[route.id];if(!el||!r)return;
+  var el=$('saved-line'),r=recOf(route.id);if(!el||!r)return;
   el.textContent='Last saved by '+userName(r.updatedBy)+' · '+fWhen(r.updatedAt);
 }
 /* Spots in the rotation: "Wk 2 · Backup" (or the area name). */
@@ -3403,9 +3315,9 @@ function renderCrew(){
   }
   var rows=state.techs.map(function(t,i){
     var pos=grouped?'Wk '+(Math.floor(i/per)+1):'#'+rotNo(state,i),nm=esc(t.name.trim()||'technician');
-    return '<li class="tech"><button class="pos pos-btn" id="slot-'+t.id+'" data-act="slotpick" data-id="'+t.id+'" style="--h:'+t.h+tv(t)+'" aria-label="'+nm+' is '+esc(slotName(state,i))+'. Move to another spot">'+pos+'<span aria-hidden="true">▾</span></button>'+
-      '<div class="fields"><div class="nm-row'+(per===2?' has-sel':'')+'"><input id="name-'+t.id+'" data-f="name" data-id="'+t.id+'" value="'+esc(t.name)+'" placeholder="Technician name" aria-label="Technician name" autocomplete="off">'+(per===2?roleSel(t):'<span class="rtag" id="rtag-'+t.id+'" style="--h:'+t.h+tv(t)+'"></span>')+'</div>'+
-      '<div class="ep"><input id="email-'+t.id+'" type="email" inputmode="email" data-f="email" data-id="'+t.id+'" value="'+esc(t.email)+'" placeholder="Email" aria-label="Email for '+nm+'" autocomplete="off" autocapitalize="off" spellcheck="false">'+
+    return '<li class="tech"><button class="pos pos-btn" id="slot-'+t.id+'" data-act="slotpick" data-id="'+t.id+'" style="--h:'+t.h+tv(t)+'" aria-label="'+nm+' is '+esc(slotName(state,i))+'. Move to another spot">'+'<b>'+pos+'</b><span aria-hidden="true"></span></button>'+
+      '<div class="fields"><div class="nm-row'+(per===2?' has-sel':'')+'"><input id="name-'+t.id+'" data-f="name" data-id="'+t.id+'" value="'+esc(t.name)+'" placeholder="Technician name" aria-label="Technician name" autocomplete="off" autocapitalize="words" spellcheck="false">'+(per===2?roleSel(t):'<span class="rtag" id="rtag-'+t.id+'" style="--h:'+t.h+tv(t)+'"></span>')+'</div>'+
+      '<div class="ep"><input id="email-'+t.id+'" type="email" inputmode="email" data-f="email" data-id="'+t.id+'" value="'+esc(t.email)+'" placeholder="Work email" aria-label="Email for '+nm+'" autocomplete="off" autocapitalize="off" spellcheck="false">'+
       '<input id="phone-'+t.id+'" type="tel" inputmode="tel" data-f="phone" data-id="'+t.id+'" value="'+esc(t.phone||'')+'" placeholder="Phone" aria-label="Phone for '+nm+'" autocomplete="off"></div></div>'+
       '<div class="rowbtns"><button class="ib del" id="del-'+t.id+'" data-act="del" data-id="'+t.id+'" aria-label="Remove '+nm+'">✕</button></div></li>';
   }).join('');
@@ -3424,7 +3336,7 @@ function renderCrew(){
       '<span class="seg-btns compact" role="group" aria-label="Techs on call each week"><button id="pw-1" data-act="perweek" data-v="1" aria-pressed="'+(per===1)+'">1 tech</button><button id="pw-2" data-act="perweek" data-v="2" aria-pressed="'+(per===2)+'">2 techs</button></span>'+
       (per===2?'<span class="seg-btns compact" role="group" aria-label="How the two split the week"><button id="rm-pb" data-act="rolemode" data-v="pb" aria-pressed="'+(state.roleMode==='pb')+'">Primary / Backup</button><button id="rm-area" data-act="rolemode" data-v="area" aria-pressed="'+(state.roleMode==='area')+'">2 areas</button></span>':'')+
     '</div>'+
-    roles+(n?'<ol class="rot">'+rows+'</ol>':'<p class="none">No technicians yet.</p>')+
+    roles+(n?'<p class="hint" id="crew-hint">Each tech needs a name, and their work email or phone.</p>':'')+(n?'<ol class="rot">'+rows+'</ol>':'<p class="none">No technicians yet.</p>')+
     '<div class="add-row"><button class="btn" id="addtech" data-act="addtech">+ Add technician</button>'+(contactsReady()?'<button class="btn" id="addcontact" data-act="addcontact">+ From Contacts</button>':'')+'</div>'+
     '<div class="grid2 dates"><label class="fld" for="f-start">First week<input type="date" id="f-start" value="'+state.start+'"></label>'+
       '<label class="fld" for="f-end">Last day<input type="date" id="f-end" value="'+state.end+'"></label></div>';
@@ -3432,13 +3344,13 @@ function renderCrew(){
 }
 /* Once the schedule is confirmed, the crew and rotation collapse to one line (tap to open and change). */
 function foldCrew(){
-  var el=$('crew'),av=approvalView(state,m);
-  if(av.status!=='confirmed'&&!ui.crewFold)return;
-  if(av.status==='confirmed')ui.crewFold=true;
+  var el=$('crew'),live=phaseOf(state)==='live';
+  if(!live&&!ui.crewFold)return;
+  if(live)ui.crewFold=true;
   var inner=el.innerHTML.replace('<h2>Crew and rotation</h2>','');
   var n=state.techs.length,sum=n+' tech'+(n===1?'':'s')+' · '+state.perWeek+' on call each week'+(rolesOn(state)?' · '+roleLabel(state,0)+' / '+roleLabel(state,1):'');
-  el.innerHTML='<details class="fold" id="crewfold"'+(ui.crewOpen?' open':'')+'><summary><span class="fold-t"><span class="fold-h">Crew and rotation</span><span class="fold-s">'+esc(sum)+(av.status==='confirmed'?' · Schedule confirmed':'')+'</span></span></summary><div class="fold-body">'+
-    (av.status==='confirmed'&&!ro()?'<p class="notice">The schedule is confirmed. Changing the crew or rotation changes the weeks, and the techs will need an update.</p>':'')+inner+'</div></details>';
+  el.innerHTML='<details class="fold" id="crewfold"'+(ui.crewOpen?' open':'')+'><summary><span class="fold-t"><span class="fold-h">Crew and rotation</span><span class="fold-s">'+esc(sum)+(live?' · Schedule confirmed':'')+'</span></span></summary><div class="fold-body">'+
+    (live&&!ro()?'<p class="notice">Changing the crew or the rotation changes everyone’s weeks. When you save, the app asks if the techs already agreed.</p>':'')+inner+'</div></details>';
 }
 /* With 2 on call: keep a tech in one role/area, or let them alternate. */
 /* Rotation number: with fixed roles/areas each group counts from 1 (West 1,2,3 · East 1,2). */
@@ -3461,7 +3373,7 @@ function pickContact(){
     if(!name&&!email){toast('That contact has no name or email.');return;}
     var dup=state.techs.filter(function(t){return (email&&t.email.toLowerCase()===email)||(name&&t.name.trim().toLowerCase()===name.toLowerCase());})[0];
     if(dup){toast(dispName(dup)+' is already in the crew.');return;}
-    var nid=null;mutate(function(st){st.example=false;nid=newTech(st);st.techs.forEach(function(t){if(t.id===nid){t.name=name;t.email=email;t.phone=phone;}});});
+    var nid=null;mutate(function(st){st.example=false;var bl=st.techs.filter(blankTech)[0];nid=bl?bl.id:newTech(st);st.techs.forEach(function(t){if(t.id===nid){t.name=name;t.email=email;t.phone=phone;}});});
     renderAll();
     var sug=email?'':suggestEmail(name);
     if(sug&&!state.techs.some(function(t){return t.email.toLowerCase()===sug;}))openSheet({type:'cemail',tid:nid,sug:sug},'addcontact');
@@ -3592,48 +3504,12 @@ function renderCal(){
   $('cal').innerHTML='<h2>Calendar</h2>'+(DESK?(canEdit(route.id)?'<p class="hint">'+(ro()?'Right-click or hold a week to edit it.':'Pick a week to change it. Drag a name to another week to swap, or hold it to shorten it.')+'</p>':''):ro()?'':'<p class="hint">Tap a week to change it. Hold a name to move it or shorten it.</p>')+mh+
     '<div class="cal">'+(DESK?'':hd7)+html+'</div>';
 }
-function approvalText(e,r){
-  if(e==='approved')return '<span class="pill ok">Approved '+fShort(r.at)+'</span>';
-  if(e==='changes')return '<span class="pill wait">Asked for changes '+fShort(r.at)+'</span>';
-  if(e==='stale')return '<span class="pill wait">Weeks changed, needs a new OK</span>';
-  return '<span class="pill">Waiting for a reply</span>';
-}
-function renderFlow(){if(!$('send-flow'))return;
-  var el=$('send-flow');if(!el)return;
-  var av=approvalView(state,m),ap=state.approval,n=state.techs.length,dl=ui.canDownload!==false,html='',edit=!ro();
-  var bad=unevenWeeks(state,m,today),want=Math.min(state.perWeek,n),dis=bad.length?' disabled':'';
-  if(bad.length)html+='<div class="uneven-box"><p class="t">Finish moving techs before sending</p><p>'+bad.map(function(i){var c=m.assign[i].length;return fRange(m.weeks[i],addDays(m.weeks[i],6))+' has '+c+' tech'+(c===1?'':'s');}).join(', ')+'. Each week needs '+want+'.</p></div>';
-  if(ap.status==='draft'){
-    html+='<div class="status"><span class="pill">Draft</span><span>Not sent to the techs yet.</span></div>';
-    if(edit)html+='<ol class="flow"><li class="cur"><span class="n">1</span><div><p class="t">Send the proposal</p><p class="b">Each tech gets an email with their weeks and replies APPROVE, or asks for a change. Replies come to you.</p></div></li>'+
-      '<li><span class="n">2</span><div><p class="t">Mark the replies</p><p class="b">Tap Approved as each reply comes in. The replies in your inbox are the proof of agreement.</p></div></li>'+
-      '<li><span class="n">3</span><div><p class="t">Confirm and send</p><p class="b">Each tech gets the full PDF and a calendar file with only their weeks. The managers get the PDF.</p></div></li>'+
-      '<li><span class="n">4</span><div><p class="t">Changes later</p><p class="b">When you change weeks, the app asks whether to email the techs whose weeks changed.</p></div></li></ol>'+
-      '<button class="btn primary wide" id="reqconf" data-act="reqconf"'+(n?dis:' disabled')+'>Send the proposal…</button>';
-  }else if(ap.status==='proposed'){
-    html+='<div class="status">'+statusPill(av)+'<span>Proposal emailed '+fFull(ap.sentAt)+'. '+av.ok+' of '+n+' approved.</span></div>';
-    html+='<ul class="send-list">'+state.techs.map(function(t){
-      var e=av.per[t.id],r=ap.techs[t.id];
-      return '<li><div class="send-who">'+chip(t.id)+approvalText(e,r)+'</div>'+(edit?'<div class="acts">'+
-        (e==='approved'?'<button class="btn sm" id="un-'+t.id+'" data-act="clearmark" data-id="'+t.id+'">Undo</button>'
-          :'<button class="btn sm" id="ok-'+t.id+'" data-act="markok" data-id="'+t.id+'">Approved</button>'+
-           (e==='changes'?'<button class="btn sm" id="un-'+t.id+'" data-act="clearmark" data-id="'+t.id+'">Clear</button>':'<button class="btn sm" id="chg-'+t.id+'" data-act="markchg" data-id="'+t.id+'">Asked for changes</button>'))+
-        '</div>':'')+'</li>';
-    }).join('')+'</ul>';
-    if(edit)html+='<button class="btn primary wide" id="confirmask" data-act="confirmask"'+(n?dis:' disabled')+'>Confirm and send the final schedule…</button>'+
-      (av.all||!n?'':'<p class="hint">Not approved yet: '+esc(av.waiting.map(function(id){return nameOf(state,id);}).join(', '))+'. You can still confirm once you’ve talked to them.</p>')+
-      '<button class="btn wide" id="reqconf" data-act="reqconf"'+dis+'>Send the proposal again…</button>';
-  }else{
-    var ups=pendingUpdates(state,m,today);
-    html+='<div class="status"><span class="pill ok">Confirmed</span><span>Confirmed '+fFull(ap.confirmedAt)+(ap.finalAt?'. Final schedule emailed '+fFull(ap.finalAt):'')+'.</span></div>';
-    if(ups.length)html+='<div class="pending-box"><p class="t">Not sent to the techs yet</p><ul class="plain">'+ups.map(function(p){return '<li><strong>'+esc(p.name)+':</strong> '+esc(upSummary(p))+'</li>';}).join('')+'</ul>'+
-      (edit?'<button class="btn primary wide" id="sendupd" data-act="sendupd"'+dis+'>Send an update…</button>':'')+'</div>';
-
-    if(edit)html+='<button class="btn wide" id="resendfinal" data-act="resendfinal">Email the full schedule again…</button>';
-  }
-  html+='<div class="divide"><div class="acts">'+(dl?'<button class="btn sm" id="pdf" data-act="pdf">Schedule PDF</button><button class="btn sm" id="ics-all" data-act="ics-all">Add '+esc(state.area.trim()||'this')+' crew to calendar</button>':'')+
-    '<button class="btn sm" id="cp-all" data-act="copyall">Copy the schedule</button></div></div>';
-  el.innerHTML=html;
+function renderFlow(){
+  var el=$('send-flow');if(!el)return;var dl=ui.canDownload!==false,live=phaseOf(state)==='live',ap=state.approval;
+  el.innerHTML='<div class="status">'+statusPill(state)+'<span>'+(live?'Confirmed '+fFull(ap.confirmedAt)+'. The app tells the techs about every change by itself.':'Nothing is sent until you press Confirm schedule.')+'</span></div>'+
+    '<div class="acts">'+(live?'<button class="btn sm" id="resendfinal" data-act="resendfinal">Email the schedule again…</button>':'')+
+    (dl?'<button class="btn sm" id="pdf" data-act="pdf">Schedule PDF</button><button class="btn sm" id="ics-all" data-act="ics-all">Add '+esc(state.area.trim()||'this')+' crew to calendar</button>':'')+
+    '<button class="btn sm" id="cp-all" data-act="copyall">Copy the schedule</button></div>';
 }
 function renderDanger(){
   if(DESK){$('a-acts').innerHTML=ro()?'<button class="btn" id="areapdf" data-act="pdf">Download PDF</button>'+(ui.viewMode?'<button class="btn primary" id="editarea" data-act="editarea">Edit</button>':''):'';
@@ -3652,9 +3528,7 @@ function renderDock(){
     if(route.view==='area'&&state&&!ro()){
       if(ui.conflict)h='<p class="notice">'+(ui.conflict.draft?'This area changed since your unsaved edits on this device. ':esc(userName(ui.conflict.by))+' saved this area '+esc(fWhen(ui.conflict.at))+'. ')+'Load theirs drops your edits. Keep mine, then Save, replaces theirs.</p>'+
         '<div class="acts"><button class="btn" id="loadtheirs-'+k+'" data-act="loadtheirs">Load theirs</button><button class="btn primary" id="keepmine-'+k+'" data-act="keepmine">Keep mine</button></div>';
-      else if(isDirty())h='<div class="acts"><button class="btn primary" id="save-'+k+'" data-act="save"'+(ui.saving?' disabled':'')+'>'+(ui.saving?'Saving…':'Save changes')+'</button>'+
-        (hist.length?'<button class="btn" id="undo-'+k+'" data-act="undo">Undo</button>':'')+
-        '<button class="btn" id="discard-'+k+'" data-act="discard">Discard</button></div>';
+      else h=saveBtns(k,false);
     }
     el.innerHTML=h;el.hidden=!h;
   });
@@ -3677,7 +3551,7 @@ function sheetWeek(){
     '<button class="btn" id="sheet-done" data-act="close">Close</button>';
 }
 /* "Who covers" with a small link to borrow someone from another area. sh keeps by, x (open), xa (area), xt (tech). */
-function otherAreas(){return Object.keys(SB.areas).filter(function(k){return k!==route.id&&SB.areas[k]&&SB.areas[k].s;}).map(function(k){return {id:k,st:prepArea(SB.areas[k])};}).sort(function(a,b){return areaName(a.st)<areaName(b.st)?-1:1;});}
+function otherAreas(){return Object.keys(SB.areas).filter(function(k){return k!==route.id&&SB.areas[k]&&SB.areas[k].s&&!SB.areas[k].s.setup;}).map(function(k){return {id:k,st:prepArea(SB.areas[k])};}).sort(function(a,b){return areaName(a.st)<areaName(b.st)?-1:1;});}
 function whoHTML(sh,exclude,wk,days,label){
   var a=m.assign[ui.sheet.i]||[],html='';
   if(!sh.x){
@@ -3711,29 +3585,19 @@ function whoPicked(sh){
   var st=prepArea(r),t=techOf(st,sh.xt);if(!t)return null;
   return {guest:{gid:'g-'+sh.xa+'-'+t.id,name:dispName(t),email:t.email.trim(),area:sh.xa,areaName:areaName(st),tech:t.id,h:t.h,tone:t.tone,owner:r.owner}};
 }
-/* Add a partial cover. Borrowing from another area also sends that area's supervisor a request and saves right away. */
+/* Add a partial cover. Borrowing from another area also asks that area's supervisor once this goes live (sendCoverReqs). */
 function addCover(wk,forId,days,who){
   if(who.by){mutate(function(st){if(!st.covers[wk])st.covers[wk]=[];st.covers[wk].push({id:'c'+Date.now().toString(36),by:who.by,for:forId,days:days});});return nameOf(state,who.by)+' takes '+daysText(wk,days)+' from '+nameOf(state,forId)+'.';}
-  var g=who.guest,rid=newId('r'),now=new Date().toISOString(),sup=SB.users[g.owner],me0=me();
+  var g=who.guest,rid=newId('r'),sup=SB.users[g.owner];
   mutate(function(st){
     st.guests[g.gid]={name:g.name,email:g.email,area:g.area,areaName:g.areaName,tech:g.tech,h:g.h,tone:g.tone};
     if(!st.covers[wk])st.covers[wk]=[];
     st.covers[wk].push({id:'c'+Date.now().toString(36),by:g.gid,for:forId,days:days,req:rid});
   });
-  var dt=daysText(wk,days,true),txt=me0.name+' ('+areaName(state)+') asks for '+g.name+' to cover '+nameOf(state,forId)+'’s on-call on '+dt+'.';
-  putReq({id:rid,status:'pending',fromArea:route.id,fromAreaName:areaName(state),fromSup:SB.current,toArea:g.area,toAreaName:g.areaName,toSup:g.owner,
-    tech:g.tech,techName:g.name,techEmail:g.email,gid:g.gid,forName:nameOf(state,forId),wk:wk,days:days,daysText:dt,at:now});
-  if(sup)putMail({id:newId('m'),kind:'request',area:route.id,areaName:areaName(state),to:[sup.email],toName:sup.name,from:OUTBOX_ADDR,fromName:fromLine(),replyTo:me0.email,
-    subject:'Cover request: '+g.name+' for '+areaName(state)+', '+dt,
-    text:'Hi '+sup.name.split(' ')[0]+',\n\n'+txt+'\n\nOpen the On-Call app to OK or decline it. Nothing changes for '+g.name+' until you OK it.\n\n'+me0.name,att:[],snap:clone(state),createdAt:now,createdBy:SB.current});
-  ui.pendingSave='Asked '+(sup?sup.name:'their supervisor')+' to OK '+g.name+' covering '+nameOf(state,forId)+' '+daysText(wk,days)+'.';
-  return 'Request sent to '+(sup?sup.name:'their supervisor')+'. '+g.name+' shows as Waiting until they answer.';
+  return g.name+' is added. '+(sup?sup.name:'Their supervisor')+' gets asked '+(phaseOf(state)==='live'?'when you save.':'when you confirm the schedule.');
 }
-function reqPill(c){var r=reqOf(c);if(!r)return '';return r.status==='pending'?' <span class="pill wait">Waiting for '+esc(userName(r.toSup))+'</span>':r.status==='ok'?' <span class="pill ok">OK’d by '+esc(userName(r.answeredBy||r.toSup))+'</span>':'';}
-function afterCover(msg){
-  if(ui.pendingSave){var n=ui.pendingSave;ui.pendingSave=null;save({force:true,note:n,msg:msg});}
-  else{renderAll();toast(msg);}
-}
+function reqPill(c){var r=reqOf(c);if(!r)return c.req?' <span class="pill">Not asked yet</span>':'';return r.status==='pending'?' <span class="pill wait">Waiting for '+esc(userName(r.toSup))+'</span>':r.status==='ok'?' <span class="pill ok">OK’d by '+esc(userName(r.answeredBy||r.toSup))+'</span>':'';}
+function afterCover(msg){renderAll();toast(msg);}
 function cancelReqFor(c){var r=reqOf(c);if(r&&(r.status==='pending'||r.status==='ok')){var x=clone(r);x.status='cancelled';x.answeredAt=new Date().toISOString();putReq(x);}}
 function coverHTML(i){
   var wk=m.weeks[i],a=m.assign[i],cv=ui.sheet.cv,html='<div class="cvbox">';
@@ -3831,49 +3695,21 @@ function ownerEmail(){var r=SB.areas[route.id],o=r&&SB.users[r.owner];return o?o
 function fromLine(){return areaName(state)+' On-Call – '+(state.supervisor||'Supervisor');}
 function mailHead(){return '<dl class="mailhead"><dt>From</dt><dd>'+esc(fromLine())+' &lt;'+OUTBOX_ADDR+'&gt;</dd><dt>Reply-To</dt><dd>'+esc(ownerEmail())+'</dd></dl>';}
 function techRow(t,id,checked,label){
-  var ok=validEmail(t.email);
-  return '<li><label class="check" for="'+id+'"><input type="checkbox" id="'+id+'"'+(checked&&ok?' checked':'')+(ok?'':' disabled')+'><span>'+esc(dispName(t))+' <span class="addr">'+(ok?esc(t.email.trim())+(label?' · '+label:''):'No email on file')+'</span></span></label></li>';
+  var ok=coEmail(t.email)||!!techUser(t);
+  return '<li><label class="check" for="'+id+'"><input type="checkbox" id="'+id+'"'+(checked&&ok?' checked':'')+(ok?'':' disabled')+'><span>'+esc(dispName(t))+' <span class="addr">'+(ok?esc(coEmail(t.email)?t.email.trim():techUser(t).email)+(label?' · '+label:''):'No company email')+'</span></span></label></li>';
 }
-function sheetReq(){
-  var withMail=state.techs.filter(function(t){return validEmail(t.email);}).length;
-  return '<h3 id="sheet-title">Send the proposal</h3>'+
-    '<p class="hint">Each tech gets only their own weeks and is asked to reply APPROVE, or to tell you which week to change.</p>'+mailHead()+
-    '<ul class="checklist">'+state.techs.map(function(t){return techRow(t,'rq-'+t.id,true,'their weeks');}).join('')+'</ul>'+
-    (withMail<state.techs.length?'<p class="imbalance">Techs with no email won’t get anything. Add their email under Crew and rotation, or tell them in person.</p>':'')+
-    '<button class="btn primary" id="sendproposal" data-act="sendproposal">'+(withMail?'Send':'Start tracking approvals without emailing')+'</button><button class="btn" id="sheet-done" data-act="close">Cancel</button>';
+/* Send the confirmed schedule again to whoever needs it. */
+function sheetResend(){
+  var mg=managers();
+  return '<h3 id="sheet-title">Email the schedule again</h3>'+mailHead()+
+    '<h4>Techs</h4><ul class="checklist">'+state.techs.map(function(t){return techRow(t,'cf-t-'+t.id,true,'');}).join('')+'</ul>'+
+    (mg.length?'<h4>Managers</h4><ul class="checklist">'+mg.map(function(u){return '<li><label class="check" for="cf-u-'+u.id+'"><input type="checkbox" id="cf-u-'+u.id+'"><span>'+esc(u.name)+' <span class="addr">'+esc(u.email)+'</span></span></label></li>';}).join('')+'</ul>':'')+
+    '<button class="btn primary" id="doresend" data-act="doresend">Send</button><button class="btn" id="sheet-done" data-act="close">Cancel</button>';
 }
-function sheetConfirm(){
-  var av=approvalView(state,m),again=ui.sheet.again,mg=managers();
-  return '<h3 id="sheet-title">'+(again?'Email the full schedule again':'Confirm and send the final schedule')+'</h3>'+
-    (again?'':'<p>'+(av.all?'All '+state.techs.length+' techs approved.':av.ok+' of '+state.techs.length+' techs approved.')+' Confirming records today, '+fFull(today)+', as the agreement date.</p>'+
-      (av.all?'':'<p class="imbalance">No written approval from '+esc(andList(av.waiting.map(function(id){return nameOf(state,id);})))+'. The PDF lists them as confirmed directly with you.</p>'))+
-    mailHead()+
-    '<h4>Techs: PDF + a calendar file with only their weeks</h4><ul class="checklist">'+state.techs.map(function(t){return techRow(t,'cf-t-'+t.id,true,'');}).join('')+'</ul>'+
-    '<h4>Managers: PDF</h4>'+(mg.length?'<ul class="checklist">'+mg.map(function(u){return '<li><label class="check" for="cf-u-'+u.id+'"><input type="checkbox" id="cf-u-'+u.id+'"'+(again?'':' checked')+'><span>'+esc(u.name)+' <span class="addr">'+esc(u.email)+'</span></span></label></li>';}).join('')+'</ul>':'<p class="none">No managers approved yet.</p>')+
-    '<button class="btn primary" id="doconfirm" data-act="confirm">'+(again?'Send':'Confirm and send')+'</button><button class="btn" id="sheet-done" data-act="close">Cancel</button>';
-}
-function sheetUpdate(){
-  var ups=pendingUpdates(state,m,today);
-  if(!ups.length){ui.sheet=null;return '';}
-  var anyAdd=ups.some(function(p){return p.added.length;});
-  return '<h3 id="sheet-title">Send an update to the techs?</h3>'+
-    '<p>'+(ups.length===1?'1 tech’s weeks changed':ups.length+' techs’ weeks changed')+' since they were last emailed. Only they get an email.</p>'+mailHead()+
-    '<ul class="checklist">'+ups.map(function(p){
-      var ok=validEmail(p.email);
-      return '<li><label class="check" for="upd-'+p.id+'"><input type="checkbox" id="upd-'+p.id+'" checked><span><strong>'+esc(p.name)+'</strong> <span class="addr">'+(ok?esc(p.email.trim()):'no email: checking marks them as told in person')+'</span><br><span class="upline">'+esc(upSummary(p))+'</span></span></label></li>';
-    }).join('')+'</ul>'+
-    '<h4>Attach</h4><ul class="checklist">'+
-      '<li><label class="check" for="opt-pdf"><input type="checkbox" id="opt-pdf" checked><span>The updated schedule PDF</span></label></li>'+
-      '<li><label class="check" for="opt-ics"><input type="checkbox" id="opt-ics"'+(anyAdd?' checked':' disabled')+'><span>A calendar file with their new weeks'+(anyAdd?'':' (no new weeks to add)')+'</span></label></li>'+
-      '<li><label class="check" for="opt-mgr"><input type="checkbox" id="opt-mgr"><span>Also email the managers (they already see changes in the app)</span></label></li></ul>'+
-    '<p class="hint">A calendar file can only add events. For weeks taken away, the email tells the tech which ON CALL events to delete.</p>'+
-    '<button class="btn primary" id="doupdate" data-act="doupdate">Send update</button><button class="btn" id="sheet-done" data-act="close">Not now</button>'+
-    '';
-}
-/* Supervisors, managers, admins: press and hold a day or a tech's bar in any calendar (outside the edit page) to jump to editing that week. */
+/* Press and hold a week in any calendar. Supervisors, managers and admins: edit that week. Techs: request a change there. */
 var LP={t:null,x:0,y:0,fired:false};
 function lpTarget(el){
-  var u=me();if(!u||u.role==='tech'||u.role==='office'||u.role==='pending')return null;
+  var u=me(),tL=u&&u.role==='tech'?techLink(u):null;if(!u||u.role==='tech'&&(!tL||route.view==='techcal')||u.role==='office'||u.role==='pending')return null;
   if(route.view==='area'&&!ro())return null;
   var hit=el.closest('[data-iso],.mini-bar,.bar,.piece,.chip,.arow,.wk,.mine-week,td[data-cw]');if(!hit)return null;
   if(el.closest('button,a,input,select,textarea,summary,.scrim,#sheet'))return null;
@@ -3882,17 +3718,19 @@ function lpTarget(el){
   if(!date){var wb=hit.closest('.wk,.mine-week,.awk');var c0=wb&&wb.querySelector('[data-iso]');if(c0)date=c0.getAttribute('data-iso');}
   if(!date)return null;
   var a=hit.closest('[data-aid]'),aid=a?a.getAttribute('data-aid'):(route.view==='area'?route.id:null);
+  if(tL)return (!aid||aid===tL.id)&&addDays(alignStart(date,1),6)>=today?{ask:1,date:date<today?today:date}:null;
   if(!aid){var own=ownLink(u);aid=own&&own.id;}
   if(!aid||!SB.areas[aid]||!canEdit(aid))return null;
   return {aid:aid,date:date};}
 document.addEventListener('pointerdown',function(e){
   clearTimeout(LP.t);LP.fired=false;var t=lpTarget(e.target);if(!t)return;LP.x=e.clientX;LP.y=e.clientY;
-  LP.t=setTimeout(function(){LP.fired=true;if(navigator.vibrate)try{navigator.vibrate(15);}catch(x){}openSheet({type:'askedit',aid:t.aid,date:t.date},null);},550);
+  LP.t=setTimeout(function(){LP.fired=true;if(navigator.vibrate)try{navigator.vibrate(15);}catch(x){}holdSheet(t);},550);
 },true);
 ['pointerup','pointercancel','scroll'].forEach(function(ev){document.addEventListener(ev,function(){clearTimeout(LP.t);},true);});
 document.addEventListener('pointermove',function(e){if(Math.abs(e.clientX-LP.x)>10||Math.abs(e.clientY-LP.y)>10)clearTimeout(LP.t);},true);
-document.addEventListener('click',function(e){if(LP.fired){LP.fired=false;e.preventDefault();e.stopPropagation();}},true);
+document.addEventListener('click',function(e){if(LP.fired){LP.fired=false;e.preventDefault();e.stopImmediatePropagation();}},true);
 document.addEventListener('contextmenu',function(e){if(lpTarget(e.target))e.preventDefault();});
+function holdSheet(t){openSheet(t.ask?{type:'askreq',date:t.date}:{type:'askedit',aid:t.aid,date:t.date},null);}
 function sheetAskEdit(){var sh=ui.sheet,a=SB.areas[sh.aid],wk=alignStart(sh.date,1);
   return '<h3 id="sheet-title">Edit this week?</h3><p><strong>'+esc(a?areaName(prepArea(a)):'')+'</strong> · '+fRange(wk,addDays(wk,6))+'</p>'+
     '<button class="btn primary" id="ask-edit" data-act="askeditgo">Edit week</button><button class="btn" id="sheet-done" data-act="close">Cancel</button>';}
@@ -3909,9 +3747,11 @@ document.addEventListener('click',function(e){
   if(!d)return;var iso=d.getAttribute('data-iso');if(!iso||iso<today)return;
   e.preventDefault();e.stopPropagation();openSheet({type:'askreq',date:iso},null);
 },true);
-function sheetAskReq(){var sh=ui.sheet;
-  return '<h3 id="sheet-title">Request a change?</h3><p>'+esc(fDayY(sh.date))+'</p><p class="hint">Ask to trade, give away or take on-call days.</p>'+
-    '<button class="btn primary" id="ask-go" data-act="askgo">Request a change</button><button class="btn" id="sheet-done" data-act="close">Cancel</button>';}
+function askDays(){var wk=alignStart(ui.sheet.date,1),o=[];for(var d=0;d<7;d++)if(addDays(wk,d)>=today)o.push(d);return {wk:wk,days:o};}
+function sheetAskReq(){var x=askDays(),a=addDays(x.wk,x.days[0]),z=addDays(x.wk,6);
+  return '<h3 id="sheet-title">Request a change?</h3><p class="hint">Trade, give away or take on-call days. Which days?</p>'+
+    '<button class="btn primary two" id="ask-week" data-act="askgo" data-v="week"><span>'+(x.days.length===7?'The whole week':'The rest of the week')+'</span><small>'+fRange(a,z)+'</small></button>'+
+    '<button class="btn two" id="ask-days" data-act="askgo" data-v="days"><span>Just some days</span><small>You pick which ones</small></button><button class="btn" id="sheet-done" data-act="close">Cancel</button>';}
 /* Little "i" buttons: tap to show a speech bubble; the rest of the app dims. */
 var INFO={newarea:'Name the area and choose its supervisor. The supervisor builds the rotation; managers and admins can change it too. The name can’t be changed later by the supervisor.'};
 function infoBtn(k){return '<button class="info-btn" id="info-'+k+'" data-act="info" data-v="'+k+'" aria-label="About this" aria-expanded="false">i</button>';}
@@ -3970,9 +3810,9 @@ function sheetText(){
 }
 function renderSheet(){
   var inner='',t=ui.sheet&&ui.sheet.type;
-  var map={cemail:sheetContactEmail,bar:sheetBar,week:sheetWeek,hol:sheetHol,req:sheetReq,confirm:sheetConfirm,update:sheetUpdate,newarea:sheetNewArea,'delete':sheetDelete,switchuser:sheetSwitch,reset:sheetReset,settings:sheetSettings,mail:sheetMail,text:sheetText,swapreq:sheetSwapReq,profile:sheetProfile,whooc:sheetWhoOC,phonev:sheetPhoneV,delacct:sheetDelAcct,prefs:sheetPrefs,help:sheetHelp,askreq:sheetAskReq,askedit:sheetAskEdit,nextyear:sheetNextYear,slot:sheetSlot};
+  var map={cemail:sheetContactEmail,bar:sheetBar,week:sheetWeek,hol:sheetHol,resend:sheetResend,confirmsched:sheetConfirmSched,issues:sheetIssues,agree:sheetAgree,dropdraft:sheetDropDraft,newarea:sheetNewArea,'delete':sheetDelete,switchuser:sheetSwitch,reset:sheetReset,settings:sheetSettings,mail:sheetMail,text:sheetText,swapreq:sheetSwapReq,profile:sheetProfile,whooc:sheetWhoOC,phonev:sheetPhoneV,delacct:sheetDelAcct,prefs:sheetPrefs,help:sheetHelp,askreq:sheetAskReq,askedit:sheetAskEdit,nextyear:sheetNextYear,slot:sheetSlot};
   if(t&&map[t]){
-    var needsArea={bar:1,week:1,hol:1,req:1,confirm:1,update:1,'delete':1};
+    var needsArea={bar:1,week:1,hol:1,resend:1,confirmsched:1,issues:1,agree:1,dropdraft:1,'delete':1};
     if(needsArea[t]&&(route.view!=='area'||!state))ui.sheet=null;else inner=map[t]();
   }
   $('sheet').innerHTML=(ui.sheet&&inner)?'<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">'+inner+'</div></div>':'';
@@ -4056,8 +3896,7 @@ function go(view,id){
 }
 
 /* ---------- saving and sending ---------- */
-/* Save the open area. o.note adds a line to Recent changes; o.force saves even with no edits; o.prompt asks about emailing the techs afterwards. */
-/* When a supervisor saves, every tech whose upcoming days changed gets an in-app "please confirm" notice. */
+/* The days each person is on call, from today on. */
 function techDayMap(st){var mm=compute(eff(st)),out={};
   mm.weeks.forEach(function(wk,k){if(addDays(wk,6)<today)return;dayOwners(mm,k).forEach(function(day,d){var iso=addDays(wk,d);if(iso<today)return;
     day.forEach(function(o){if(o.owner)(out[o.owner]=out[o.owner]||{})[iso]=1;});});});return out;}
@@ -4066,31 +3905,8 @@ function dayRanges(list){list=list.slice().sort();var out=[],a=null,b=null;
   var txt=out.map(function(r){return r[0]===r[1]?fDay(r[0]):(Math.round((Date.parse(r[1])-Date.parse(r[0]))/864e5)===6&&dow(r[0])===1?'week of '+fRange(r[0],r[1]):fDay(r[0])+' – '+fDay(r[1]));});
   return txt.length>3?txt.slice(0,3).join('; ')+' and '+(txt.length-3)+' more':txt.join('; ');}
 function ackReqs(){return Object.keys(SB.reqs).map(function(k){return SB.reqs[k];}).filter(function(x){return x.kind==='ack';}).sort(function(a,b){return a.at<b.at?1:-1;});}
-/* One notice per tech per changed week, each with its own Confirm. The week as it was is kept so the tech can compare. */
+/* A week as it stands: each spot and who has it, day by day. */
 function weekSnap(st,mm,k){var cl=mm.covers[k];return mm.assign[k].map(function(id){var d=[];for(var i=0;i<7;i++)d.push(ownerOn(cl,id,i));return {id:id,d:d};});}
-function makeAcks(aid,oldSt,newSt){
-  var before=techDayMap(oldSt),after=techDayMap(newSt),u=me(),now=new Date().toISOString(),n=0,who={},oldMm=compute(eff(oldSt));
-  newSt.techs.forEach(function(t){
-    var b=before[t.id]||{},a=after[t.id]||{},add=Object.keys(a).filter(function(d){return !b[d];}),rem=Object.keys(b).filter(function(d){return !a[d];});
-    if(!add.length&&!rem.length)return;
-    var tu=userByEmail(t.email);if(!tu||tu.id===u.id)return;
-    var byWk={};add.forEach(function(d){var w=alignStart(d,1);(byWk[w]=byWk[w]||{add:[],rem:[]}).add.push(d);});rem.forEach(function(d){var w=alignStart(d,1);(byWk[w]=byWk[w]||{add:[],rem:[]}).rem.push(d);});
-    var wkList=Object.keys(byWk).sort();
-    if(wkList.length>4){var first=wkList[0],all={add:[],rem:[]};wkList.forEach(function(w){all.add=all.add.concat(byWk[w].add);all.rem=all.rem.concat(byWk[w].rem);});
-      ackReqs().forEach(function(x){if(x.area===aid&&x.techUser===tu.id&&x.status==='pending'){x.status='replaced';putReq(x);}});
-      var k0=oldMm.weeks.indexOf(first);
-      putReq({id:newId('r'),kind:'ack',status:'pending',at:now,area:aid,areaName:areaName(newSt),by:u.id,byName:u.name,techUser:tu.id,techName:dispName(t),wk:first,many:wkList.length,before:k0>=0?weekSnap(oldSt,oldMm,k0):null,added:all.add.sort(),removed:all.rem.sort()});who[tu.id]=1;return;}
-    wkList.forEach(function(wk){
-      var g=byWk[wk],k=oldMm.weeks.indexOf(wk),snap=k>=0?weekSnap(oldSt,oldMm,k):null;
-      ackReqs().forEach(function(x){if(x.area===aid&&x.techUser===tu.id&&x.status==='pending'&&(x.wk===wk||(!x.wk&&(x.added||[]).concat(x.removed||[]).some(function(d){return alignStart(d,1)===wk;})))){
-        (x.added||[]).forEach(function(d){if(alignStart(d,1)===wk&&g.add.indexOf(d)<0&&g.rem.indexOf(d)<0&&a[d])g.add.push(d);});
-        (x.removed||[]).forEach(function(d){if(alignStart(d,1)===wk&&g.rem.indexOf(d)<0&&g.add.indexOf(d)<0&&!a[d])g.rem.push(d);});
-        if(x.before)snap=x.before;x.status='replaced';putReq(x);}});
-      if(!g.add.length&&!g.rem.length)return;
-      putReq({id:newId('r'),kind:'ack',status:'pending',at:now,area:aid,areaName:areaName(newSt),by:u.id,byName:u.name,techUser:tu.id,techName:dispName(t),wk:wk,before:snap,added:g.add.sort(),removed:g.rem.sort()});who[tu.id]=1;
-    });
-  });
-  return Object.keys(who).length;}
 /* The changed week drawn like the regular calendar: Before (as it was) and After (as it is now), everyone on call, changed days outlined. */
 function snapBars(st,snap,showRole,mark){
   if(!snap||!snap.length)return '<span class="none">No one on call</span>';
@@ -4101,6 +3917,7 @@ function snapBars(st,snap,showRole,mark){
       return '<span class="piece'+(cover?' cover':'')+(g.c?' chg':'')+'" style="grid-column:'+(g.from+1)+' / '+(g.to+2)+';--h:'+(t?t.h:210)+tv(t)+'"><span class="nm">'+esc(nm)+'</span>'+(!cover&&r&&span>=5?'<i class="rl">'+esc(r)+'</i>':'')+'</span>';}).join('')+'</span>';}).join('');
 }
 function ackPic(x){
+  if(x.pics)return askPic(x);   /* notices made before Dec 30, 2026 keep one week in x.before */
   var rec=SB.areas[x.area];if(!rec)return '';var st=prepArea(rec),mm=compute(eff(st)),tu=SB.users[x.techUser];
   var t=st.techs.filter(function(q){return tu&&q.email&&q.email.toLowerCase()===String(tu.email).toLowerCase();})[0];if(!t)return '';
   var wk=x.wk||alignStart((x.added||[]).concat(x.removed||[]).sort()[0],1),k=mm.weeks.indexOf(wk),hd={};mm.hols.forEach(function(h){hd[h.date]=h.name;});
@@ -4111,35 +3928,12 @@ function ackPic(x){
   function blk(lab,snap){return '<div class="mine-week ack-week"><div class="mine-wk-top"><strong>'+lab+'</strong><span>'+fRange(wk,addDays(wk,6))+'</span></div>'+dayNums(wk,hd)+'<span class="bars">'+snapBars(st,snap,ro2,mark)+'</span></div>';}
   return '<div class="ack-pics">'+(x.before?blk('Before',x.before):'')+blk(x.before?'After':'Now',after)+'</div>';
 }
-function ackText(x){if(x.many)return 'Your rotation changed in '+x.many+' weeks, starting '+fRange(x.wk,addDays(x.wk,6))+'. Check My on-call for all your new weeks.';return (x.added.length?'Now on call: '+dayRanges(x.added)+'.':'')+(x.added.length&&x.removed.length?' ':'')+(x.removed.length?'No longer on call: '+dayRanges(x.removed)+'.':'');}
-function save(o){
-  o=o||{};
-  if(ui.saving||route.view!=='area'||!canEdit(route.id))return false;
-  var dirty=isDirty();if(!dirty&&!o.force)return false;
-  var id=route.id,r=SB.areas[id]||{},rev=(r.rev||0)+1,now=new Date().toISOString();
-  var parts=[];
-  if(dirty){var t=r.s?diffSummary(prepArea(r),state):'Created the area.';if(!(o.note&&/^Saved small edits/.test(t)))parts.push(t);}
-  if(o.note)parts.push(o.note);
-  var held=dirty&&canEdit(id)&&!isMgr()?holdDoubles(id,state):[];
-  if(held.length){var hn=held.map(function(h){return h.byName+' covering '+h.forName+' '+h.daysText;});parts.push('Waiting for a manager: '+hn.join('; ')+'.');}
-  var body={owner:r.owner||SB.current,s:clone(state),rev:rev,createdAt:r.createdAt||now,updatedAt:now,updatedBy:SB.current,
-    changes:(Array.isArray(r.changes)?r.changes:[]).concat([{at:now,by:SB.current,text:parts.join(' ')}]).slice(-40)};
-  var nAck=dirty&&r.s?makeAcks(id,prepArea(r),state):0;
-  var invBefore=dirty?(r.s?prepArea(r):null):undefined,invAfter=clone(state),invFrom=fromLine(),invReply=ownerEmail();
-  ui.saving=true;ui.savingRev=rev;ui.conflict=null;
-  baseRev=rev;savedJSON=JSON.stringify(state);lsSet(draftKey(id),null);
-  putArea(id,body).then(function(){ui.saving=false;ui.savingRev=null;renderDock();if(invBefore!==undefined)try{inviteNewTechs(invBefore,invAfter,id,invFrom,invReply);}catch(e){}},function(e){ui.saving=false;ui.savingRev=null;savedJSON='';persist();renderAll();storeErr(e);});
-  renderAll();
-  if(held.length)toast('Saved. '+held.length+' cover'+(held.length===1?'':'s')+' with someone already on call went to a manager to OK first.');else
-  toast(o.msg||('Saved. Everyone signed in sees it now.'+(nAck?' '+nAck+' tech'+(nAck===1?'':'s')+' will be asked to confirm.':'')));
-  if(o.prompt&&unevenWeeks(state,m,today).length)toast('Saved. Some weeks still have the wrong number of techs; fix those before sending an update.');
-  else if(o.prompt&&pendingUpdates(state,m,today).length)openSheet({type:'update'},'save');
-  return true;
-}
+function ackText(x){if(x.desc)return x.live?liveText(x.desc):x.desc;if(x.many)return 'Your rotation changed in '+x.many+' weeks, starting '+fRange(x.wk,addDays(x.wk,6))+'. Check My on-call for all your new weeks.';return (x.added.length?'Now on call: '+dayRanges(x.added)+'.':'')+(x.added.length&&x.removed.length?' ':'')+(x.removed.length?'No longer on call: '+dayRanges(x.removed)+'.':'');}
 /* New crew members with a company email and no account get one email with the App Store link. Using the app stays optional. */
-function inviteNewTechs(before,after,areaId,fromName,replyTo){
+function inviteNewTechs(before,after,areaId,fromName,replyTo,told){
   var had={};(before?before.techs:[]).forEach(function(t){if(t.email)had[t.email.toLowerCase()]=1;});
   after.techs.forEach(function(t){var em=(t.email||'').trim().toLowerCase();
+    if((told||[]).some(function(c){return c.t.id===t.id;}))return;   /* their schedule email already has the link */
     if(!em||had[em]||em.slice(-DOMAIN.length-1)!=='@'+DOMAIN||Object.keys(SB.users).some(function(k){return (SB.users[k].email||'').toLowerCase()===em;}))return;
     var first=(t.name||'').trim().split(/\s+/)[0]||'there',area=areaName(after),sup=userName(SB.current);
     putMail({id:newId('m'),kind:'invite',area:areaId,areaName:area,to:[em],toName:t.name,from:OUTBOX_ADDR,fromName:fromName,replyTo:replyTo,att:[],createdAt:new Date().toISOString(),createdBy:SB.current,subject:'You’re in the '+area+' on-call rotation',text:
@@ -4156,53 +3950,12 @@ function pdfName(){return 'On-Call Schedule'+(state.area.trim()?' - '+fileSafe(s
 function icsName(t){return 'ON CALL - '+fileSafe(t)+'.ics';}
 function checked(id){var el=$(id);return !!(el&&el.checked&&!el.disabled);}
 function plural(n,w){return n+' '+w+(n===1?'':'s');}
-function sendProposal(){
-  var ids=state.techs.filter(function(t){return checked('rq-'+t.id);}).map(function(t){return t.id;});
-  mutate(function(st){var ap=st.approval;ap.status='proposed';ap.sentAt=today;ap.confirmedAt=null;ap.confirmedSig=null;});
-  m=compute(eff(state));
-  ids.forEach(function(id){var t=techOf(state,id);queueMail('proposal',[t.email.trim()],dispName(t),'On-call schedule proposal'+areaBit(state)+': please reply APPROVE',textFor(state,m,id,today,'proposal'),[]);});
-  ui.sheet=null;
-  save({force:true,note:ids.length?'Emailed the proposal to '+plural(ids.length,'tech')+'.':'Started tracking approvals.',msg:ids.length?'Proposal sent to '+plural(ids.length,'tech')+'.':'Saved. Mark each tech as they answer.'});
-}
-function sendFinal(){
-  var again=ui.sheet&&ui.sheet.again;
-  var ids=state.techs.filter(function(t){return checked('cf-t-'+t.id);}).map(function(t){return t.id;});
-  var mg=managers().filter(function(u){return checked('cf-u-'+u.id);});
-  mutate(function(st){
-    var ap=st.approval;
-    if(!again){ap.status='confirmed';ap.confirmedAt=today;ap.confirmedSig=sigAll(st,compute(st));}
-    ap.finalAt=today;markSent(st,ids,today);
-  });
-  m=compute(eff(state));
-  var pdf={kind:'pdf',name:pdfName()},range=fFull(m.first)+' to '+fFull(m.lastDay);
-  ids.forEach(function(id){
-    var t=techOf(state,id),wks=weekRoles(state,m,id,today),att=[pdf];
-    if(Object.keys(wks).length)att.push({kind:'ics',name:icsName(dispName(t)),tech:id,weeks:Object.keys(wks).sort()});
-    queueMail('final',[t.email.trim()],dispName(t),'Your on-call schedule'+areaBit(state)+', '+range,textFor(state,m,id,today,'final'),att);
-  });
-  if(mg.length)queueMail('managers',mg.map(function(u){return u.email;}),mg.map(function(u){return u.name;}).join(', '),'Confirmed on-call schedule'+areaBit(state)+', '+range,textAll(state,m,today,'final'),[pdf]);
-  ui.sheet=null;
-  var what=plural(ids.length,'tech')+(mg.length?' and '+plural(mg.length,'manager'):'');
-  save({force:true,note:(again?'Emailed the full schedule again to ':'Emailed the final schedule to ')+what+'.',msg:'Sent to '+what+'.'});
-  var card=$('send');if(card&&card.scrollIntoView)card.scrollIntoView({block:'start'});
-}
-function sendUpdate(){
-  var ups=pendingUpdates(state,m,today).filter(function(p){return checked('upd-'+p.id);});
-  if(!ups.length){toast('Pick at least one tech, or tap Not now.');return;}
-  var o={pdf:checked('opt-pdf'),ics:checked('opt-ics')},mgr=checked('opt-mgr'),mailed=0;
-  ups.forEach(function(p){
-    if(!validEmail(p.email))return;
-    var att=[];
-    if(o.pdf&&!p.gone)att.push({kind:'pdf',name:pdfName()});
-    if(o.ics&&p.added.length+p.role.length)att.push({kind:'ics',name:icsName(p.name),tech:p.id,weeks:p.added.concat(p.role).sort()});
-    queueMail('update',[p.email.trim()],p.name,p.gone?'On-call update'+areaBit(state)+': you’re off the rotation':p.isNew?'Your on-call schedule'+areaBit(state):'On-call update'+areaBit(state)+': your weeks changed',textUpdate(state,m,p,today,o),att);
-    mailed++;
-  });
-  var mg=mgr?managers():[];
-  if(mg.length)queueMail('managers',mg.map(function(u){return u.email;}),mg.map(function(u){return u.name;}).join(', '),'On-call changes'+areaBit(state),textUpdateManagers(state,ups),o.pdf?[{kind:'pdf',name:pdfName()}]:[]);
-  mutate(function(st){markSent(st,ups.map(function(p){return p.id;}),today);});
-  ui.sheet=null;
-  save({force:true,note:'Sent an update to '+andList(ups.map(function(p){return p.name;}))+(mg.length?' and the managers':'')+'.',msg:mailed?'Update sent to '+plural(mailed,'tech')+'.':'Marked as told in person.'});
+function doResend(){
+  var ids=state.techs.filter(function(t){return checked('cf-t-'+t.id);}),mg=managers().filter(function(u){return checked('cf-u-'+u.id);}),pdf={kind:'pdf',name:pdfName()},range=fFull(m.first)+' to '+fFull(m.lastDay);
+  if(!ids.length&&!mg.length){toast('Pick at least one person.');return;}
+  ids.forEach(function(t){mailWeeks(state,m,t,pdf,range);});
+  if(mg.length)queueMail('managers',mg.map(function(u){return u.email;}),mg.map(function(u){return u.name;}).join(', '),'On-call schedule'+areaBit(state)+', '+range,textAll(state,m,today,'final'),[pdf]);
+  ui.sheet=null;renderSheet();toast('Sent to '+plural(ids.length+mg.length,'person').replace('persons','people')+'.');
 }
 function saveFile(filename,data,okMsg){
   cap('downloads').then(function(d){
@@ -4269,8 +4022,7 @@ function addSamples(){
   var naples=createArea(jose,migrate(a),'Created the Naples area (sample).');
   var b=newAreaState();b.area='Port Charlotte';b.techs=crew(['Gus Park','Hal Ito','Ivy Chen'],D2);b.techs.push({id:'t4',name:'Maria Lopez',email:'mlopez@'+SAMPLE_DOMAIN});b=migrate(b);
   var bm=compute(b);b.approval.status='confirmed';b.approval.sentAt=today;b.approval.confirmedAt=today;b.approval.finalAt=today;b.approval.confirmedSig=sigAll(b,bm);
-  b.techs.forEach(function(t){b.approval.techs[t.id]={state:'approved',at:today,sig:sigFor(b,bm,t.id)};});
-  markSent(b,b.techs.map(function(t){return t.id;}),today);
+  
   createArea(maria,b,'Created Port Charlotte and emailed the final schedule (sample).');
   var more=[['Ana Torres','atorres','Fort Myers',2,'none',['Ken Diaz','Lou Banks','Mo Reyes','Ned Cole'],SAMPLE_DOMAIN],
     ['Luis Vega','lvega','Cape Coral',1,'none',['Omar Ruiz','Pia Shah','Quinn Lee']],
@@ -4300,10 +4052,7 @@ function addSamples(){
     if(x[3]===1)st.techs.push(me0);else{me0.id=st.techs[st.techs.length-1].id;st.techs[st.techs.length-1]=me0;}
     st=migrate(st);
     var sm=compute(st);
-    if(['Venice','Sanibel','Estero','Bradenton'].indexOf(x[2])>=0){st.approval.status='confirmed';st.approval.sentAt=today;st.approval.confirmedAt=today;st.approval.finalAt=today;st.approval.confirmedSig=sigAll(st,sm);
-      st.techs.forEach(function(t){st.approval.techs[t.id]={state:'approved',at:today,sig:sigFor(st,sm,t.id)};});markSent(st,st.techs.map(function(t){return t.id;}),today);}
-    else if(['Cape Coral','Marco Island','LaBelle'].indexOf(x[2])>=0){st.approval.status='proposed';st.approval.sentAt=today;
-      st.techs.slice(0,2).forEach(function(t){st.approval.techs[t.id]={state:'approved',at:today,sig:sigFor(st,sm,t.id)};});}
+    if(['Venice','Sanibel','Estero','Bradenton'].indexOf(x[2])>=0){st.approval.status='confirmed';st.approval.sentAt=today;st.approval.confirmedAt=today;st.approval.finalAt=today;st.approval.confirmedSig=sigAll(st,sm);}
     if(['Cape Coral','Sarasota','Golden Gate','Estero'].indexOf(x[2])>=0){var cj=sm.weeks.findIndex(function(w){return w>today;});
       if(cj>=0&&sm.assign[cj].length){var cf=sm.assign[cj][0],cb=st.techs.filter(function(t){return sm.assign[cj].indexOf(t.id)<0;})[0];
         if(cb)st.covers[sm.weeks[cj]]=[{id:'c'+x[1],by:cb.id,for:cf,days:x[2]==='Estero'?[0,1]:[4,5,6]}];}}
@@ -4329,12 +4078,462 @@ function addSamples(){
   toast('Added 20 areas with a supervisor each, 2 managers, another admin, 2 office, 4 techs and 4 people waiting for approval.'+(isTestApp()?' Sample passwords: testtest':''));
 }
 
+/* ================= Private drafts, Confirm, and changes that wait for the techs =================
+   SB.areas[id]   the confirmed (live) schedule: what everyone sees.
+   SB.drafts[id]  work in progress, only for the area's supervisor, managers and admins:
+                  {s: the new schedule, base: the live one it started from, n, by, at, kind:'edit'|'wait', batch, rids, text}
+   First setup:   Save = private draft. Confirm schedule = live for everyone.
+   Later changes: Save asks. "Already agreed" = live now. "Ask them first" = draft kind 'wait' plus one question per tech;
+                  the server (applyWaiting) makes it live when the last tech approves. */
+function phaseOf(st){return st.approval&&st.approval.status==='confirmed'?'live':'setup';}
+/* Same rules as merge3 in firebase/functions/index.js: keep what changed on the live schedule since the draft started. */
+function merge3(base,live,mine){
+  var PARTS=['overrides','covers','guests','hol'],out=clone(live),clash=[],J=function(x){return JSON.stringify(x);},put=function(o,k,v){if(v===undefined)delete o[k];else o[k]=v;};
+  var keys=function(){var o={};Array.prototype.forEach.call(arguments,function(x){Object.keys(x||{}).forEach(function(k){o[k]=1;});});return Object.keys(o);};
+  keys(base,live,mine).forEach(function(k){var b=base[k],l=live[k],d=mine[k];
+    if(J(b)===J(d))return;if(J(b)===J(l)||J(l)===J(d)){put(out,k,d);return;}
+    if(PARTS.indexOf(k)>=0){var B=b||{},L=l||{},D=d||{},o=Object.assign({},L);
+      keys(B,L,D).forEach(function(w){if(J(B[w])===J(D[w]))return;if(J(B[w])!==J(L[w])&&J(L[w])!==J(D[w]))clash.push(k+':'+w);put(o,w,D[w]);});out[k]=o;return;}
+    if(k!=='approval')clash.push(k);put(out,k,d);});
+  return {s:clone(out),clash:clash};
+}
+function draftOf(id){var d=SB.drafts&&SB.drafts[id];return d&&d.s&&SB.areas[id]&&canEdit(id)?d:null;}
+/* The area as its editors see it: the draft (with anything newer from the live schedule), or the live schedule when there's no draft. */
+function recOf(id){var r=SB.areas[id],d=r&&draftOf(id);if(!d)return r;
+  return Object.assign({},r,{s:merge3(d.base||r.s,r.s,d.s).s,rev:(r.rev||0)+'.'+(d.n||0),updatedAt:d.at,updatedBy:d.by});}
+function isSetup(x){return !!(x&&x.r&&x.r.s&&x.r.s.setup);}
+function liveAreas(){return areaList().filter(function(x){return !isSetup(x);});}
+function putDraft(id,d){SB.drafts[id]=d;return put('draft-'+id,d);}
+function dropDraft(id){if(!SB.drafts[id])return Promise.resolve();delete SB.drafts[id];return put('draft-'+id,null);}
+function userByPhone(p){var d=phoneDigits(p);if(!d)return null;var hit=null,n=0;Object.keys(SB.users).forEach(function(k){var x=SB.users[k];if(phoneDigits(x.phone)===d&&x.role!=='pending'&&x.role!=='declined'){hit=x;n++;}});return n===1?hit:null;}
+/* A crew member's account: by company email, or by the phone number they confirmed. */
+function techUser(t){return t?((t.email&&userByEmail(t.email))||userByPhone(t.phone)):null;}
+/* Company emails only: the server never emails anyone outside the company. */
+function coEmail(e){e=String(e||'').trim().toLowerCase();return validEmail(e)&&(e.slice(-DOMAIN.length-1)==='@'+DOMAIN||fakeAddr(e));}
+function hasContact(t){return coEmail(t.email)||!!phoneDigits(t.phone);}
+function blankTech(t){return !t.name.trim()&&!t.email.trim()&&!String(t.phone||'').trim();}
+
+/* Who gets different days between two versions, from today on. One entry per tech. */
+function dayChanges(oldSt,newSt){
+  var before=techDayMap(oldSt),after=techDayMap(newSt),oldMm=compute(eff(oldSt)),newMm=compute(eff(newSt)),out=[],ids={};
+  newSt.techs.concat(oldSt.techs).forEach(function(t){if(ids[t.id])return;ids[t.id]=1;
+    var b=before[t.id]||{},a=after[t.id]||{},add=Object.keys(a).filter(function(d){return !b[d];}).sort(),rem=Object.keys(b).filter(function(d){return !a[d];}).sort();
+    if(!add.length&&!rem.length)return;var wk={};add.concat(rem).forEach(function(d){wk[alignStart(d,1)]=1;});var wks=Object.keys(wk).sort();
+    out.push({t:t,gone:!techOf(newSt,t.id),added:add,removed:rem,wks:wks,pics:wks.length>4?[]:wks.map(function(w){var i=oldMm.weeks.indexOf(w),j=newMm.weeks.indexOf(w);
+      return {wk:w,before:i>=0?weekSnap(oldSt,oldMm,i):[],after:j>=0?weekSnap(newSt,newMm,j):[]};})});});
+  return out;
+}
+/* would: a change nobody has agreed to yet. */
+function chgText(c,would){return c.wks.length>4?'Different days in '+c.wks.length+' weeks, starting '+fRange(c.wks[0],addDays(c.wks[0],6))+'.':(c.added.length?(would?'Would be on call: ':'Now on call: ')+dayRanges(c.added)+'.':'')+(c.added.length&&c.removed.length?' ':'')+(c.removed.length?(would?'Would be off: ':'No longer on call: ')+dayRanges(c.removed)+'.':'');}
+function chgSig(c){return JSON.stringify([c.added,c.removed]);}
+/* What has to be right before a schedule can go live. */
+function liveIssues(st,mm,liveSt){
+  var out=[],old={};if(liveSt)liveSt.techs.forEach(function(t){old[t.id]=1;});
+  var blanks=st.techs.filter(blankTech),real=st.techs.filter(function(t){return !blankTech(t);});
+  if(!real.length)out.push({t:'Add at least one tech.',f:st.techs.length?'name-'+st.techs[0].id:'addtech'});
+  else if(blanks.length)out.push({t:blanks.length===1?'1 spot in the rotation is empty.':blanks.length+' spots in the rotation are empty.',f:'name-'+blanks[0].id,blank:1});
+  real.forEach(function(t){if(liveSt&&old[t.id]&&phaseOf(liveSt)==='live')return;
+    if(!t.name.trim())out.push({t:'Add the name for '+(t.email.trim()||t.phone)+'.',f:'name-'+t.id});
+    else if(t.email.trim()&&!coEmail(t.email))out.push({t:'Use '+t.name.trim()+'’s work email (@'+DOMAIN+'), or just their phone.',f:'email-'+t.id});
+    else if(String(t.phone||'').trim()&&!phoneDigits(t.phone))out.push({t:'Check '+t.name.trim()+'’s phone number.',f:'phone-'+t.id});
+    else if(!hasContact(t))out.push({t:'Add an email or a phone for '+t.name.trim()+'.',f:'email-'+t.id});});
+  if(st.perWeek===2&&st.roleMode==='area'&&!(st.roleNames[0].trim()&&st.roleNames[1].trim()))out.push({t:'Name the two areas.',f:st.roleNames[0].trim()?'rn-1':'rn-0'});
+  var er=emptyRoles(st);if(er.length&&!blanks.length)out.push({t:'No one can be '+roleLabel(st,er[0])+'.',f:'crew'});
+  if(!blanks.length){var bad=unevenWeeks(st,mm,today);if(bad.length)out.push({t:fRange(mm.weeks[bad[0]],addDays(mm.weeks[bad[0]],6))+(bad.length>1?' and '+(bad.length-1)+' more':'')+(bad.length>1?' have':' has')+' the wrong number of techs.',f:'wk-'+bad[0]});}
+  return out;
+}
+function issueList(list){return '<ul class="issues">'+list.map(function(x){return '<li>'+esc(x.t)+'</li>';}).join('')+'</ul>'+
+  (list.some(function(x){return x.blank;})?'<button class="btn" id="dropblanks" data-act="dropblanks">Remove the empty spots</button>':'');}
+function sheetIssues(){var l=ui.sheet.list;return '<h3 id="sheet-title">Almost there</h3>'+issueList(l)+
+  '<button class="btn primary" id="fixissue" data-act="fixissue" data-v="'+esc(l[0].f)+'">Fix it</button><button class="btn" id="sheet-done" data-act="close">Cancel</button>';}
+function goFix(id){ui.sheet=null;if(ui.viewMode){ui.viewMode=false;ui.mounted=null;renderAll();}if(/^(name|email|phone|rn)-|^addtech|^crew/.test(id)){ui.crewOpen=true;renderAll();}else renderSheet();
+  var el=$(id);if(!el)return;var box=el.closest('details');while(box){box.open=true;box=box.parentNode&&box.parentNode.closest?box.parentNode.closest('details'):null;}
+  try{el.scrollIntoView({block:'center'});}catch(e){}el.classList.add('need');setTimeout(function(){el.classList.remove('need');},2600);if(el.focus&&el.tagName!=='SELECT')try{el.focus({preventScroll:true});}catch(e){}}
+
+/* Save privately. Nobody but the supervisor and the managers sees it. */
+function saveDraft(kind,extra,msg,then){
+  var id=route.id,r=SB.areas[id];if(!r||!canEdit(id)||ui.saving)return null;var old=SB.drafts[id];
+  if(!isDirty()&&old&&old.kind==='edit'&&kind!=='wait')return null;
+  closeAsks(id,'replaced');
+  var d=Object.assign({s:clone(state),base:clone(r.s),baseRev:r.rev||0,n:((old&&old.n)||0)+1,by:SB.current,at:new Date().toISOString(),kind:kind||'edit'},extra||{});
+  ui.saving=true;ui.conflict=null;hist=[];
+  var p=putDraft(id,d);baseRev=recOf(id).rev;state=prepArea(recOf(id));savedJSON=JSON.stringify(state);ui.savingRev=baseRev;lsSet(draftKey(id),null);
+  p.then(function(){ui.saving=false;ui.savingRev=null;renderDock();if(then)then();},function(e){ui.saving=false;ui.savingRev=null;savedJSON='';persist();renderAll();storeErr(e);});
+  renderAll();if(msg&&phaseOf(state)==='live')try{window.scrollTo(0,0);}catch(e){}   /* the box about it is at the top */
+  toast(msg||'Saved. Only you and the managers can see it.');return d;
+}
+/* Drop the questions of a change that's no longer waiting. */
+function closeAsks(id,why){var d=SB.drafts[id];if(!d||d.kind!=='wait')return;(d.rids||[]).forEach(function(k){var x=SB.reqs[k];if(x&&x.ask&&x.status==='pending'){x=clone(x);x.status=why||'cancelled';putReq(x);}});}
+/* Make the schedule in the editor live for everyone. o.confirm: the first time. */
+function publish(o){
+  o=o||{};var id=route.id,r=SB.areas[id];if(!r||!canEdit(id)||ui.saving)return false;
+  var liveSt=prepArea(r),first=phaseOf(state)==='setup',now=new Date().toISOString(),rev=(r.rev||0)+1,u=me();
+  var d0=SB.drafts[id];if(!d0&&!isDirty()&&!o.confirm)return false;
+  /* Techs who already approved these same days in the app don't need to hear it again. */
+  var yes={};waitRows(id).forEach(function(q){if(q.status==='ok')yes[q.tech]=chgSig(q);});
+  closeAsks(id,'replaced');
+  waitRows(id).forEach(function(q){if(q.status==='ok'){q=clone(q);q.live=true;putReq(q);}});
+  mutate(function(st){delete st.setup;st.example=false;var ap=st.approval;
+    if(o.confirm){ap.status='confirmed';ap.confirmedAt=today;ap.finalAt=today;ap.techs={};}
+    ap.confirmedSig=sigAll(st,compute(st));});
+  var held=!isMgr()?holdDoubles(id,state):[],chg=o.confirm?[]:dayChanges(liveSt,state);
+  m=compute(eff(state));
+  var parts=[o.confirm?'Confirmed the schedule.':diffSummary(liveSt,state)];
+  if(held.length)parts.push('Waiting for a manager: '+held.map(function(h){return h.byName+' covering '+h.forName+' '+h.daysText;}).join('; ')+'.');
+  var body={owner:r.owner||SB.current,s:clone(state),rev:rev,createdAt:r.createdAt||now,updatedAt:now,updatedBy:SB.current,
+    changes:(Array.isArray(r.changes)?r.changes:[]).concat([{at:now,by:SB.current,text:parts.join(' ')}]).slice(-40)};
+  var after=clone(state),mm=m,from=fromLine(),reply=ownerEmail(),mg=o.confirm?managers().filter(function(x){return x.id!==u.id;}):[];
+  ui.saving=true;ui.conflict=null;hist=[];lastKey=null;
+  var p=putArea(id,body);dropDraft(id).catch(function(){});
+  ui.savingRev=rev;baseRev=rev;savedJSON=JSON.stringify(state);lsSet(draftKey(id),null);
+  p.then(function(){ui.saving=false;ui.savingRev=null;renderDock();
+    /* Emails and notices go out once the new schedule is stored, so the server recognizes new crew members. */
+    try{sendCoverReqs(id,after);if(o.confirm)mailConfirmed(after,mm,mg);else{var tell=chg.filter(function(c){return yes[c.t.id]!==chgSig(c);});tellChanged(id,after,tell);mailChanged(after,mm,tell,liveSt);inviteNewTechs(liveSt,after,id,from,reply,chg);}}catch(e){}
+  },function(e){ui.saving=false;ui.savingRev=null;savedJSON='';persist();renderAll();storeErr(e);});
+  ui.sheet=null;if(o.confirm){ui.viewMode=true;ui.manual=null;ui.mounted=null;}
+  renderAll();if(o.confirm)try{window.scrollTo(0,0);}catch(e){}
+  toast(held.length?'It’s live. '+plural(held.length,'cover')+' with someone already on call went to a manager to OK first.':o.confirm?'Confirmed. Everyone can see the schedule now.':chg.length?'It’s live. '+andList(chg.map(function(c){return dispName(c.t);}))+(chg.length===1?' was':' were')+' told.':'Saved.');
+  return true;
+}
+/* One tech's whole schedule by email. Without an account they also get a calendar file and the link to the app. */
+function mailWeeks(st,mm,t,pdf,range){
+  var acc=techUser(t),to=coEmail(t.email)?t.email.trim():acc?acc.email:'';if(!to)return;
+  var wks=Object.keys(weekRoles(st,mm,t.id,today)).sort(),att=[pdf];
+  if(!acc&&wks.length)att.push({kind:'ics',name:icsName(dispName(t)),tech:t.id,weeks:wks});
+  var txt=textFor(st,mm,t.id,today,acc?'app':'final');
+  if(!acc)txt+='\n\nTo see it on your phone, trade days and get reminders, get the app and sign up with this email ('+to.toLowerCase()+'). It’s optional:\n'+APP_STORE_URL;
+  queueMail('final',[to],dispName(t),'Your on-call schedule'+areaBit(st)+', '+range,txt,att);
+}
+/* First confirmation: every tech with an email gets their weeks, managers get the PDF. */
+function mailConfirmed(st,mm,mg){
+  var pdf={kind:'pdf',name:pdfName()},range=fFull(mm.first)+' to '+fFull(mm.lastDay);
+  st.techs.forEach(function(t){mailWeeks(st,mm,t,pdf,range);});
+  if(mg.length)queueMail('managers',mg.map(function(u){return u.email;}),mg.map(function(u){return u.name;}).join(', '),'Confirmed on-call schedule'+areaBit(st)+', '+range,textAll(st,mm,today,'final'),[pdf]);
+}
+/* A change went live after the supervisor said the techs already agreed. Accounts get a notice in the app (and a notification). */
+function tellChanged(aid,st,chg){var u=me(),now=new Date().toISOString();
+  chg.forEach(function(c){var tu=techUser(c.t);if(!tu||tu.id===u.id)return;
+    putReq({id:newId('r'),kind:'ack',status:'pending',told:true,at:now,area:aid,areaName:areaName(st),by:u.id,byName:u.name,techUser:tu.id,tech:c.t.id,techName:dispName(c.t),desc:chgText(c),pics:c.pics,names:picNames(st,c.pics),added:c.added,removed:c.removed});});}
+function mailChanged(st,mm,chg,liveSt){
+  chg.forEach(function(c){var acc=techUser(c.t),to=coEmail(c.t.email)?c.t.email.trim():acc?acc.email:'';if(!to||(acc&&acc.id===SB.current))return;
+    if(!acc&&!techOf(liveSt,c.t.id)){mailWeeks(st,mm,c.t,{kind:'pdf',name:pdfName()},fFull(mm.first)+' to '+fFull(mm.lastDay));return;}
+    var wks=c.gone?[]:Object.keys(weekRoles(st,mm,c.t.id,today)).filter(function(w){return c.wks.indexOf(w)>=0;}).sort(),att=c.gone?[]:[{kind:'pdf',name:pdfName()}];
+    if(!acc&&wks.length)att.push({kind:'ics',name:icsName(dispName(c.t)),tech:c.t.id,weeks:wks});
+    queueMail('update',[to],dispName(c.t),c.gone?'On-call update'+areaBit(st)+': you’re off the rotation':'On-call update'+areaBit(st)+': your days changed',
+      'Hi '+(dispName(c.t).split(/\s+/)[0]||'there')+',\n\n'+chgText(c)+(acc?'\n\nOpen the On-Call app to see your schedule.':att.length>1?'\n\nAttached: the updated schedule (PDF) and a calendar file with your new days. If you added the old days to your calendar, delete the ones you no longer have.':'')+signOff(st).join('\n'),att);});}
+/* Names and colors for the little before/after pictures, so they read right even before the change is live. */
+function picNames(st,pics){var o={};(pics||[]).forEach(function(p){(p.before||[]).concat(p.after||[]).forEach(function(s){s.d.concat([s.id]).forEach(function(i){if(!i||o[i])return;var t=techOf(st,i);o[i]=t?{n:dispName(t),h:t.h,k:t.tone===0?0:1}:{n:nameOf(st,i),h:210,k:1};});});});return o;}
+function askPic(x){
+  if(!x.pics||!x.pics.length)return '';var rec=SB.areas[x.area],st=rec?prepArea(rec):migrate({}),names=x.names||{};
+  Object.keys(names).forEach(function(i){if(!techOf(st,i))st.techs.push({id:i,name:names[i].n,email:'',h:names[i].h,tone:names[i].k});});
+  var ro2=rolesOn(st);
+  return x.pics.map(function(p){var mark={who:x.tech,slot:{}};x.added.concat(x.removed).forEach(function(d){if(alignStart(d,1)===p.wk)mark[Math.round((Date.parse(d)-Date.parse(p.wk))/864e5)]=1;});
+    [p.before,p.after].forEach(function(sn){sn.forEach(function(sl,s){if(sl.id===x.tech||sl.d.indexOf(x.tech)>=0)mark.slot[s]=1;});});
+    var blk=function(lab,snap){return '<div class="mine-week ack-week"><div class="mine-wk-top"><strong>'+lab+'</strong><span>'+fRange(p.wk,addDays(p.wk,6))+'</span></div>'+dayNums(p.wk,{})+'<span class="bars">'+snapBars(st,snap,ro2,mark)+'</span></div>';};
+    return '<div class="ack-pics">'+blk(x.ask?'Now':'Before',p.before)+blk(x.ask?'New':'Now',p.after)+'</div>';}).join('');
+}
+
+/* ---- "Do the techs already know?" ---- */
+function agreeInfo(){var r=SB.areas[route.id],liveSt=prepArea(r),chg=dayChanges(liveSt,state),u=me();
+  return {live:liveSt,chg:chg,others:chg.filter(function(c){var a=techUser(c.t);return !(a&&a.id===u.id);})};}
+function canReach(c){return !!techUser(c.t)||(coEmail(c.t.email)&&emailPeer(c.t));}
+function sheetAgree(){
+  var x=agreeInfo(),iss=liveIssues(state,m,x.live),w=draftOf(route.id),
+    keep='<button class="linkish keepq" id="keepdraft" data-act="keepdraft">Not finished? Save it privately</button>';
+  if(iss.length)return '<h3 id="sheet-title">Not ready to go live</h3>'+issueList(iss)+
+    '<button class="btn primary" id="fixissue" data-act="fixissue" data-v="'+esc(iss[0].f)+'">Fix it</button>'+keep+'<button class="btn" id="sheet-done" data-act="close">Cancel</button>';
+  if(!x.others.length)return '<h3 id="sheet-title">Make this live?</h3><p>'+(x.chg.length?'Only your own days change.':'No one’s days change.')+'</p>'+
+    '<button class="btn primary" id="golive" data-act="golive">Make it live</button>'+keep+'<button class="btn" id="sheet-done" data-act="close">Cancel</button>';
+  var no=x.others.filter(function(c){return !canReach(c);}),can=x.others.length>no.length;
+  return '<h3 id="sheet-title">Did the techs agree to this?</h3><ul class="chg-list">'+x.others.map(function(c){return '<li><strong>'+esc(dispName(c.t))+'</strong><span>'+esc(chgText(c,true))+'</span></li>';}).join('')+'</ul>'+
+    (w&&w.kind==='wait'&&isDirty()?'<p class="hint">This replaces the change that’s waiting now.</p>':'')+
+    '<button class="btn primary two" id="golive" data-act="golive"><span>Yes, they already agreed</span><small>Goes live right away</small></button>'+
+    (can?'<button class="btn two" id="askfirst" data-act="askfirst"><span>No, ask them first</span><small>Goes live by itself when they all approve</small></button>':'')+
+    (no.length?'<p class="hint">'+(can?'The app can’t ask '+esc(andList(no.map(function(c){return dispName(c.t);})))+' (no account or email). Talk to them yourself, then mark their answer.':'These techs have no account or email, so talk to them first.')+'</p>':'')+
+    keep+'<button class="btn" id="sheet-done" data-act="close">Cancel</button>';
+}
+function askTechs(){
+  if(ui.saving)return;var id=route.id,u=me(),now=new Date().toISOString(),batch=newId('b'),old={};
+  waitRows(id).forEach(function(q){if(q.status==='ok')old[q.tech]=chgSig(q);});
+  if(!isMgr())holdDoubles(id,state);
+  mutate(function(st){st.example=false;st.approval.confirmedSig=sigAll(st,compute(st));});m=compute(eff(state));
+  var x=agreeInfo();if(liveIssues(state,m,x.live).length||!x.others.length){renderSheet();return;}
+  var rows=x.others.map(function(c){var tu=techUser(c.t),yes=old[c.t.id]===chgSig(c);
+    return {id:newId('r'),kind:'ack',ask:true,batch:batch,status:yes?'ok':'pending',at:now,area:id,areaName:areaName(state),by:u.id,byName:u.name,supUser:(SB.areas[id]||{}).owner||u.id,techUser:tu?tu.id:null,tech:c.t.id,techName:dispName(c.t),reach:canReach(c),desc:chgText(c,true),pics:c.pics,names:picNames(state,c.pics),added:c.added,removed:c.removed};});
+  if(rows.every(function(q){return q.status==='ok';})){publish({});return;}
+  ui.sheet=null;var after=clone(state);
+  saveDraft('wait',{batch:batch,rids:rows.map(function(q){return q.id;}),names:rows.map(function(q){return q.techName;}),text:diffSummary(x.live,state)},'Sent. It goes live by itself when they all approve.',function(){
+  /* After the draft is stored, so the server finds it. */
+  rows.forEach(putReq);sendCoverReqs(id,after);
+  /* People with an account also get an email, in case they don't have notifications. The server emails the others an Approve link. */
+  rows.forEach(function(q){var tu=q.techUser&&SB.users[q.techUser];if(tu&&q.status==='pending')srMail({area:id,areaName:q.areaName},[tu],'Can you approve this on-call change?',u.name+' wants to change your on-call days. '+q.desc+'\n\nNothing changes until everyone involved approves.');});
+  renderAll();});
+}
+function waitRows(id){var d=draftOf(id);return d&&d.kind==='wait'?(d.rids||[]).map(function(k){return SB.reqs[k];}).filter(Boolean):[];}
+/* The state of the area's private changes, in one box: at the top of the area and on Home. */
+function draftBox(id){
+  var d=draftOf(id),r=SB.areas[id];if(!r||!canEdit(id))return '';
+  if(!d||phaseOf(d.s)==='setup')return '';
+  if(d.kind!=='wait')return '<div class="notice"><p><strong>Not live yet.</strong> Everyone still sees the old schedule.</p><div class="acts"><button class="btn sm primary" id="df-go" data-act="finishchg">Finish this change</button><button class="btn sm" id="df-drop" data-act="dropdraft">Undo all of it</button></div></div>';
+  var rows=waitRows(id),all=rows.length&&rows.every(function(q){return q.status==='ok';}),no=rows.filter(function(q){return q.status==='problem';}),pen=rows.filter(function(q){return q.status==='pending';});
+  return '<div class="notice'+(no.length?' bad':'')+'"><p><strong>'+(d.stale?'Everyone approved, but the schedule changed in the meantime.':no.length?esc(andList(no.map(function(q){return q.techName;})))+' said no.':all?'Everyone approved.':'Waiting for '+esc(andList((pen.length?pen.map(function(q){return q.techName;}):d.names||['the techs'])))+'.')+'</strong> '+
+      (d.stale?'Check it, then make it live.':no.length?'Nothing went live. Change it, or make it live anyway.':all?'It’s going live now. If this stays here, press Make it live now.':'It goes live by itself when everyone approves.')+'</p>'+
+    '<ul class="ask-list">'+rows.map(function(q){return '<li><span class="pill '+(q.status==='ok'?'ok':q.status==='problem'?'bad':'wait')+'">'+(q.status==='ok'?'Approved':q.status==='problem'?'Said no':'Waiting')+'</span> <span class="ask-w"><strong>'+esc(q.techName)+'</strong> '+esc(q.desc)+'</span>'+
+      (q.status==='ok'?'':'<button class="btn sm" id="saidyes-'+q.id+'" data-act="saidyes" data-id="'+q.id+'">They told me yes</button>')+'</li>';}).join('')+'</ul>'+
+    '<div class="acts"><button class="btn sm" id="df-go" data-act="finishchg">Make it live now</button><button class="btn sm" id="df-drop" data-act="dropdraft">Cancel the change</button></div></div>';
+}
+/* Reminders on Home for whoever runs the area. */
+function draftItems(u){var n=0,html='';
+  if(!u||u.role==='tech'||u.role==='office')return {n:0,html:''};
+  areaList().forEach(function(x){if(x.r.owner!==u.id||!canEdit(x.id))return;var d=draftOf(x.id),nm=esc(areaName(x.r.s)),open='<button class="btn sm primary" id="di-'+x.id+'" data-act="openedit" data-id="'+x.id+'">',
+      row=function(p,t,b){n++;html+='<li><div><p><span class="pill wait">'+p+'</span> <strong>'+nm+'</strong> '+t+'</p></div><div class="acts">'+open+b+'</button></div></li>';};
+    if(phaseOf(x.r.s)==='setup')row('Not confirmed',isSetup(x)?'isn’t set up yet. Only you and the managers can see it.':'is waiting for you to confirm the schedule.',isSetup(x)&&!d?'Set it up':'Open');
+    else if(d&&d.kind!=='wait')row('Not live yet','You have saved changes that no one else sees.','Open');
+    else if(d&&(d.stale||waitRows(x.id).some(function(q){return q.status==='problem';})))row('Needs you',d.stale?'The change needs another look.':'A tech said no to your change.','Open');});
+  return {n:n,html:html};}
+/* Buttons for the end of a section (phones) or the toolbar (desktop). */
+function saveBtns(k,desk){
+  var dirty=isDirty(),setup=phaseOf(state)==='setup',d=draftOf(route.id),dis=ui.saving?' disabled':'',b=function(id,act,t,cls,x){return '<button class="btn'+(cls||'')+'" id="'+id+(desk?'':'-'+k)+'" data-act="'+act+'"'+(x||'')+'>'+t+'</button>';};
+  var undo=hist.length?b('undo','undo','Undo',''):'',disc=dirty?b('discard','discard','Discard',''):'';
+  if(setup){if(!desk&&!dirty&&k!=='hol')return '';var conf=b('confirmsched','confirmsched','Confirm schedule',' primary',dis),sv=dirty||desk?b('save','save',ui.saving?'Saving…':'Save',desk?'':' grow',dirty&&!ui.saving?'':' disabled'):'';
+    return desk?(dirty?'<span class="h-msg">Unsaved changes</span>':'')+undo+(dirty?disc:b('doneedit','doneedit','Done',''))+sv+conf:'<div class="stack">'+conf+(dirty?'<div class="acts">'+sv+undo+disc+'</div>':'')+'</div>';}
+  if(desk)return (dirty?'<span class="h-msg">Unsaved changes</span>':'')+undo+(dirty?disc:b('doneedit','doneedit','Done',''))+b('save','save',ui.saving?'Saving…':'Save',' primary',dirty&&!ui.saving?'':' disabled');
+  return dirty?'<div class="acts">'+b('save','save',ui.saving?'Saving…':'Save changes',' primary',dis)+undo+disc+'</div>':'';
+}
+
+/* ---- Suggest people who already have an account while the supervisor types a name ---- */
+function crewPool(){
+  var taken={};areaList().forEach(function(x){if(x.id===route.id)return;var d=draftOf(x.id);prepArea(d?{s:d.s,owner:x.r.owner}:x.r).techs.forEach(function(t){var a=techUser(t);if(a)taken[a.id]=1;});});
+  state.techs.forEach(function(t){var a=techUser(t);if(a)taken[a.id]=1;});
+  return Object.keys(SB.users).map(function(k){return SB.users[k];}).filter(function(u){return (u.role==='tech'||u.role==='supervisor'||(u.id===SB.current&&u.role!=='office'))&&!taken[u.id]&&(!u.review||(u.test&&me().test))&&!(u.role==='supervisor'&&u.id!==SB.current&&areaList().some(function(x){return x.r.owner===u.id&&x.id!==route.id;}));})
+    .map(function(u){return {u:u,here:u.wantArea===route.id};});
+}
+function suggestFor(q){q=(q||'').trim().toLowerCase();
+  return crewPool().filter(function(p){return q?p.u.name.toLowerCase().split(/\s+/).some(function(w){return w.indexOf(q)===0;})||p.u.name.toLowerCase().indexOf(q)===0:p.here;})
+    .sort(function(a,b){return (b.here?1:0)-(a.here?1:0)||a.u.name.localeCompare(b.u.name);}).slice(0,5);}
+function closeSug(){var s=$('sug');if(s)s.remove();}
+function showSug(inp){closeSug();if(!inp||route.view!=='area'||!state||ro())return;var id=inp.getAttribute('data-id'),t=techOf(state,id);if(!t||techUser(t))return;
+  var l=suggestFor(inp.value);if(!l.length)return;var row=inp.closest('.nm-row');if(!row)return;
+  row.insertAdjacentHTML('beforeend','<ul class="sug" id="sug" role="listbox" aria-label="People with an account">'+l.map(function(p,i){return '<li><button type="button" role="option" id="sug-'+i+'" data-act="pickuser" data-id="'+id+'" data-u="'+p.u.id+'"><strong>'+esc(p.u.name)+'</strong><span>'+(p.here?'Asked to join this area':esc(p.u.email))+'</span></button></li>';}).join('')+'</ul>');}
+document.addEventListener('input',function(e){if(e.target.getAttribute&&e.target.getAttribute('data-f')==='name')showSug(e.target);});
+document.addEventListener('focusin',function(e){var t=e.target;if(t.getAttribute&&t.getAttribute('data-f')==='name')showSug(t);else if(!(t.closest&&t.closest('#sug')))closeSug();});
+document.addEventListener('pointerdown',function(e){var s=$('sug');if(!s)return;if(e.target.closest&&e.target.closest('#sug')){e.preventDefault();return;}if(!(e.target.getAttribute&&e.target.getAttribute('data-f')==='name'))closeSug();},true);
+document.addEventListener('keydown',function(e){if(e.key!=='ArrowDown'&&e.key!=='ArrowUp'&&e.key!=='Escape')return;var s=$('sug');if(!s)return;
+  if(e.key==='Escape'){closeSug();e.stopPropagation();return;}
+  var b=Array.prototype.slice.call(s.querySelectorAll('button')),i=b.indexOf(document.activeElement);e.preventDefault();i+=e.key==='ArrowDown'?1:-1;if(b[i])b[i].focus();},true);
+function pickUser(tid,uid){var u=SB.users[uid];if(!u)return;closeSug();
+  mutate(function(st){var t=techOf(st,tid);if(!t)return;t.name=u.name;t.email=u.email||'';t.phone=phoneDigits(u.phone)||'';st.example=false;});renderAll();toast(u.name+' added, with their email and phone.');}
+
+
+/* What the Save button does. */
+function onSave(){
+  if(ui.saving||route.view!=='area'||!canEdit(route.id)||!isDirty())return;
+  if(ui.conflict){toast('Choose Load theirs or Keep mine first.');return;}
+  if(phaseOf(state)==='setup'){saveDraft('edit',null,'Saved. It’s private until you confirm the schedule.');return;}
+  var x=agreeInfo();
+  if(!x.others.length&&!liveIssues(state,m,x.live).length){publish({});return;}
+  openSheet({type:'agree'},'save');
+}
+function offline(){if(navigator.onLine===false){toast('You’re offline. Connect first, so everyone hears about it.');return true;}return false;}
+function onConfirm(){
+  if(ui.saving||route.view!=='area'||!canEdit(route.id))return;
+  if(ui.conflict){toast('Choose Load theirs or Keep mine first.');return;}
+  var l=liveIssues(state,m,null);openSheet(l.length?{type:'issues',list:l}:{type:'confirmsched'},'confirmsched');
+}
+function sheetConfirmSched(){
+  var app=[],mail=[],none=[],u=me(),mg=managers().filter(function(x){return x.id!==u.id;}),row=function(t,l){return l.length?'<li><strong>'+t+'</strong><span>'+esc(andList(l))+'</span></li>':'';};
+  state.techs.forEach(function(t){var a=techUser(t);(a?app:coEmail(t.email)?mail:none).push(a&&a.id===u.id?'You':dispName(t));});
+  return '<h3 id="sheet-title">Confirm the schedule?</h3><p>'+esc(areaName(state))+', '+fFull(m.first)+' – '+fFull(m.lastDay)+'. Everyone can see it once you confirm.</p><ul class="chg-list">'+
+    row('In the app and by email',app)+row('By email, with a link to get the app',mail)+row('Tell them yourself (no account or work email yet)',none)+row('Managers get a copy',mg.map(function(x){return x.name;}))+'</ul>'+
+    '<button class="btn primary" id="doconfirm" data-act="doconfirm">Confirm schedule</button><button class="btn" id="sheet-done" data-act="close">Not yet</button>';
+}
+function sheetDropDraft(){
+  return '<h3 id="sheet-title">Drop these changes?</h3><p>The schedule stays the way everyone sees it now. This can’t be undone.</p>'+
+    '<button class="btn primary danger-fill" id="dropgo" data-act="dropgo">Drop the changes</button><button class="btn" id="sheet-done" data-act="close">Keep them</button>';
+}
+function dropDraftNow(){
+  var id=route.id;if(!SB.drafts[id]||!canEdit(id))return;closeAsks(id,'cancelled');dropDraft(id).catch(storeErr);
+  ui.sheet=null;adopt(recOf(id));renderAll();toast('Dropped. The schedule stays as it was.');
+}
+/* A tech told the supervisor yes in person or by phone. */
+function saidYes(rid){var q=SB.reqs[rid];if(!q||!q.ask||!canEdit(q.area)||q.status==='ok')return;q=clone(q);q.status='ok';q.told=SB.current;q.decidedAt=new Date().toISOString();putReq(q);renderAll();toast('Marked. '+q.techName+' agreed.');}
+/* Borrowing a tech from another area: their supervisor is asked once the change is live (or sent to the techs), not while it's private. */
+function sendCoverReqs(id,st,by){
+  var u=(by&&SB.users[by])||me(),now=new Date().toISOString(),nm=areaName(st);
+  Object.keys(st.covers).forEach(function(wk){if(addDays(wk,6)<today)return;st.covers[wk].forEach(function(c){
+    var g=st.guests[c.by],ar=g&&SB.areas[g.area];if(!c.req||SB.reqs[c.req]||!ar)return;
+    var sup=SB.users[ar.owner],dt=daysText(wk,c.days,true),fn=nameOf(st,c.for);
+    putReq({id:c.req,status:'pending',fromArea:id,fromAreaName:nm,fromSup:u.id,toArea:g.area,toAreaName:g.areaName,toSup:ar.owner,tech:g.tech,techName:g.name,techEmail:g.email,gid:c.by,forTech:c.for,forName:fn,wk:wk,days:c.days,daysText:dt,at:now});
+    if(sup)putMail({id:newId('m'),kind:'request',area:id,areaName:nm,to:[sup.email],toName:sup.name,from:OUTBOX_ADDR,fromName:nm+' On-Call – '+u.name,replyTo:u.email,subject:'Cover request: '+g.name+' for '+nm+', '+dt,
+      text:'Hi '+sup.name.split(' ')[0]+',\n\n'+u.name+' ('+nm+') asks for '+g.name+' to cover '+fn+'’s on-call on '+dt+'.\n\nOpen the On-Call app to OK or decline it. Nothing changes for '+g.name+' until you OK it.\n\n'+u.name,att:[],createdAt:now,createdBy:u.id});});});
+}
+/* What still needs doing in an area, for its cards. */
+function areaTodo(id,st,mm){
+  var out=[],bad=unevenWeeks(st,mm,today).length,d=draftOf(id);
+  if(bad)out.push({t:bad+' week'+(bad===1?' has':'s have')+' the wrong number of techs',warn:1});
+  if(phaseOf(st)==='setup')out.push({t:'Not confirmed yet'});
+  else if(d)out.push({t:d.kind==='wait'?'A change is waiting for the techs':'Saved changes that aren’t live yet'});
+  if(hasDraft(id))out.push({t:'Unsaved changes on this device'});
+  return out;
+}
+function todoList(l){return l.length?'<ul class="mine-todo">'+l.map(function(t){return '<li'+(t.warn?' class="warn"':'')+'>'+esc(t.t)+'</li>';}).join('')+'</ul>':'<p class="mine-ok">All set. Everyone sees this schedule.</p>';}
+
+/* After removing empty spots: carry on with what the person was doing. */
+function onConfirmAgain(){if(phaseOf(state)==='setup')onConfirm();else openSheet({type:'agree'},'save');}
+function liveText(t){return String(t||'').replace('Would be on call','Now on call').replace('Would be off','No longer on call');}
+/* ================= Guided walkthrough =================
+   Walks each person through the app once, one step at a time, with no Skip button. Everything outside the lit-up part is
+   locked until the step is done; the menu at the bottom (or the sidebar) stays usable, and it picks up where it left off.
+   Progress lives in seen/{uid}.tours = {setup:'crew' (the step they're on) or 'done', ...}, so phone and computer match.
+     setup  a supervisor building their area for the first time
+     hold   a supervisor back on the finished calendar: press and hold a week to change it
+     edit   the same two calendar moves, for a supervisor who never went through "setup"
+     tech   techs, on Home: request a change, hold a week, Apple Calendar */
+var TR={k:null,id:null,raf:0,t0:0,flag:false,seen:null,snap:null,err:'',html:''};
+function tours(){var s=SB.seen[SB.current];return (s&&s.tours)||{};}
+function setTour(o){var cur=SB.seen[SB.current]||{at:null,areas:{}},x=Object.assign({},cur,{tours:o===null?{}:Object.assign({},cur.tours||{},o)});SB.seen[SB.current]=x;put('seen-'+SB.current,x).catch(function(){});}
+function qs(s){return document.querySelector(s);}
+function coarse(){return !!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);}
+/* The next few weeks on the editor's calendar, opened so there's somewhere to drag to. */
+function tourWeeks(){var a=[],k=0;m.weeks.forEach(function(w,i){if(addDays(w,6)>=today&&k<(DESK?2:4)){k++;a.push(i);}});return a;}
+function openTourWeeks(){var g=calGroups(),ch=false;if(!ui.months)ui.months={};tourWeeks().forEach(function(i){var k=monthOf(g,i);if(k&&!ui.months[k]){ui.months[k]=true;ch=true;}});if(ch)renderCal();}
+function weekEls(){return tourWeeks().map(function(i){return $('wk-'+i);}).filter(function(e){return e&&e.offsetParent;});}
+function ovSig(st){return JSON.stringify([st.overrides,st.covers]);}
+var ST_WHOLE={id:'whole',cond:function(){return state.techs.length>state.perWeek;},enter:function(){openTourWeeks();TR.snap=JSON.stringify(state);},el:weekEls,allow:function(){return $('cal');},slow:15,
+  view:function(){
+    var moved=TR.snap&&ovSig(state)!==ovSig(JSON.parse(TR.snap)),bad=unevenWeeks(state,m,today).length;
+    if(moved&&bad)return {t:'Now fill the red week',b:'One week has an extra tech and the red one is short. Drag the other tech’s bar to the red week.'};
+    if(moved)return {t:'That’s a swap',b:'The two weeks traded places. Keep it that way?',btns:[['tourback','Put it back',''],['tournext','Keep it','primary']]};
+    return {t:'Move a whole week',b:(coarse()?'Hold a tech’s bar until it lifts, then drag it to another week.':'Drag a tech’s bar to another week.')+' Try it.'};}};
+var ST_SOME={id:'some',cond:function(){return state.techs.length>state.perWeek;},enter:openTourWeeks,el:weekEls,allow:function(){return $('cal');},slow:15,did:function(){return TR.flag&&!ui.trim;},watch:function(){if(ui.trim)TR.flag=true;},
+  view:function(){return {t:'Change just some days',b:(coarse()?'Hold a tech’s bar and let go without moving.':'Press a tech’s bar, hold it a moment and let go.')+' Then slide the arrows, or use the scissors, to give those days to someone else. Try it.'};}};
+var TOURS={
+  setup:{when:function(){return route.view==='area'&&!!state&&!ro()&&phaseOf(state)==='setup'&&(SB.areas[route.id]||{}).owner===SB.current&&!ui.conflict;},steps:[
+    /* Only where the From Contacts button exists: the iPhone and iPad app, version 1.1 or later. */
+    {id:'contacts',cond:contactsReady,el:function(){return $('addcontact');},view:function(){var l=state.techs.filter(function(t){return !blankTech(t);}).map(function(t){return esc(dispName(t));});
+      return l.length?{t:l.length===1?'1 tech added':l.length+' techs added',b:andList(l)+'. Press From Contacts again for the next tech, or Next when you’re done.'}:
+        {t:'Add techs from your Contacts',b:'Press From Contacts and pick a tech. Their name, phone and email fill in by themselves. Do it once for each tech in the rotation. If someone isn’t in your Contacts, you can type them in later.'};}},
+    {id:'per',el:function(){return [$('setup-h'),qs('.setup-row')];},view:function(){return {t:'How many techs each week?',b:state.perWeek===2?'Now pick how the two split it: one is Primary and the other is Backup, or each one takes an area.':'Pick how many techs are on call at the same time.'};}},
+    {id:'names',cond:function(){return state.perWeek===2&&state.roleMode==='area';},el:function(){var e=$('rn-0');return e&&e.closest('.grid2');},view:function(){return {t:'Name the two areas',b:'For example, North and South.'};},
+      check:function(){var a=state.roleNames[0].trim(),b=state.roleNames[1].trim();return a&&b?null:{t:'Name both areas first.',f:a?'rn-1':'rn-0'};}},
+    {id:'crew',el:function(){return [$('crew-hint'),qs('.rot'),qs('.add-row')];},view:function(){return {t:'Add your techs',b:'Start typing a name. If they already have the app, pick them from the list and the rest fills in. If not, add their work email or phone.',next:'That’s everyone'};},
+      check:function(){var real=state.techs.filter(function(t){return !blankTech(t);}),l=liveIssues(state,m,null).filter(function(x){return !x.blank&&/^(name|email|phone)-|^addtech/.test(x.f);});
+        if(l.length)return l[0];if(real.length<state.perWeek){var bl=state.techs.filter(blankTech)[0];return {t:'With '+state.perWeek+' on call each week, you need at least '+state.perWeek+' techs.',f:bl?'name-'+bl.id:'addtech'};}
+        if(real.length<state.techs.length){mutate(function(st){st.techs=st.techs.filter(function(t){return !blankTech(t);});});renderAll();}return null;}},
+    {id:'order',cond:function(){return state.techs.length>1;},el:function(){return Array.prototype.slice.call(document.querySelectorAll('.rot .pos-btn'));},view:function(){return {t:'This is the order',b:'The first tag goes first, then the next one, and it starts over.'+(state.perWeek===2&&!fixedMode(state)&&state.techs.length%2===0?' Two techs with the same tag share a week.':'')+' Press a tag to move that tech to another spot.'};}},
+    {id:'alt',cond:function(){return state.perWeek===2;},el:function(){return qs('.rot .rsel');},view:function(){var a=roleLabel(state,0),b=roleLabel(state,1);return {t:'Who does what',b:'“Alternates” means they take turns at '+esc(a)+' and '+esc(b)+'. Press it to keep a tech in just one.'};}},
+    ST_WHOLE,ST_SOME,
+    {id:'save',el:function(){return DESK?[$('save'),$('confirmsched')]:$('sv-hol');},did:function(){return TR.flag;},view:function(){var d=isDirty();
+      return {t:'Save or confirm',b:(d?'<b>Save</b> keeps it private, for you and the managers. ':'It’s saved, and only you and the managers can see it. ')+'<b>Confirm schedule</b> makes it live: everyone sees it and each tech gets their weeks. '+(d?'Press one to finish.':''),next:d?null:'I’ll confirm later'};}}
+  ]},
+  hold:{when:function(){return route.view==='area'&&!!state&&!!ui.viewMode&&phaseOf(state)==='live'&&(SB.areas[route.id]||{}).owner===SB.current&&canEdit(route.id);},steps:[
+    {id:'hold',el:function(){return qs('#cal .wk.now')||qs('#cal .wk:not(.past)');},slow:15,did:function(){return TR.flag;},watch:function(){if(ui.sheet&&ui.sheet.type==='askedit')TR.flag=true;},
+      view:function(){return {t:'When a week needs to change',b:(coarse()?'Press and hold the week you want to change.':'Right-click the week you want to change, or press and hold it.')+' Try it on this one.'};}}
+  ]},
+  edit:{when:function(){return route.view==='area'&&!!state&&!ro()&&phaseOf(state)==='live'&&(SB.areas[route.id]||{}).owner===SB.current&&!ui.conflict&&!isDirty()||(TR.k==='edit'&&route.view==='area'&&!!state&&!ro());},steps:[ST_WHOLE,ST_SOME]},
+  tech:{when:function(st){var u=me();if(!u||u.role!=='tech')return false;var L=techLink(u);return !!L&&phaseOf(L.st)==='live'&&(st&&st.id==='cal'?route.view==='home'||route.view==='mine':route.view==='home');},steps:[
+    {id:'req',el:function(){return $('techreq');},did:function(){return TR.flag;},view:function(){return {t:'Need a change?',b:'Request a change lets you trade days, give them away, or take someone else’s.'};}},
+    {id:'week',el:function(){var l=document.querySelectorAll('#h-now .mine-week');return l[1]||l[0];},slow:15,did:function(){return TR.flag&&!ui.sheet;},watch:function(){if(ui.sheet&&ui.sheet.type==='askreq')TR.flag=true;},
+      view:function(){return {t:'Or start from the week',b:(coarse()?'Press and hold':'Press and hold, or right-click,')+' the week you want to change, in any calendar. Then pick the whole week or just some days. Try it.'};}},
+    {id:'cal',enter:function(){if(route.view!=='mine')go('mine');},el:function(){return $('myics');},view:function(){return {t:'Put it in your calendar',b:'This adds your on-call weeks to Apple Calendar and keeps them up to date by itself.',next:'Done'};}}
+  ]}
+};
+function tourSteps(k){return TOURS[k].steps.filter(function(s){return !s.cond||s.cond();});}
+function tourStep(){if(!TR.k)return null;var l=TOURS[TR.k].steps;for(var i=0;i<l.length;i++)if(l[i].id===TR.id)return l[i];return null;}
+function tourBusy(){return !!(ui.sheet||ui.trim||DR.on||ui.saving||$('sidemenu')||$('infobub'));}
+/* Is there something to show here? Runs twice a second while no walkthrough is on. */
+function tourCheck(){
+  if(TR.k||!SB.ready||document.hidden||!SB.current||route.view==='gate'||FBviewing()||tourBusy())return;
+  var u=me();if(!u||(u.review&&!u.test)||gate()!=='ok')return;var t=tours();
+  ['setup','hold','edit','tech'].some(function(k){
+    if(t[k]==='done')return false;var l=TOURS[k].steps,st=l.filter(function(s){return s.id===t[k];})[0]||null;
+    if(!TOURS[k].when(st))return false;TR.k=k;tourGo(st&&(!st.cond||st.cond())?st.id:tourSteps(k)[0]&&tourSteps(k)[0].id);return true;});
+}
+function FBviewing(){try{return !!FB.viewAs;}catch(e){return false;}}
+function tourGo(id){
+  if(!id){tourEnd();return;}var o={};o[TR.k]=id;if(tours()[TR.k]!==id)setTour(o);
+  TR.id=id;TR.flag=false;TR.err='';TR.t0=Date.now();TR.lost=0;TR.html='';TR.slowOn=false;var s=tourStep();if(s.enter)s.enter();
+  if(!TR.raf)TR.raf=requestAnimationFrame(tourFrame);TR.scroll=true;
+}
+function tourEnd(){var o={};o[TR.k]='done';if(TR.k==='setup')o.edit='done';setTour(o);tourOff();}
+function tourOff(){TR.k=TR.id=null;cancelAnimationFrame(TR.raf);TR.raf=0;tourHide();}
+function tourHide(){['tour','tourspot'].forEach(function(i){var e=$(i);if(e)e.remove();});document.documentElement.classList.remove('touring');document.querySelectorAll('.tour-on').forEach(function(e){e.classList.remove('tour-on');});TR.html='';}
+function tourMove(n){
+  var s=tourStep();if(!s)return;
+  if(n>0&&s.check){var bad=s.check();if(bad){TR.err=bad.t;var f=$(bad.f);if(f){try{f.scrollIntoView({block:'center'});if(f.tagName==='INPUT'&&!coarse())f.focus({preventScroll:true});}catch(e){}f.classList.add('need');setTimeout(function(){f.classList.remove('need');},2600);}return;}}
+  var all=TOURS[TR.k].steps,i=all.indexOf(s)+n;while(all[i]&&all[i].cond&&!all[i].cond())i+=n;
+  if(all[i])tourGo(all[i].id);else if(n>0)tourEnd();
+}
+function tourEls(x){x=typeof x==='function'?x():x;return (Array.isArray(x)?x:[x]).filter(function(e){return e&&e.getClientRects().length;});}
+function tourFrame(){
+  TR.raf=requestAnimationFrame(tourFrame);
+  var s=tourStep(),T=TOURS[TR.k];if(!s||!me()||!SB.ready){tourOff();return;}
+  if(s.watch)s.watch();
+  if(!T.when(s)){if(s.did&&TR.flag){tourMove(1);if(!TR.k)return;}tourOff();return;}   /* left the page: carries on next time they're here */
+  if(s.did&&s.did()){tourMove(1);return;}
+  if(tourBusy()){if($('tour'))tourHide();return;}
+  var els=tourEls(s.el);
+  if(!els.length){tourHide();if(++TR.lost>90)tourMove(1);return;}TR.lost=0;
+  document.documentElement.classList.add('touring');
+  var al=s.allow?tourEls(s.allow):els;document.querySelectorAll('.tour-on').forEach(function(e){if(al.indexOf(e)<0)e.classList.remove('tour-on');});al.forEach(function(e){e.classList.add('tour-on');});
+  tourDraw(s);
+  if(TR.scroll){TR.scroll=false;tourScroll(els);}
+  tourPlace(els);
+}
+function tourRect(els){var r={l:1e9,t:1e9,r:-1e9,b:-1e9};els.forEach(function(e){var x=e.getBoundingClientRect();r.l=Math.min(r.l,x.left);r.t=Math.min(r.t,x.top);r.r=Math.max(r.r,x.right);r.b=Math.max(r.b,x.bottom);});return r;}
+/* On a computer the crew and holidays sit in their own scrolling column. */
+function tourBox(e){for(e=e.parentElement;e&&e!==document.body;e=e.parentElement){if(e.scrollHeight>e.clientHeight+2&&/auto|scroll/.test(getComputedStyle(e).overflowY))return e;}return null;}
+function tourScroll(els){
+  var r=tourRect(els),H=window.innerHeight,hd=DESK&&qs('#wrap header.top'),top=hd&&!hd.contains(els[0])?hd.offsetHeight+16:16,bub=$('tour')?$('tour').offsetHeight:0;
+  if(hd&&hd.contains(els[0]))return;
+  var bx=tourBox(els[0]);
+  if(bx){bx.scrollIntoView({block:'nearest'});bx.scrollTop+=r.t-bx.getBoundingClientRect().top-14;r=tourRect(els);if(bx.getBoundingClientRect().top>=top-20)return;}
+  try{els[0].scrollIntoView({block:'nearest'});}catch(e){}r=tourRect(els);
+  var room=H-top-bub-(DESK?40:120);   /* keep the lit part and the bubble both on screen when they fit */
+  var y=r.b-r.t<room?top+Math.max(0,(room-(r.b-r.t))/2):top;window.scrollBy(0,r.t-y);
+}
+function tourDraw(s){
+  if(s.slow&&!TR.slowOn&&Date.now()-TR.t0>s.slow*1000)TR.slowOn=true;
+  var v=s.view(),l=tourSteps(TR.k),n=l.indexOf(s)+1,first=TOURS[TR.k].steps.indexOf(s)===0||l.indexOf(s)===0,nx=v.next===undefined?(s.slow&&!TR.slowOn?null:s.slow?'Next':l.length===n?'Done':'Next'):v.next;
+  var html=(l.length>1?'<p class="tour-n">Step '+n+' of '+l.length+'</p>':'')+'<h3 id="tour-t">'+v.t+'</h3><p class="tour-b">'+v.b+'</p>'+(TR.err?'<p class="tour-e" role="alert">'+esc(TR.err)+'</p>':'')+
+    '<div class="acts">'+(v.btns?v.btns.map(function(b){return '<button class="btn '+b[2]+'" id="'+b[0]+'" data-act="'+b[0]+'">'+b[1]+'</button>';}).join(''):(first?'':'<button class="btn" id="tourprev" data-act="tourprev">Back</button>')+(nx?'<button class="btn primary" id="tournext" data-act="tournext">'+nx+'</button>':''))+'</div>';
+  var b=$('tour');
+  if(!b){var sp=document.createElement('div');sp.id='tourspot';document.body.appendChild(sp);b=document.createElement('div');b.id='tour';b.setAttribute('role','dialog');b.setAttribute('aria-labelledby','tour-t');b.setAttribute('aria-live','polite');document.body.appendChild(b);TR.html='';}
+  if(TR.html!==html){var had=document.activeElement&&b.contains(document.activeElement);b.innerHTML=html;TR.html=html;if(had&&$('tournext'))$('tournext').focus({preventScroll:true});}
+}
+function tourPlace(els){
+  var b=$('tour'),sp=$('tourspot'),r=tourRect(els),vv=window.visualViewport,W=document.documentElement.clientWidth,vt=vv?vv.offsetTop:0,vh=vv?vv.height:window.innerHeight;
+  var ae=document.activeElement,typ=coarse()&&ae&&ae.tagName==='INPUT'&&els.some(function(e){return e.contains(ae);});
+  b.classList.toggle('mini',!!typ);b.style.visibility=$('sug')?'hidden':'';
+  var nav=qs('.bnav'),nb=nav&&nav.getClientRects().length&&!typ?nav.getBoundingClientRect().top:vt+vh,top=vt+10,bot=Math.min(nb,vt+vh)-10,P=8,G=14;
+  var bw=Math.min(Z(340),W-24),x,y;b.style.width=bw+'px';var bh=b.offsetHeight;
+  var hd=DESK&&qs('#wrap header.top'),bx=tourBox(els[0]),br=bx&&bx.getBoundingClientRect(),c0=hd&&!hd.contains(els[0])?hd.getBoundingClientRect().bottom+P:-1e9;
+  r.t=Math.max(r.t,c0,br?br.top+P:-1e9);r.b=Math.max(r.t+20,Math.min(r.b,br?br.bottom-P:1e9));
+  var L=Math.max(4,r.l-P),R=Math.min(W-4,r.r+P),t=r.t-P,e=r.b+P;
+  sp.style.left=L+'px';sp.style.top=t+'px';sp.style.width=Math.max(0,R-L)+'px';sp.style.height=(e-t)+'px';
+  x=Math.max(12,Math.min(W-bw-12,(L+R)/2-bw/2));
+  if(bot-e>=bh+G)y=e+G;else if(t-top>=bh+G)y=t-G-bh;
+  else if(W-R>=bw+G+12){x=R+G;y=Math.max(top,Math.min(bot-bh,t));}
+  else if(L-(DESK?$('side').offsetWidth:0)>=bw+G+12){x=L-G-bw;y=Math.max(top,Math.min(bot-bh,t));}
+  else y=bot-bh;
+  y=Math.max(top,Math.min(bot-bh,y));b.style.left=x+'px';b.style.top=y+'px';
+}
+/* Locked parts: styles stop taps (html.touring); this stops the keyboard, and nudges the bubble when someone taps elsewhere. */
+window.addEventListener('click',function(e){
+  if(!$('tour'))return;var t=e.target;if(!t.closest)return;var a=t.closest('[data-act]'),act=a&&a.getAttribute('data-act');
+  if(t.closest('.tour-on')&&(act==='save'||act==='confirmsched'||act==='techreq'))TR.flag=true;
+  if(t.closest('.wrap')&&!t.closest('.tour-on,.back,#tabbar,#dock')){e.preventDefault();e.stopImmediatePropagation();}
+},true);
+document.addEventListener('pointerdown',function(e){var b=$('tour');if(!b||e.target!==document.body&&e.target!==document.documentElement&&e.target.id!=='root')return;b.classList.remove('nudge');void b.offsetWidth;b.classList.add('nudge');});
+document.addEventListener('input',function(){TR.err='';});
+setInterval(function(){try{tourCheck();}catch(e){}},500);
+
 /* ---------- live data ---------- */
 function onData(){
   var first=!SB.ready;SB.ready=true;
   if(SB.current&&!SB.users[SB.current])setCurrent(null);
   if(!first&&route.view==='area'&&state){
-    var r=SB.areas[route.id],rsig=JSON.stringify(SB.reqs);
+    var r=recOf(route.id),rsig=JSON.stringify(SB.reqs);
     if(rsig!==ui.reqSig){ui.reqSig=rsig;if((r&&r.rev||0)===baseRev){renderAll();renderTestBar();return;}}
     if(!r){toast('This area was deleted.');go('home');return;}
     if(!canEdit(route.id)&&(r.rev||0)!==baseRev){adopt(r);renderAll();renderTestBar();return;}
@@ -4448,6 +4647,11 @@ document.addEventListener('click',function(e){
     case 'calarea':{var sy=window.scrollY,ac=document.querySelector('.areachips'),sl=ac?ac.scrollLeft:0;ui.calArea=id||null;renderAllCal();
       var ac2=document.querySelector('.areachips');if(ac2)ac2.scrollLeft=sl;window.scrollTo(0,sy);ui.keepY=sy;requestAnimationFrame(function(){if(ui.keepY!=null){window.scrollTo(0,ui.keepY);ui.keepY=null;}});var fb=$('ca-'+(id||'all'));if(fb)try{fb.focus({preventScroll:true});}catch(e){}return;}
     case 'openarea':go('area',id);return;
+    case 'tournext':tourMove(1);return;
+    case 'tourprev':tourMove(-1);return;
+    case 'tourback':state=migrate(JSON.parse(TR.snap));lastKey=null;persist();renderAll();tourMove(1);return;
+    case 'touragain':{ui.sheet=null;renderSheet();setTour(null);if(TR.k)tourOff();var ta=ownLink();if(ta&&me().role!=='tech'){ui.openEdit=isSetup(ta);go('area',ta.id);}else go('home');return;}
+    case 'openedit':ui.openEdit=true;go('area',id);return;
     case 'openmail':openSheet({type:'mail',id:id},el.id);return;
     case 'att':{var x=SB.mail[ui.sheet&&ui.sheet.id],a=x&&x.att[+el.getAttribute('data-n')];if(a)downloadAtt(x,a);return;}
     case 'weekprev':ui.weekOff--;renderThisWeek();return;
@@ -4460,10 +4664,10 @@ document.addEventListener('click',function(e){
     case 'srmode':ui.sheet.mode=el.getAttribute('data-v');renderSheet();var f1=$('srm-'+ui.sheet.mode);if(f1)f1.focus();return;
     case 'srsend':srSend();return;
     case 'info':showInfo(el);return;
-    case 'ackok':case 'ackq':{var xa=SB.reqs[id];if(!xa)return;xa.status=act==='ackok'?'ok':'problem';xa.decidedAt=new Date().toISOString();putReq(xa);
-      var sup=SB.users[xa.by];if(act==='ackq'&&sup&&sup.email)putMail({id:newId('m'),kind:'change',area:xa.area,areaName:xa.areaName,to:[sup.email],toName:sup.name,from:OUTBOX_ADDR,fromName:xa.areaName+' On-Call – '+me().name,replyTo:me().email,
+    case 'ackok':case 'ackq':{var xa=SB.reqs[id];if(!xa||xa.status!=='pending')return;xa.status=act==='ackok'?'ok':'problem';xa.decidedAt=new Date().toISOString();putReq(xa);
+      var sup=SB.users[xa.by];if(act==='ackq'&&!xa.ask&&sup&&sup.email)putMail({id:newId('m'),kind:'change',area:xa.area,areaName:xa.areaName,to:[sup.email],toName:sup.name,from:OUTBOX_ADDR,fromName:xa.areaName+' On-Call – '+me().name,replyTo:me().email,
         subject:me().name+' has a problem with the schedule change',text:me().name+' has a problem with your change to their on-call. '+ackText(xa)+' Reply to this email to sort it out.',att:[],createdAt:new Date().toISOString(),createdBy:SB.current});
-      toast(act==='ackok'?'Confirmed. Thanks.':'Your supervisor was told. Reply to their email or call them.');rerender();renderTestBar();return;}
+      toast(xa.ask?(act==='ackok'?'Approved. It goes live when everyone approves.':xa.byName+' was told. Your days stay the same.'):act==='ackok'?'Thanks.':'Your supervisor was told. Reply to their email or call them.');rerender();renderTestBar();return;}
     case 'profmenu':openMenu();return;
     case 'whooc':openSheet({type:'whooc',aid:null},'whooc');return;
     case 'chphone':ui.ph={step:'num',d:'',err:''};openSheet({type:'phonev'},'profbtn');return;
@@ -4486,8 +4690,8 @@ document.addEventListener('click',function(e){
       openSheet({type:mv},'profbtn');return;}
     case 'zoom':{var zv=+el.getAttribute('data-v');setZoom(zv?zoomPct()+zv*ZOOM_STEP:100,el.id);return;}
     case 'theme':lsSet('oc-theme',el.getAttribute('data-v')==='auto'?null:el.getAttribute('data-v'));applyTheme();renderSheet();var ft=$('th-'+el.getAttribute('data-v'));if(ft)ft.focus();return;
-    case 'askeditgo':{var se=ui.sheet;ui.sheet=null;renderSheet();ui.openEdit=true;ui.viewMode=false;ui.jump=se.date;if(route.view==='area'&&route.id===se.aid){ui.viewMode=false;rerender();}else go('area',se.aid);return;}
-    case 'askgo':{var jd=ui.sheet&&ui.sheet.date;ui.sheet=null;renderSheet();ui.tcJump=jd;go('techcal');return;}
+    case 'askeditgo':{var se=ui.sheet;ui.sheet=null;renderSheet();ui.openEdit=true;ui.viewMode=false;ui.jump=se.date;if(route.view==='area'&&route.id===se.aid){ui.openEdit=false;ui.viewMode=false;rerender();}else go('area',se.aid);return;}
+    case 'askgo':{var aw=askDays(),all=el.getAttribute('data-v')==='week';openSheet({type:'swapreq',wk:aw.wk,sel:all?aw.days:[Math.round((Date.parse(ui.sheet.date)-Date.parse(aw.wk))/864e5)],mode:'give',reason:''},null);return;}
     case 'srbday':{var bd=+el.getAttribute('data-d'),shb=ui.sheet,kb=(shb.backSel=shb.backSel||[]).indexOf(bd);if(kb>=0)shb.backSel.splice(kb,1);else shb.backSel.push(bd);renderSheet();var fb=$('srb-'+bd);if(fb)fb.focus();return;}
     case 'peerok':case 'peerno':case 'supok':case 'supno':case 'take':case 'mgrok':case 'mgrno':case 'dblok':case 'dblno':(SB.reqs[id]&&SB.reqs[id].kind==='dbl'?dblAct(act,id):srAct(act,id));return;
     case 'srcancel':srAct('cancel',id);return;
@@ -4496,7 +4700,7 @@ document.addEventListener('click',function(e){
     case 'reqno':answerReq(id,false);return;
     case 'markseen':lsSet(LSSEEN+SB.current,new Date().toISOString());renderFeed();renderTabs('changes');return;
     case 'teampdf':{
-      var list=areaList().map(function(x){var st=prepArea(x.r),o=SB.users[x.r.owner];return {st:st,m:compute(eff(st)),sup:o?o.name:'',email:o?o.email:''};});
+      var list=liveAreas().map(function(x){var st=prepArea(x.r),o=SB.users[x.r.owner];return {st:st,m:compute(eff(st)),sup:o?o.name:'',email:o?o.email:''};});
       saveFile('On-Call Schedule - All areas.pdf',buildTeamPDF(list,todayISO()),'All-areas PDF ready.');return;
     }
     case 'approve':case 'decline':case 'restore':case 'removeaccess':{
@@ -4505,7 +4709,7 @@ document.addEventListener('click',function(e){
       if(act==='approve'){p.approvedBy=SB.current;p.approvedAt=new Date().toISOString();
         var wr=p.role==='tech'&&p.wantArea&&SB.areas[p.wantArea],wsup=wr&&SB.users[wr.owner];
         if(wsup&&!techLink(p))putMail({id:newId('m'),to:[wsup.email],subject:p.name+' joined On-Call — add them to your crew',fromName:'AFM On-Call',kind:'newtech',att:[],createdAt:new Date().toISOString(),
-          text:p.name+' ('+p.email+(userPhone(p)?', '+fmtPhone(userPhone(p)):'')+') signed up as a tech for '+areaName(prepArea(wr))+' and was approved.\n\nThey are not on your crew yet. Add them in the app: Areas → '+areaName(prepArea(wr))+' → Edit crew, using this same email so their account connects.'});}
+          text:p.name+' ('+p.email+(userPhone(p)?', '+fmtPhone(userPhone(p)):'')+') signed up as a tech for '+areaName(prepArea(wr))+' and was approved.\n\nThey are not on your crew yet. Open '+areaName(prepArea(wr))+' in the app, tap Edit, and start typing their name under Crew and rotation. Pick them and the app fills in the rest.'});}
       saveUsers();renderPeople();renderTestBar();
       toast(act==='approve'?p.name+' can now sign in as '+ROLE[p.role].toLowerCase()+'.':act==='restore'?p.name+' is back in the waiting list.':p.name+' no longer has access.');
       return;
@@ -4516,13 +4720,27 @@ document.addEventListener('click',function(e){
       var nn=($('na-name')&&$('na-name').value||'').trim(),no=$('na-owner')&&$('na-owner').value||SB.current;
       if(!nn){toast('Type the area name first.');var nf=$('na-name');if(nf)nf.focus();return;}
       if(areaList().some(function(a){return areaName(prepArea(a.r)).toLowerCase()===nn.toLowerCase();})){toast('There’s already an area called '+nn+'.');return;}
-      var ns=newAreaState();ns.area=nn;if(el.getAttribute('data-v')==='example'){ns.techs=[{id:'t1',name:'',email:'',h:210},{id:'t2',name:'',email:'',h:28},{id:'t3',name:'',email:'',h:150},{id:'t4',name:'',email:'',h:285}];ns.example=true;}
+      var ns=newAreaState();ns.area=nn;ns.setup=true;if(el.getAttribute('data-v')==='example'){ns.techs=[{id:'t1',name:'',email:'',h:210},{id:'t2',name:'',email:'',h:28},{id:'t3',name:'',email:'',h:150},{id:'t4',name:'',email:'',h:285}];ns.example=true;}
       var aid=createArea(no,ns,'Created the '+nn+' area'+(no!==SB.current?' for '+userName(no):'')+'.');ui.sheet=null;renderSheet();ui.openEdit=true;go('area',aid);toast(nn+' created'+(no!==SB.current?' and assigned to '+userName(no):'')+'.');return;
     }
-    case 'loadtheirs':{var r=SB.areas[route.id];if(r){adopt(r);renderAll();toast('Loaded the latest saved version.');}return;}
+    case 'loadtheirs':{var r=SB.areas[route.id];if(r){adopt(recOf(route.id));renderAll();toast('Loaded the latest saved version.');}return;}
     case 'keepmine':if(ui.conflict){baseRev=ui.conflict.rev;ui.conflict=null;persist();renderDock();toast('Keeping your edits. Save to replace the shared version.');}return;
   }
   if(route.view!=='area'||!state)return;
+  if(canEdit(route.id))switch(act){
+    case 'fixissue':goFix(el.getAttribute('data-v'));return;
+    case 'finishchg':if(isDirty()){onSave();return;}openSheet({type:'agree'},el.id);return;
+    case 'golive':if(!offline()&&publish({}))ui.returnId=null;return;
+    case 'askfirst':if(!offline())askTechs();return;
+    case 'keepdraft':ui.sheet=null;renderSheet();saveDraft('edit',null,'Saved privately. Everyone still sees the old schedule.');return;
+    case 'dropdraft':openSheet({type:'dropdraft'},el.id);return;
+    case 'dropgo':dropDraftNow();return;
+    case 'saidyes':saidYes(id);return;
+    case 'confirmsched':onConfirm();return;
+    case 'doconfirm':if(!offline())publish({confirm:true});return;
+    case 'dropblanks':mutate(function(st){st.techs=st.techs.filter(function(t){return !blankTech(t);});});ui.sheet=null;renderAll();onConfirmAgain();return;
+    case 'pickuser':pickUser(id,el.getAttribute('data-u'));return;
+  }
   switch(act){
     case 'pdf':saveFile(pdfName(),buildPDF(state,m,today),'PDF ready.');return;
     case 'ics-all':{
@@ -4554,7 +4772,6 @@ document.addEventListener('click',function(e){
       var nm=nameOf(state,id);
       mutate(function(st){
         st.techs=st.techs.filter(function(t){return t.id!==id;});
-        delete st.approval.techs[id];
         Object.keys(st.overrides).forEach(function(k){st.overrides[k]=st.overrides[k].filter(function(x){return x!==id;});if(!st.overrides[k].length)delete st.overrides[k];});
       });renderAll();toast(nm+' removed. Undo brings them back.');break;
     }
@@ -4630,21 +4847,13 @@ document.addEventListener('click',function(e){
       ui.holOpen=true;renderAll();break;
     }
     case 'delcustom':mutate(function(st){st.custom=st.custom.filter(function(c){return c.id!==id;});});ui.holOpen=true;renderAll();break;
-    case 'reqconf':openSheet({type:'req'},el.id);break;
-    case 'sendproposal':sendProposal();break;
-    case 'markok':mutate(function(st){st.approval.techs[id]={state:'approved',at:today,sig:sigFor(st,compute(st),id)};});renderAll();break;
-    case 'markchg':mutate(function(st){st.approval.techs[id]={state:'changes',at:today};});renderAll();toast('Marked. Fix their weeks on the calendar, then mark them approved once they agree.');break;
-    case 'clearmark':mutate(function(st){delete st.approval.techs[id];});renderAll();break;
-    case 'confirmask':if(state.techs.length)openSheet({type:'confirm'},el.id);break;
-    case 'resendfinal':openSheet({type:'confirm',again:true},el.id);break;
-    case 'confirm':sendFinal();break;
-    case 'sendupd':openSheet({type:'update'},el.id);break;
-    case 'doupdate':sendUpdate();break;
+    case 'resendfinal':openSheet({type:'resend'},el.id);break;
+    case 'doresend':doResend();break;
     case 'delarea':if(!isAdmin())return;openSheet({type:'delete'},el.id);break;
-    case 'dodelete':{if(!isAdmin())return;var did=route.id;lsSet(draftKey(did),null);dropArea(did).catch(storeErr);ui.sheet=null;go('home');toast('Area deleted.');break;}
+    case 'dodelete':{if(!isAdmin())return;var did=route.id;lsSet(draftKey(did),null);closeAsks(did,'cancelled');dropDraft(did).catch(function(){});dropArea(did).catch(storeErr);ui.sheet=null;go('home');toast('Area deleted.');break;}
     case 'undo':if(hist.length){state=JSON.parse(hist.pop());lastKey=null;persist();renderAll();}break;
     case 'discard':hist.push(JSON.stringify(state));state=migrate(JSON.parse(savedJSON));lastKey=null;persist();renderAll();toast('Changes discarded. Undo brings them back.');break;
-    case 'save':save({prompt:true});break;
+    case 'save':onSave();break;
   }
 });
 document.addEventListener('input',function(e){
@@ -4677,8 +4886,8 @@ document.addEventListener('change',function(e){
     var r=SB.areas[route.id],to=el.value;if(to===r.owner)return;
     var now=new Date().toISOString(),body=clone(r);body.owner=to;body.rev=(r.rev||0)+1;body.updatedAt=now;body.updatedBy=SB.current;body.s.supervisor=userName(to);
     body.changes=(Array.isArray(r.changes)?r.changes:[]).concat([{at:now,by:SB.current,text:'Handed the area to '+userName(to)+'.'}]).slice(-40);
-    ui.savingRev=body.rev;putArea(route.id,body).then(function(){ui.savingRev=null;},storeErr);
-    adopt(body);renderAll();toast('The area now belongs to '+userName(to)+'. Techs’ replies go to them.');return;
+    ui.savingRev=body.rev;var oid=route.id,od=SB.drafts[oid];putArea(oid,body).then(function(){if(od)return putDraft(oid,od);}).catch(storeErr);
+    adopt(recOf(oid));renderAll();toast('The area now belongs to '+userName(to)+'. Techs’ replies go to them.');return;
   }
   if(el.id==='f-start'||el.id==='f-end'){
     if(!validISO(el.value)){el.value=el.id==='f-start'?state.start:state.end;return;}
@@ -4982,6 +5191,7 @@ document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.classList&
      meta/setup          {done:true}  exists once the first account (the admin) is made
      users/{uid}         {name,email,role,want,createdAt,approvedBy,approvedAt}
      areas/{id}          {owner, data: JSON of the rest}        (JSON keeps nested lists safe)
+     drafts/{id}         {owner, data: JSON}                      a schedule not confirmed yet, or a change not live yet (supervisor, managers, admins only)
      requests/{id}       {data: JSON}
      seen/{uid}          {data: JSON}                            (per person "changes since last visit")
      outbox/{id}         {uid, to, replyTo, from, message:{subject,text,attachments}}  sent by the sendMail server function
@@ -5000,9 +5210,12 @@ function put(key,body){
   var X=FB.x;if(!X||!FB.db)return Promise.resolve();
   var col,id,doc;
   if(key.indexOf('area-')===0){col='areas';id=key.slice(5);doc=body&&{owner:body.owner,data:JSON.stringify(body)};var mr=FB.user&&SB.users[FB.user.uid];if(doc&&mr&&mr.review)doc.review=true;}
+  else if(key.indexOf('draft-')===0){col='drafts';id=key.slice(6);doc=body&&{owner:(SB.areas[id]||{}).owner||'',data:JSON.stringify(body)};}
   else if(key.indexOf('req-')===0){col='requests';id=key.slice(4);
     /* status sits outside the JSON so the database can check who sets it (only supervisors and managers can approve or deny) */
-    doc=body&&{status:String(body.status||''),by:FB.user?FB.user.uid:'',area:String(body.area||''),data:JSON.stringify(body)};}
+    doc=body&&{status:String(body.status||''),by:FB.user?FB.user.uid:'',area:String(body.area||''),data:JSON.stringify(body)};
+    /* the one tech who may answer this (see firestore.rules); 'email': they have no account and answer through the server */
+    if(doc&&body.kind==='ack')doc.who=body.techUser||(body.ask?'email':'');}
   else if(key.indexOf('seen-')===0){if(FB.viewAs||!FB.user||key.slice(5)!==FB.user.uid)return Promise.resolve();col='seen';id=key.slice(5);doc=body&&{data:JSON.stringify(body)};}
   else if(key.indexOf('mail-')===0){if(!body)return Promise.resolve();
     var real=(Array.isArray(body.to)?body.to:[body.to]).filter(function(a){return a&&!fakeAddr(a);});if(!real.length)return Promise.resolve();
@@ -5032,7 +5245,7 @@ function mailDoc(x){
     message:{subject:x.subject,text:x.text,attachments:att},kind:x.kind||'',area:x.area||'',createdAt:x.createdAt||new Date().toISOString(),createdBy:x.createdBy||SB.current||''};
 }
 /* Users: write only the accounts that changed. */
-var USER_FIELDS=['name','email','role','want','createdAt','approvedBy','approvedAt','sample','review','phone','wantArea','wantAreaName'];
+var USER_FIELDS=['name','email','role','want','createdAt','approvedBy','approvedAt','sample','review','test','phone','wantArea','wantAreaName'];
 function userDoc(u){var o={};USER_FIELDS.forEach(function(k){if(u[k]!==undefined&&u[k]!==null)o[k]=u[k];});return o;}
 function saveUsers(){
   var X=FB.x;if(!X)return Promise.resolve();
@@ -5219,7 +5432,7 @@ function ocRole(u){return !!u&&['admin','manager','supervisor','office'].indexOf
 function ocDays(x,a,b){var st=prepArea(x.r),mm=compute(eff(st)),out={};
   mm.weeks.forEach(function(w,k){if(addDays(w,6)<a||w>b)return;var dd=dayOwners(mm,k);
     for(var i=0;i<7;i++){var d=addDays(w,i);if(d<a||d>b)continue;var ids=out[d]||[];
-      (dd[i]||[]).forEach(function(q){if(!q.owner)return;var t=techOf(st,q.owner),g=st.guests&&st.guests[q.owner],e=(t&&t.email)||(g&&g.email),us=e&&userByEmail(e);
+      (dd[i]||[]).forEach(function(q){if(!q.owner)return;var t=techOf(st,q.owner),g=st.guests&&st.guests[q.owner],us=t?techUser(t):g&&g.email&&userByEmail(g.email);
         if(us&&!us.sample&&ids.indexOf(us.id)<0)ids.push(us.id);});
       if(ids.length)out[d]=ids;}});
   return out;}
@@ -5227,7 +5440,7 @@ function ocSlice(days,a,b){var o={};Object.keys(days||{}).sort().forEach(functio
 function ocPublish(){
   var X=FB.x,u=FB.user&&SB.users[FB.user.uid];if(!X||FB.viewAs||!ocRole(u)||!FB.ocReady)return;
   var t0=todayISO(),a=addDays(t0,-1),b=addDays(t0,OC_AHEAD);FB.ocSent=FB.ocSent||{};
-  areaList().forEach(function(x){var ow=SB.users[x.r.owner];if(ow&&ow.sample)return;
+  liveAreas().forEach(function(x){var ow=SB.users[x.r.owner];if(ow&&ow.sample)return;
     var stp=prepArea(x.r),wl=compute(stp).weeks,end=wl.length?addDays(wl[wl.length-1],6):b,bA=end>b?end:b,need=end>addDays(t0,OC_AHEAD-7)?end:addDays(t0,OC_AHEAD-7);
     var days;try{days=ocDays(x,a,bA);}catch(e){return;}
     var nm=areaName(stp),cur=FB.oc[x.id];
@@ -5261,7 +5474,7 @@ function setCurrent(uid){var mine=FB.user&&FB.user.uid;
   FB.viewAs=uid&&uid!==mine&&SB.users[uid]&&SB.users[uid].sample?uid:null;SB.current=FB.viewAs||mine||uid;renderTestBar();}
 function listenAll(user){
   var X=FB.x,uid=user.uid;
-  SB.current=uid;SB.users={};SB.areas={};SB.reqs={};SB.seen={};SB.mail={};FB.known={};SB.ready=false;
+  SB.current=uid;SB.users={};SB.areas={};SB.reqs={};SB.seen={};SB.drafts={};SB.mail={};FB.known={};SB.ready=false;
   var verified=!!user.emailVerified;
   var listen=function(name,q,fn){FB.ready[name]=false;FB.unsub.push(X.onSnapshot(q,function(snap){fn(snap);FB.ready[name]=true;tick();},function(e){
     if(name==='me')renderMessage('Can’t load your account','Reload the page. If it keeps happening, talk to your admin. ('+((e&&e.code)||'error')+')');
@@ -5290,8 +5503,12 @@ function listenAll(user){
     /* Apple's App Store reviewer (users/{uid}.review) only loads their own demo area and requests. */
     var rv=!!(SB.users[uid]&&SB.users[uid].review);
     if(!rv)listen('users',X.collection(FB.db,'users'),function(snap){var keep=SB.users[uid];SB.users={};snap.forEach(function(d){var v=d.data();if(v.review&&d.id!==uid)return;setUser(d.id,v);});if(!SB.users[uid]&&keep)SB.users[uid]=keep;});
+    /* Camilo's test supervisor (review + test) also loads the made-up test techs, to try adding them by name. */
+    else if(SB.users[uid].test)listen('users',X.query(X.collection(FB.db,'users'),X.where('test','==',true)),function(snap){var keep=SB.users[uid];SB.users={};if(keep)SB.users[uid]=keep;snap.forEach(function(d){if(d.id!==uid)setUser(d.id,d.data());});});
     listen('areas',rv?X.query(X.collection(FB.db,'areas'),X.where('owner','==',uid)):X.collection(FB.db,'areas'),function(snap){var a={};FB.hiddenAreas={};snap.forEach(function(d){if(d.data().review&&d.data().owner!==uid){FB.hiddenAreas[d.id]=1;return;}var v=parsed(d);if(v)a[d.id]=v;});SB.areas=a;});
     listen('reqs',rv?X.query(X.collection(FB.db,'requests'),X.where('by','==',uid)):X.collection(FB.db,'requests'),function(snap){var a={};snap.forEach(function(d){var v=parsed(d);if(v){var s=d.data().status;if(typeof s==='string'&&s)v.status=s;a[d.id]=v;}});SB.reqs=a;});
+    var dr=SB.users[uid]&&SB.users[uid].role;SB.drafts={};
+    if(dr==='admin'||dr==='manager'||dr==='supervisor')listen('drafts',dr==='supervisor'?X.query(X.collection(FB.db,'drafts'),X.where('owner','==',uid)):X.collection(FB.db,'drafts'),function(snap){var a={};snap.forEach(function(d){var v=parsed(d);if(v)a[d.id]=v;});SB.drafts=a;});
     listen('seen',X.doc(FB.db,'seen',uid),function(d){SB.seen={};if(d.exists()){var v=parsed(d);if(v)SB.seen[uid]=v;}});
     FB.oc={};FB.ocReady=false;if(ocRole(SB.users[uid]))listen('oc',X.collection(FB.db,'oncall'),function(snap){var o={};snap.forEach(function(d){o[d.id]=d.data();});FB.oc=o;FB.ocReady=true;});
   }
@@ -5303,7 +5520,7 @@ function boot(){
     X.getDoc(X.doc(FB.db,'meta','setup')).then(function(d){FB.setup=d.exists();if(!FB.user)rerenderAuth();},function(){FB.setup=true;if(!FB.user)rerenderAuth();});
     X.onAuthStateChanged(FB.auth,function(user){
       FB.user=user;
-      if(!user){PUSH.out=null;stopData();FB.viewAs=null;FB.sampleIds={};SB.current=null;SB.users={};SB.areas={};SB.reqs={};SB.seen={};state=null;SB.ready=true;rerenderAuth();return;}
+      if(!user){PUSH.out=null;stopData();FB.viewAs=null;FB.sampleIds={};SB.current=null;SB.users={};SB.areas={};SB.reqs={};SB.seen={};SB.drafts={};state=null;SB.ready=true;rerenderAuth();return;}
       startData(user);
     });
   };
