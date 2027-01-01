@@ -15,7 +15,7 @@ service cloud.firestore {
     function approved() {
       return signedIn() && hasUser() && userDoc().role in ['admin', 'manager', 'supervisor', 'office', 'tech'];
     }
-    // Apple's App Store reviewer: a supervisor who only sees their own demo area, never company data.
+    // Apple's App Store reviewer and Camilo's test supervisor: they only see their own demo area, never company data.
     function reviewer() { return userDoc().get('review', false) == true; }
     function full() { return approved() && !reviewer(); }
     // Admins and managers can do everything.
@@ -39,7 +39,9 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read: if full() || (request.auth != null && request.auth.uid == uid);
+      allow read: if full() || (request.auth != null && request.auth.uid == uid)
+        // The test supervisor may also see the made-up test techs (and nobody else).
+        || (approved() && userDoc().get('test', false) == true && resource.data.test == true);
       // Sign-up: your own account, your own email, waiting for approval.
       // The very first account becomes the admin (together with meta/setup).
       allow create: if request.auth != null
@@ -76,6 +78,20 @@ service cloud.firestore {
             && request.resource.data.owner == resource.data.owner);
     }
 
+    // Schedules being worked on, before they're confirmed. Private: only the area's own supervisor,
+    // managers and admins. Everyone else keeps seeing the confirmed schedule in areas/{id}.
+    match /drafts/{id} {
+      function areaOwner() { return get(/databases/$(database)/documents/areas/$(id)).data.owner; }
+      function drafter() {
+        return boss() || (approved() && userDoc().role == 'supervisor' && areaOwner() == request.auth.uid);
+      }
+      allow read: if boss() || (approved() && userDoc().role == 'supervisor' && resource.data.owner == request.auth.uid);
+      allow create, update: if drafter()
+        && request.resource.data.data is string
+        && request.resource.data.owner == areaOwner();
+      allow delete: if drafter();
+    }
+
     // Tech change requests and cover requests between areas.
     // The status is kept outside the JSON so these rules can check it: only supervisors, managers
     // and admins can approve or deny, and nobody else can touch a request once it's approved.
@@ -86,13 +102,23 @@ service cloud.firestore {
           && request.resource.data.data is string
           && request.resource.data.by == request.auth.uid;
       }
+      // "Can you take these days?" from a supervisor names the one person who may answer ('who').
+      // That person can only turn a waiting question into yes ('ok') or no ('problem').
+      function named() { return resource.data.get('who', '') != ''; }
+      function answersOwn() {
+        return resource.data.who == request.auth.uid
+          && request.resource.data.get('who', '') == resource.data.who
+          && resource.data.status == 'pending'
+          && request.resource.data.status in ['ok', 'problem'];
+      }
       allow read: if full() || (approved() && resource.data.by == request.auth.uid);
       allow create: if approved() && wellFormed()
         && (decider() || !(request.resource.data.status in ['approved', 'denied']));
       allow update: if approved() && wellFormed()
         && (decider()
-            || (!(request.resource.data.status in ['approved', 'denied'])
-                && resource.data.get('status', '') != 'approved'));
+            || (named() ? answersOwn()
+                : (!(request.resource.data.status in ['approved', 'denied'])
+                   && resource.data.get('status', '') != 'approved')));
       allow delete: if boss();
     }
 

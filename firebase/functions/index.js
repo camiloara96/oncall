@@ -54,6 +54,18 @@ async function underLimit(uid) {
   });
 }
 
+// Someone's account, by company email or by the phone number they confirmed.
+async function uidByPhone(phone) {
+  let d = String(phone || "").replace(/\D/g, "");
+  if (d.length === 11 && d[0] === "1") d = d.slice(1);
+  if (d.length !== 10) return null;
+  const s = await db.collection("users").where("phone", "==", d).limit(2).get();
+  return s.size === 1 ? s.docs[0].id : null;
+}
+async function uidOfTech(t) {
+  return t ? (await uidByEmail(t.email)) || (await uidByPhone(t.phone)) : null;
+}
+
 // Which of these addresses belong to people with accounts, or are listed in an area's crew
 // (techs without an account still get their schedule emails and their invite).
 async function knownAddresses(list) {
@@ -138,14 +150,17 @@ const sha = (s) => crypto.createHash("sha256").update(String(s)).digest("hex");
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"}[c]));
 
 // The crew member's email exactly as the supervisor entered it in the area, so the app can't be used to email anyone else.
+// Looks in the confirmed schedule first, then in the one waiting to go live (a tech who was just added).
 async function crewEmail(areaId, techId) {
-  const a = await db.doc("areas/" + areaId).get();
-  if (!a.exists) return "";
-  let rec = {};
-  try { rec = JSON.parse(a.get("data") || "{}"); } catch (e) { return ""; }
-  const techs = ((rec.s || rec).techs) || [];
-  const t = techs.find((x) => x && x.id === techId);
-  return t && t.email ? addr(t.email) : "";
+  for (const col of ["areas/", "drafts/"]) {
+    const a = await db.doc(col + areaId).get();
+    if (!a.exists) continue;
+    let rec = {};
+    try { rec = JSON.parse(a.get("data") || "{}"); } catch (e) { continue; }
+    const t = (((rec.s || rec).techs) || []).find((x) => x && x.id === techId);
+    if (t && t.email) return addr(t.email);
+  }
+  return "";
 }
 
 // A new request to a tech with no account: email them a private link.
@@ -153,9 +168,11 @@ exports.peerEmail = onDocumentCreated(
   {document: "requests/{id}", secrets: [SMTP_PASSWORD], retry: false, timeoutSeconds: 60},
   async (event) => {
     const snap = event.data;
-    if (!snap || snap.get("status") !== "peer") return;
+    if (!snap) return;
     let r = {};
     try { r = JSON.parse(snap.get("data") || "{}"); } catch (e) { return; }
+    if (isAsk(r)) return askByEmail(event.params.id, snap, r);
+    if (snap.get("status") !== "peer") return;
     if (!r.peerByEmail || r.peerUser) return;
     const peerTech = r.mode === "take" ? r.ownerTech : r.takerTech;
     const to = await crewEmail(r.area, peerTech);
@@ -176,6 +193,29 @@ exports.peerEmail = onDocumentCreated(
       logger.error("peerEmail failed", {id: event.params.id, err: String(e && e.message || e)});
     }
   });
+
+// A supervisor asking a tech to approve new on-call days before the change goes live.
+const isAsk = (r) => !!r && r.kind === "ack" && r.ask === true;
+async function askByEmail(id, snap, r) {
+  if (snap.get("status") !== "pending" || r.techUser) return;
+  const ar = await db.doc("areas/" + r.area).get();
+  if (!ar.exists || ar.get("review")) return;  // demo and test areas never email anyone
+  const to = await crewEmail(r.area, r.tech);
+  if (!to || !to.endsWith("@" + DOMAIN)) return;
+  const token = crypto.randomBytes(24).toString("base64url");
+  await db.doc("peertokens/" + id).set({hash: sha(token), email: to, at: admin.firestore.FieldValue.serverTimestamp()});
+  const link = RESPOND_URL + "?r=" + encodeURIComponent(id) + "&t=" + token;
+  try {
+    await mailer().sendMail({
+      from: {name: clean((r.areaName || "AFM") + " On-Call – " + (r.byName || ""), 80), address: SENDER},
+      to, subject: clean("Can you approve this on-call change?", 200),
+      text: (r.byName || "Your supervisor") + " wants to change your on-call days.\n\n" + String(r.desc || "").slice(0, 600) +
+        "\n\nApprove or say no here (no sign-in needed):\n" + link + "\n\nNothing changes until everyone involved approves.",
+    });
+  } catch (e) {
+    logger.error("askByEmail failed", {id, err: String(e && e.message || e)});
+  }
+}
 
 function page(title, body) {
   return "<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>" +
@@ -200,6 +240,7 @@ exports.respond = onRequest({secrets: [SMTP_PASSWORD], timeoutSeconds: 60}, asyn
   }
   let r = {};
   try { r = JSON.parse(doc.get("data") || "{}"); } catch (e) { r = {}; }
+  if (isAsk(r)) return respondAsk(req, res, ref, tok, doc, r, id, token);
   const who = esc(r.reqName || "A coworker"), what = esc(r.desc || "a change to the on-call schedule");
   if (doc.get("status") !== "peer") {
     await tok.ref.delete();
@@ -242,6 +283,87 @@ exports.respond = onRequest({secrets: [SMTP_PASSWORD], timeoutSeconds: 60}, asyn
   return res.send(page("Thanks", "<div class=card><h1>" + (ok ? "Accepted ✓" : "Declined") + "</h1><p>" +
     (ok ? "Thanks! Your supervisor approves it next." : "Thanks. " + who + " will be told.") + "</p></div>"));
 });
+
+async function respondAsk(req, res, ref, tok, doc, r, id, token) {
+  const boss = esc(r.byName || "Your supervisor");
+  if (doc.get("status") !== "pending") {
+    await tok.ref.delete();
+    return res.send(page("Already answered", "<div class=card><h1>Already taken care of</h1><p>This was already answered or cancelled.</p></div>"));
+  }
+  if (req.method !== "POST") {
+    return res.send(page("On-call change",
+      "<h1>" + boss + " wants to change your on-call days</h1><div class=card><p><strong>" + esc(r.desc || "") + "</strong></p>" +
+      "<form method=post><input type=hidden name=r value='" + esc(id) + "'><input type=hidden name=t value='" + esc(token) + "'>" +
+      "<button class=ok name=a value=ok>Approve</button><button name=a value=no>I can’t</button></form>" +
+      "<p class=hint>Nothing changes until everyone involved approves.</p></div>"));
+  }
+  const ok = String(req.body && req.body.a) === "ok";
+  let saved = true;
+  await db.runTransaction(async (t) => {
+    const cur = await t.get(ref);
+    if (!cur.exists || cur.get("status") !== "pending") throw new Error("changed");
+    r.status = ok ? "ok" : "problem"; r.decidedAt = new Date().toISOString(); r.byEmail = true;
+    t.update(ref, {status: r.status, by: "server", data: JSON.stringify(r)});
+    t.delete(tok.ref);
+  }).catch(() => { saved = false; });
+  if (!saved) return res.send(page("Already answered", "<div class=card><h1>Already taken care of</h1><p>This was already answered or cancelled.</p></div>"));
+  return res.send(page("Thanks", "<div class=card><h1>" + (ok ? "Approved ✓" : "Got it") + "</h1><p>" +
+    (ok ? "Thanks! The change goes live once everyone approves." : "Thanks. " + boss + " will be told.") + "</p></div>"));
+}
+
+/* ---------- A change that waits for the techs ----------
+   drafts/{area} holds the new schedule (kind "wait") and the list of questions sent to the techs (rids).
+   When the last one says yes, it goes live here, even if the supervisor's app is closed.
+   Anything confirmed on the live schedule in the meantime (like a trade) is kept. */
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function merge3(base, live, mine) {
+  const PARTS = ["overrides", "covers", "guests", "hol"], out = JSON.parse(JSON.stringify(live)), clash = [];
+  const put = (o, k, v) => { if (v === undefined) delete o[k]; else o[k] = v; };
+  new Set([...Object.keys(base), ...Object.keys(live), ...Object.keys(mine)]).forEach((k) => {
+    const b = base[k], l = live[k], d = mine[k];
+    if (same(b, d)) return;
+    if (same(b, l) || same(l, d)) return put(out, k, d);
+    if (PARTS.includes(k)) {
+      const B = b || {}, L = l || {}, D = d || {}, o = {...L};
+      new Set([...Object.keys(B), ...Object.keys(L), ...Object.keys(D)]).forEach((w) => {
+        if (same(B[w], D[w])) return;
+        if (!same(B[w], L[w]) && !same(L[w], D[w])) clash.push(k + ":" + w);
+        put(o, w, D[w]);
+      });
+      out[k] = o;
+      return;
+    }
+    if (k !== "approval") clash.push(k);
+    put(out, k, d);
+  });
+  return {s: out, clash};
+}
+async function applyWaiting(areaId, batch) {
+  const dref = db.doc("drafts/" + areaId), aref = db.doc("areas/" + areaId);
+  return db.runTransaction(async (t) => {
+    const ds = await t.get(dref);
+    if (!ds.exists) return {state: "gone"};
+    const d = parse(ds);
+    if (d.kind !== "wait" || d.batch !== batch || !Array.isArray(d.rids) || !d.rids.length) return {state: "gone"};
+    const [as, ...rs] = await t.getAll(aref, ...d.rids.map((x) => db.doc("requests/" + x)));
+    if (!as.exists) return {state: "gone"};
+    if (rs.some((x) => !x.exists || x.get("status") !== "ok")) return {state: "waiting"};
+    const rec = parse(as), m = merge3(d.base || rec.s, rec.s, d.s);
+    const reqs = rs.map((x) => parse(x));
+    if (m.clash.length) {
+      d.stale = true;
+      t.update(dref, {data: JSON.stringify(d)});
+      return {state: "stale", by: d.by, areaName: reqs[0].areaName || ""};
+    }
+    const now = new Date().toISOString();
+    rec.s = m.s; rec.rev = (rec.rev || 0) + 1; rec.updatedAt = now; rec.updatedBy = d.by;
+    rec.changes = (Array.isArray(rec.changes) ? rec.changes : []).concat([{at: now, by: d.by, text: (d.text ? d.text + " " : "") + "Approved by " + reqs.map((r) => r.techName).join(", ") + "."}]).slice(-40);
+    t.update(aref, {data: JSON.stringify(rec)});
+    t.delete(dref);
+    rs.forEach((x, i) => { t.update(x.ref, {data: JSON.stringify({...reqs[i], status: "ok", live: true})}); });
+    return {state: "live", by: d.by, areaName: reqs[0].areaName || "", reqs};
+  });
+}
 
 /* ---------- Area list for the sign-up form ----------
    Anyone opening the sign-up page can read public/areas: just each area's name and supervisor. */
@@ -359,18 +481,41 @@ async function crewUids(areaId, exceptTech) {
   if (!a.exists) return [];
   let rec = {};
   try { rec = JSON.parse(a.get("data") || "{}"); } catch (e) { return []; }
-  const techs = ((rec.s || rec).techs || []).filter((t) => t && t.id !== exceptTech && t.email);
-  return (await Promise.all(techs.map((t) => uidByEmail(t.email)))).filter(Boolean);
+  const techs = ((rec.s || rec).techs || []).filter((t) => t && t.id !== exceptTech && (t.email || t.phone));
+  return (await Promise.all(techs.map((t) => uidOfTech(t)))).filter(Boolean);
 }
 const parse = (snap) => { try { return JSON.parse(snap.get("data") || "{}"); } catch (e) { return {}; } };
 
-exports.pushRequests = onDocumentWritten({document: "requests/{id}", secrets: PUSH_SECRETS, retry: false, timeoutSeconds: 60}, async (event) => {
+// A plain email to one person with an account (skipped if they're the one who just acted).
+async function mailPerson(uid, actor, r, subject, text) {
+  if (!uid || uid === actor) return;
+  const u = await db.doc("users/" + uid).get(), to = u.exists && !u.get("review") ? addr(u.get("email")) : "";
+  if (!to.endsWith("@" + DOMAIN)) return;
+  await mailer().sendMail({from: {name: clean((r.areaName || "AFM") + " On-Call", 80), address: SENDER}, to, subject: clean(subject, 200), text})
+    .catch((e) => logger.error("mailPerson failed", {err: String(e && e.message || e)}));
+}
+
+/* A schedule was just confirmed for the first time: tell its crew. */
+exports.pushConfirmed = onDocumentWritten({document: "areas/{id}", secrets: PUSH_SECRETS, retry: false, timeoutSeconds: 60}, async (event) => {
+  const before = event.data && event.data.before, after = event.data && event.data.after;
+  if (!before || !before.exists || !after || !after.exists || after.get("review")) return;
+  const status = (d) => ((parse(d).s || {}).approval || {}).status;
+  if (status(before) === "confirmed" || status(after) !== "confirmed") return;
+  const rec = parse(after);
+  await pushTo((await crewUids(event.params.id)).filter((u) => u !== rec.updatedBy), (rec.s.area || "On-call") + " schedule confirmed", "Your on-call schedule is ready. Open the app to see your weeks.", "conf-" + event.params.id);
+});
+
+exports.pushRequests = onDocumentWritten({document: "requests/{id}", secrets: [...PUSH_SECRETS, SMTP_PASSWORD], retry: false, timeoutSeconds: 60}, async (event) => {
   const before = event.data && event.data.before, after = event.data && event.data.after;
   if (!after || !after.exists) return;
   const s1 = before && before.exists ? before.get("status") : "", s2 = after.get("status");
   if (s1 === s2) return;
   const r = parse(after), actor = after.get("by"), not = (list) => list.filter((u) => u && u !== actor);
-  if (actor) { const a = await db.doc("users/" + actor).get(); if (a.exists && a.get("review")) return; }  // App Store reviewer demo
+  if (actor) { const a = await db.doc("users/" + actor).get(); if (a.exists && a.get("review")) {
+    // App Store reviewer and the test supervisor: nobody is notified, but an approved change still goes live in their own area.
+    if (isAsk(r) && s2 === "ok") { const ar = await db.doc("areas/" + r.area).get(); if (ar.exists && ar.get("review")) await applyWaiting(r.area, r.batch); }
+    return;
+  } }
   const area = r.areaName ? r.areaName + " · " : "";
 
   if (r.kind === "swap") {
@@ -391,6 +536,28 @@ exports.pushRequests = onDocumentWritten({document: "requests/{id}", secrets: PU
     const what = (r.byName || "Someone") + " covering " + (r.forName || "") + " on " + (r.daysText || "");
     if (s2 === "mgr" && !s1) return pushTo(not(await roleUids(["manager", "admin"])), area + "Manager OK needed", what + ", but already on call then (double coverage).", "req-" + event.params.id);
     if (s2 === "approved" || s2 === "denied") return pushTo(not([r.by]), area + (s2 === "approved" ? "Approved" : "Denied"), what + ".", "req-" + event.params.id);
+    return;
+  }
+  if (isAsk(r)) {
+    const tag = "ask-" + r.batch;
+    if (s2 === "pending" && !s1) return pushTo(not([r.techUser]), area + "Can you approve this?", (r.byName || "Your supervisor") + " wants to change your on-call days. " + String(r.desc || "").slice(0, 160), tag);
+    if (s2 === "problem") {
+      await pushTo(not([r.supUser]), area + (r.techName || "A tech") + " can’t", (r.techName || "A tech") + " said no to the change. Nothing went live.", tag);
+      return mailPerson(r.supUser, actor, r, (r.techName || "A tech") + " said no to the on-call change", (r.techName || "A tech") + " can’t take the change: " + String(r.desc || "") + "\n\nNothing went live. Open the app to change it:\n" + APP_URL);
+    }
+    if (s2 !== "ok") return;
+    const out = await applyWaiting(r.area, r.batch);
+    if (out.state === "stale") return pushTo([out.by], area + "Check your change", "Everyone approved, but the schedule changed in the meantime. Open the app to finish.", tag);
+    if (out.state !== "live") return;
+    await pushTo([out.by, r.supUser], area + "It’s live", "Everyone approved. The new schedule is live.", tag);
+    await pushTo(out.reqs.map((x) => x.techUser).filter((u) => u && u !== out.by), area + "It’s live", "Your new on-call days are confirmed.", tag);
+    // Techs without an account hear it by email.
+    for (const x of out.reqs.filter((q) => !q.techUser)) {
+      const to = await crewEmail(x.area, x.tech);
+      if (!to.endsWith("@" + DOMAIN)) continue;
+      await mailer().sendMail({from: {name: clean((x.areaName || "AFM") + " On-Call – " + (x.byName || ""), 80), address: SENDER}, to,
+        subject: "Your new on-call days are confirmed", text: String(x.desc || "").replace("Would be on call", "Now on call").replace("Would be off", "No longer on call") + "\n\nEveryone approved, so this is live now."}).catch((e) => logger.error("live mail failed", {err: String(e && e.message || e)}));
+    }
     return;
   }
   if (r.kind === "ack") {
