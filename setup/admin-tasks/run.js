@@ -2,6 +2,8 @@
 //  1. Delete the sample (test) data: sample people, their areas, requests and on-call lists.
 //  2. Make sure Apple's reviewer account exists (appreview@allfloridamechanical.com) with its own
 //     demo area that nobody else in the company sees.
+//  3. Holidays: every area uses the handbook's six paid holidays (Jan 2027).
+// Set TASKS to choose (e.g. "samples,reviewer,holidays"); the default is the latest one-time job.
 const admin = require("firebase-admin");
 const fs = require("fs");
 admin.initializeApp({projectId: "afm-oncall"});
@@ -64,7 +66,31 @@ async function reviewer() {
   note("Reviewer account ready: " + email + " (password = the REVIEW_PASSWORD secret).");
 }
 
+// Employee Handbook 3.2: New Year's Day, Memorial Day, Independence Day, Labor Day, Thanksgiving Day, Christmas Day.
+const PAID = ["newyear", "memorial", "july4", "labor", "thanksgiving", "xmas"];
+const ALL = ["newyear", "mlk", "presidents", "easter", "memorial", "juneteenth", "july4", "labor", "columbus", "veterans", "thanksgiving", "dayafter", "xmaseve", "xmas", "nye"];
+async function holidays() {
+  const areas = await db.collection("areas").get();
+  let changed = 0, same = 0;
+  for (const a of areas.docs) {
+    if (a.get("review")) continue;
+    let b;
+    try { b = JSON.parse(a.get("data") || ""); } catch (e) { continue; }
+    if (!b || !b.s) continue;
+    const hol = b.s.hol || {}, want = {};
+    ALL.forEach((k) => { want[k] = PAID.includes(k); });
+    if (ALL.every((k) => hol[k] === want[k])) { same++; continue; }
+    Object.assign(hol, want); b.s.hol = hol; b.rev = (b.rev || 0) + 1;
+    await a.ref.update({data: JSON.stringify(b)});
+    changed++;
+    note(`Holidays set to the six paid ones: ${(b.s.area || "").trim() || a.id}`);
+  }
+  note(`Holidays: ${changed} area(s) updated, ${same} already matched.`);
+}
+
+const TASKS = (process.env.TASKS || "holidays").split(",");
 (async () => {
-  await wipeSamples();
-  await reviewer();
+  if (TASKS.includes("samples")) await wipeSamples();
+  if (TASKS.includes("reviewer")) await reviewer();
+  if (TASKS.includes("holidays")) await holidays();
 })().catch((e) => { console.log("::error::" + (e && e.message || e)); process.exit(1); });
